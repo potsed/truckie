@@ -3,9 +3,9 @@ package com.truckie1.routing
 /**
  * Resolves stub vs live Valhalla [PathRouter] (ATNA-113).
  *
- * Live when [liveEnabled] and [baseUrl] are set (`ff_valhalla_live` + credentials).
+ * Live when [liveEnabled] and [baseUrl] are set (`ff_valhalla_live` + endpoint).
  * Optional [apiKey] becomes `Authorization: Bearer` (Simple Routing interim).
- * Self-hosted / offline tiles: set base URL, leave API key blank.
+ * FOSSGIS / self-hosted: base URL only, leave API key blank.
  */
 object ValhallaPathRouterFactory {
     fun create(

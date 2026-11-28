@@ -24,7 +24,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_bridge_safe_routing` | Height/weight-aware truck routing model routing (future). Legacy `SafeRouteSelector` deleted (ATNA-92) — production clearance/mass path is MultiStopTourComposer + PathRouter | off |
 | `ff_route_optimize` | Optimize for this vehicle — Fastest / Cheapest among safe PathRouter tours (multi-stop stop-order; Trip stops UI) | off (on in debug) |
 | `ff_geographic_tour_order` | Geographic tour stop order (ATNA-120): Optimise anchors start+end and permutes only intermediate stops via PathRouter (Valhalla) legs — closer-first / shortest feasible under bridge/weight/toll; avoids city zig-zag. Demo seed is geographic (read-only cannot persist Optimise reorder) | **on** (defaults on; on in debug) |
-| `ff_valhalla_live` | Live Valhalla PathRouter (ATNA-113 / ATNA-9): road-network polylines with **truck costing**. **Interim:** hosted Valhalla (Simple Routing default) via `VALHALLA_API_KEY`. **Self-host:** `VALHALLA_BASE_URL` → OCI Free Tier / compose ([`infra/oci-valhalla/`](../infra/oci-valhalla/), [`oci-valhalla-runbook.md`](./oci-valhalla-runbook.md)); clear API key. See `docs/valhalla-live.md`, `secrets.properties.example` | off (on in debug) |
+| `ff_valhalla_live` | Live Valhalla PathRouter (ATNA-113 / ATNA-9 / ATNA-123): road-network polylines with **truck costing**. **Interim dogfood (default):** FOSSGIS public Valhalla (AU, no key). **Optional:** Simple Routing via `VALHALLA_API_KEY` (NA/EU free tier — not AU). **Self-host:** `VALHALLA_BASE_URL` → OCI Free Tier / compose ([`infra/oci-valhalla/`](../infra/oci-valhalla/), [`oci-valhalla-runbook.md`](./oci-valhalla-runbook.md)); clear API key. See `docs/valhalla-live.md` | off (on in debug) |
 | `ff_path_block_detour` | Alternate around geographic path blocks via PathRouter (ATNA-102): live Valhalla truck costing / exclude polygons; never erase the tour polyline; stub only for tests / missing credentials | **on** (defaults on) |
 | `ff_tolls` | Toll preference stub / avoid-allow settings | off |
 | `ff_offline_maps` | Offline MapLibre pack manager (ATNA-95): OfflineManager + pack download UX + offline-capable style. **Off in production and debug** until that path ships — see `features/offline_maps.feature`, `OfflineMapsCatalog` | **off** (including debug) |
@@ -106,7 +106,8 @@ enablement. Catalogs encode the contracts; Gherkin lives under `features/`.
    `ff_bridge_passage` is on. With `ff_path_block_detour` (defaults on, ATNA-102),
    geographic blocks retry via the same PathRouter (live Valhalla truck costing /
    exclude polygons preferred) — never erase the tour line. Live HTTP when
-   `ff_async_routing_io` (defaults on) **and** `ff_valhalla_live` + credentials;
+   `ff_async_routing_io` (defaults on) **and** `ff_valhalla_live` (FOSSGIS
+   public interim by default, or `VALHALLA_BASE_URL` / API key);
    otherwise stub (degraded / tests). Live PathRouter / Nominatim are suspend and
    never called from Compose `remember` (ATNA-88). See `docs/valhalla-live.md`. With `ff_room_route_persist`
    (defaults on, ATNA-89), Real ActiveTour persists routes/stops via Room (`RoomActiveTour`);

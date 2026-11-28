@@ -23,7 +23,7 @@ object AsyncRoutingIoCatalog {
 
     const val ENABLED_BY_DEFAULT_IN_DEBUG: Boolean = true
 
-    /** Live Valhalla stays off until explicitly enabled + credentials. */
+    /** Live Valhalla stays off until explicitly enabled (FOSSGIS / secrets / OCI). */
     const val enablesValhallaLiveByDefault: Boolean = false
 
     const val livePathRouterIsSuspend: Boolean = true

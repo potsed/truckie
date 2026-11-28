@@ -92,16 +92,20 @@ class TruckieApp : Application() {
     val mapRoutePolylineSession = MapRoutePolylineSession()
     val mapEngine = MapLibreNativeEngine()
 
-    /** Valhalla base URL / Simple Routing default when API key set. */
+    /**
+     * Valhalla base: explicit `VALHALLA_BASE_URL`, Simple Routing when API key
+     * set, else FOSSGIS public interim (AU dogfood).
+     */
     var valhallaBaseUrl: String? = ValhallaLiveCatalog.effectiveBaseUrl().ifBlank { null }
 
-    /** Hosted Valhalla Bearer token (BuildConfig / secrets). Blank for self-host. */
+    /** Simple Routing Bearer (BuildConfig / secrets). Blank for FOSSGIS / self-host. */
     var valhallaApiKey: String? = ValhallaLiveCatalog.configuredApiKey().ifBlank { null }
 
     /**
      * Single app-owned PathRouter: live Valhalla (`ff_valhalla_live` +
-     * credentials) or stub. Gated by async routing I/O (ATNA-88). Injected
-     * into Navigate **and** Optimise. Sole live engine — no GraphHopper path.
+     * endpoint) or stub. Gated by async routing I/O (ATNA-88). Injected into
+     * Create-route polyline, Navigate, **and** Optimise. Sole live engine —
+     * no GraphHopper path.
      */
     fun pathRouter(): PathRouter {
         if (AsyncRoutingIoCatalog.allowsLiveValhalla(featureFlags) &&

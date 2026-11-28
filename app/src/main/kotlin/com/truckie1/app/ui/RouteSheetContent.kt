@@ -79,9 +79,22 @@ internal fun RouteSheetBody(
     requireVerifiedAddress: Boolean = false,
     requireStartEnd: Boolean = false,
     showNavigateAction: Boolean = false,
+    /** ATNA-123: degraded stub notice; blank/null when live Valhalla is active. */
+    routingGeometryNotice: String? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.testTag("route_sheet_body")) {
+        if (!routingGeometryNotice.isNullOrBlank()) {
+            Text(
+                text = routingGeometryNotice,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .testTag(com.truckie1.app.routing.ValhallaLiveCatalog.HOME_SHEET_ROUTING_STATUS_TAG),
+            )
+        }
         if (route == null && MapHomeCatalog.showsCreateRouteForm(sheetValue)) {
             CreateRouteForm(
                 onCreateRoute = onCreateRoute,

@@ -14,9 +14,10 @@ import kotlinx.coroutines.withContext
 /**
  * Live Valhalla HTTP PathRouter (ATNA-113).
  *
- * Interim: hosted Valhalla (e.g. Simple Routing `https://api.simplerouting.io/valhalla`)
- * with optional Bearer [apiKey]. Long-term: same client against self-hosted /
- * on-device Valhalla tiles — swap [baseUrl], clear key.
+ * Interim dogfood: FOSSGIS public Valhalla (`https://valhalla1.openstreetmap.de`,
+ * no key, AU tiles) or Simple Routing with optional Bearer [apiKey].
+ * Long-term: same client against self-hosted / on-device tiles — swap [baseUrl],
+ * clear key.
  *
  * Truck costing from [TruckRoutingModel] / vehicle profile.
  * Shape is Valhalla encoded polyline **precision 6**.

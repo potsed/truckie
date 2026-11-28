@@ -9,7 +9,7 @@ import com.truckie1.trips.RouteEndpoint
  * Always runs in-app with [TruckRoutingPreferences] (bridges, weight, tolls,
  * residential avoidance). [path] is **suspend** (ATNA-88): live HTTP hops off
  * the caller thread; [StubPathRouter] stays instantaneous (tests / degraded
- * when live Valhalla credentials are unset).
+ * when live Valhalla is unavailable — flag off or async I/O off).
  *
  * Live engine: [LiveValhallaPathRouter] (`ff_valhalla_live`). [avoidUnderBridges]
  * maps to Valhalla exclude polygons; the stub may simulate avoidance for unit

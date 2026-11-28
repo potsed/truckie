@@ -1,22 +1,23 @@
 # Live Valhalla (select-user)
 
 Truckie routes **in-app** via [PathRouter](../core-routing/src/main/kotlin/com/truckie1/routing/PathRouter.kt).
-Road-following Navigate / Optimise polylines use **Valhalla truck costing**
+Road-following Navigate / Optimise / Create-route polylines use **Valhalla truck costing**
 ([LiveValhallaPathRouter](../core-routing/src/main/kotlin/com/truckie1/routing/LiveValhallaPathRouter.kt)).
 
 ## Interim vs long-term host
 
 | Phase | Host | Credentials |
 | --- | --- | --- |
-| **Interim (now)** | Hosted Valhalla — [Simple Routing](https://www.simplerouting.io/hosted-valhalla/) default | `VALHALLA_API_KEY` (Bearer; BuildConfig / secrets — **never commit**) |
+| **Interim dogfood (default)** | FOSSGIS public Valhalla — `https://valhalla1.openstreetmap.de` (planet tiles **include AU**) | none |
+| **Optional key interim** | [Simple Routing](https://www.simplerouting.io/hosted-valhalla/) | `VALHALLA_API_KEY` (Bearer). Free tier is **NA/EU** — not AU |
 | **Long-term / offline** | Self-hosted Valhalla — [`infra/oci-valhalla/`](../infra/oci-valhalla/) (OCI Free Tier) or local compose; on-device tiles later | `VALHALLA_BASE_URL` only; clear API key |
 
-Same Valhalla HTTP `/route` body either way — swap base URL, drop Bearer.
+Same Valhalla HTTP `/route` body either way — swap base URL, drop Bearer when self-hosting.
 
-> **Coverage note:** Simple Routing’s free tier documents North America & Europe.
-> Australia-first dogfood: deploy **QLD/SEQ** self-hosted tiles via
-> `VALHALLA_BASE_URL` ([`oci-valhalla-runbook.md`](./oci-valhalla-runbook.md)).
-> The client is host-agnostic.
+> **AU coverage:** FOSSGIS public interim works for Brisbane dogfood today (community
+> host — no SLA). Simple Routing free tier returns *no suitable edges* for AU.
+> Permanent select-user: deploy **QLD/SEQ** tiles via `VALHALLA_BASE_URL`
+> ([`oci-valhalla-runbook.md`](./oci-valhalla-runbook.md)).
 
 ## Intended select-user path
 
@@ -24,14 +25,20 @@ Same Valhalla HTTP `/route` body either way — swap base URL, drop Bearer.
 | --- | --- |
 | Flag | `ff_valhalla_live` **on** (debug dogfood enables it) |
 | Async I/O | `ff_async_routing_io` **on** (defaults on) |
-| Interim | Non-blank `VALHALLA_API_KEY` → base defaults to `https://api.simplerouting.io/valhalla` |
+| Default interim | No secrets → FOSSGIS `https://valhalla1.openstreetmap.de` |
+| Optional key | Non-blank `VALHALLA_API_KEY` → Simple Routing base (NA/EU) |
 | Long-term | Non-blank `VALHALLA_BASE_URL` serving `/route`; clear API key |
 | Costing | `costing: truck` + height/width/length/weight from vehicle Custom Model |
 
 Factory: `ValhallaPathRouterFactory.create(liveEnabled, baseUrl, apiKey)`.
 App wiring: `TruckieApp.pathRouter()` uses Valhalla live or stub only.
 
-## Configure hosted Valhalla (interim)
+## Configure FOSSGIS interim (default dogfood)
+
+Nothing required beyond `ff_valhalla_live` on (debug seeds it). Rebuild/install
+debug APK — Create / Optimise / Navigate share one PathRouter against FOSSGIS.
+
+## Configure hosted Simple Routing (optional)
 
 Any one of (priority: Gradle property → env → `secrets.properties`):
 
@@ -47,8 +54,7 @@ Any one of (priority: Gradle property → env → `secrets.properties`):
   -Ptruckie.valhalla.apiKey="$TRUCKIE_VALHALLA_API_KEY"
 ```
 
-Request: `POST {base}/route` with `Authorization: Bearer …`, `costing: truck`,
-and vehicle dimensions in `costing_options.truck`. Shape is polyline **precision 6**.
+**Do not use Simple Routing free tier for AU dogfood** — use FOSSGIS default or OCI.
 
 ## Swap to self-hosted / OCI Free Tier (ATNA-9)
 
@@ -66,9 +72,11 @@ See `ValhallaLiveCatalog.selfHostedSwapSteps()` and `OciValhallaHostCatalog`.
 
 ## Degraded stub
 
-Until credentials resolve, Navigate / map polyline use **stub** PathRouter
-(straight / colinear interpolate — **not** road network). Settings and Optimise
-summary label this as **degraded stub** (`ValhallaLiveCatalog.routingGeometryStatus`).
+When `ff_valhalla_live` or `ff_async_routing_io` is **off**, Navigate / map
+polyline use **stub** PathRouter (straight / colinear interpolate — **not** road
+network). Settings, Optimise summary, and the home route sheet label this as
+**degraded stub** (`ValhallaLiveCatalog.routingGeometryStatus` /
+`homeSheetDegradedNotice`).
 
 ## Related
 

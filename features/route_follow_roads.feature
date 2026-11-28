@@ -3,21 +3,35 @@ Feature: Navigate and Optimise polylines follow road network geometry
   I want Truckie route lines to follow the road network
   So that Navigate and Optimise show real road paths, not straight stubs
 
-  # ATNA-113. Root cause on main: missing live credentials →
-  # StubPathRouter linear interpolate (straight / stub geometry).
-  # Engine: Valhalla truck costing. Interim: hosted Valhalla (Simple Routing).
-  # Long-term: self-hosted / on-device Valhalla tiles. GraphHopper removed; Valhalla is the sole live PathRouter.
+  # ATNA-113 / ATNA-123. Root cause on main before dogfood fix: missing live
+  # endpoint → StubPathRouter linear interpolate (straight geometry).
+  # Engine: Valhalla truck costing. Interim dogfood (no secrets): FOSSGIS
+  # public Valhalla (AU coverage). Optional: Simple Routing via API key
+  # (NA/EU free tier — not AU). Long-term: OCI self-host / on-device tiles.
+  # GraphHopper removed; Valhalla is the sole live PathRouter.
   # Flag: ff_valhalla_live (+ ff_async_routing_io). Docs: docs/valhalla-live.md
 
   @ff_valhalla_live @ff_map_route_polyline @ff_route_optimize @ff_navigate
-  Scenario: Hosted Valhalla interim when API key is set
+  Scenario: FOSSGIS public interim when no secrets (AU dogfood)
     Given feature flag "ff_valhalla_live" is enabled
     And feature flag "ff_async_routing_io" is enabled
+    And VALHALLA_API_KEY and VALHALLA_BASE_URL are unset
+    When ValhallaLiveCatalog resolves the endpoint
+    Then effectiveBaseUrl defaults to https://valhalla1.openstreetmap.de
+    And ValhallaPathRouterFactory selects LiveValhallaPathRouter without Bearer
+    And RoutePath.source is valhalla-live (road-network geometry, truck costing)
+    And Create / Optimise / Navigate share the same PathRouter
+    And home sheet shows no degraded stub notice
+
+  @ff_valhalla_live
+  Scenario: Hosted Simple Routing when API key is set
+    Given feature flag "ff_valhalla_live" is enabled
     And VALHALLA_API_KEY is configured (secrets.properties / env / gradle)
+    And VALHALLA_BASE_URL is unset
     When ValhallaLiveCatalog resolves credentials
     Then effectiveBaseUrl defaults to https://api.simplerouting.io/valhalla
     And ValhallaPathRouterFactory selects LiveValhallaPathRouter with Bearer apiKey
-    And RoutePath.source is valhalla-live (road-network geometry, truck costing)
+    And dogfoodAuCoverageNotes warn that Simple Routing free tier is NA/EU not AU
 
   @ff_valhalla_live
   Scenario: Self-hosted or offline tiles swap leaves the same LiveValhallaPathRouter
@@ -29,13 +43,12 @@ Feature: Navigate and Optimise polylines follow road network geometry
     And OciValhallaHostCatalog.buildConfigWiringSteps lists secrets/local.properties
 
   @ff_valhalla_live
-  Scenario: Missing credentials falls back to stub and surfaces degraded notice
-    Given feature flag "ff_valhalla_live" is enabled
-    And VALHALLA_API_KEY and VALHALLA_BASE_URL are unset
-    When ValhallaPathRouterFactory resolves
+  Scenario: Live flag off falls back to stub and surfaces degraded notice
+    Given feature flag "ff_valhalla_live" is disabled
+    When ValhallaPathRouterFactory resolves via TruckieApp.pathRouter
     Then StubPathRouter is selected
     And ValhallaLiveCatalog reports degraded stub (not road network)
-    And OptimizeResultSummary / Settings label the path as degraded stub
+    And OptimizeResultSummary / Settings / home sheet label the path as degraded stub
     And stub PathRouter geometry is colinear start→end interpolate
 
   @ff_valhalla_live
