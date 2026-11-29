@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.truckie1.app.TruckieApp
+import com.truckie1.app.routing.ValhallaLiveCatalog
 import com.truckie1.app.trips.AddressPackIndex
 import com.truckie1.app.trips.CachedAddressPackRepository
 import com.truckie1.app.trips.GnafAddressCatalog
@@ -117,8 +118,13 @@ internal fun MapHomeRouteContent(
         controller.nextDestinationAddress()
     }
 
+    val routingGeometryNotice = remember(app.featureFlags, uiTick) {
+        ValhallaLiveCatalog.homeSheetDegradedNotice(app.featureFlags).ifBlank { null }
+    }
     MapHomeScreen(
-        state = controller.uiState(displayPathPoints = displayPathPoints),
+        state = controller.uiState(displayPathPoints = displayPathPoints).copy(
+            routingGeometryNotice = routingGeometryNotice,
+        ),
         onSheetValueChange = {
             controller.setSheetValue(it)
             bump()

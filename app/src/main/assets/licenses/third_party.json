@@ -40,7 +40,7 @@
       "license": "MIT",
       "copyright": "Copyright (c) Valhalla contributors",
       "url": "https://github.com/valhalla/valhalla",
-      "notes": "Live PathRouter with truck costing in :core-routing. Interim: hosted Valhalla (e.g. Simple Routing) via credentials. Self-host: OCI Free Tier / compose (infra/oci-valhalla/, docs/oci-valhalla-runbook.md) via VALHALLA_BASE_URL.",
+      "notes": "Live PathRouter with truck costing in :core-routing. Interim dogfood: FOSSGIS public Valhalla (valhalla1.openstreetmap.de, AU tiles, community host). Optional Simple Routing via API key (NA/EU). Self-host: OCI Free Tier / compose (infra/oci-valhalla/, docs/oci-valhalla-runbook.md) via VALHALLA_BASE_URL.",
       "attributionRequired": false
     },
     {

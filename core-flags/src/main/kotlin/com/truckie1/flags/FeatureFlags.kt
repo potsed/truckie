@@ -137,9 +137,10 @@ object FlagKeys {
      */
     const val MAP_STREET_LABELS = "ff_map_street_labels"
     /**
-     * Live Valhalla PathRouter (ATNA-113): hosted Valhalla interim (e.g. Simple
-     * Routing) or self-hosted / offline tiles. When on **and** credentials
-     * resolve a base URL, Navigate / Optimise use Valhalla truck costing;
+     * Live Valhalla PathRouter (ATNA-113 / ATNA-123): FOSSGIS public interim
+     * (AU, no key), optional Simple Routing API key, or self-hosted /
+     * offline tiles via `VALHALLA_BASE_URL`. When on **and** async I/O is on,
+     * Navigate / Optimise / Create-route polylines use Valhalla truck costing;
      * otherwise stub (`path-stub`). Sole live routing engine.
      */
     const val VALHALLA_LIVE = "ff_valhalla_live"

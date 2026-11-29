@@ -20,10 +20,10 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = 1
-        versionName = "0.8.55-overlay-z-order"
+        versionName = "0.8.56-routes-follow-roads-dogfood"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Live Valhalla credentials (ATNA-113 / ATNA-9). Empty → stub PathRouter.
-        // Interim: API key (defaults base to Simple Routing hosted Valhalla).
+        // Live Valhalla endpoint (ATNA-113 / ATNA-9 / ATNA-123).
+        // Empty secrets → FOSSGIS public interim (AU). Optional API key → Simple Routing.
         // Self-hosted (OCI Free Tier / compose): set VALHALLA_BASE_URL, clear API key.
         // Priority: -P gradle → env → secrets.properties → local.properties
         // See docs/valhalla-live.md, docs/oci-valhalla-runbook.md.

@@ -105,6 +105,11 @@ data class MapHomeUiState(
     val sheetValue: RouteSheetValue = RouteSheetValue.Peek,
     val summaryStrip: String = RouteSummary.emptyStrip(),
     val navigatePathPoints: List<LatLngPoint> = emptyList(),
+    /**
+     * ATNA-123: degraded stub PathRouter notice for Create / Optimise / Navigate.
+     * Null or blank when live Valhalla road-network geometry is active.
+     */
+    val routingGeometryNotice: String? = null,
 )
 
 /**
@@ -345,6 +350,7 @@ fun MapHomeScreen(
                         requireVerifiedAddress = requireVerifiedAddress,
                         requireStartEnd = requireStartEnd,
                         showNavigateAction = showNavigateAction,
+                        routingGeometryNotice = state.routingGeometryNotice,
                         modifier = Modifier
                             .weight(1f, fill = true)
                             .fillMaxWidth()
