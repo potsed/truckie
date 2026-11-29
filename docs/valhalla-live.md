@@ -43,7 +43,12 @@ When `ff_valhalla_optimized` is on and live Valhalla is active, Optimise issues
 **one** `POST {base}/optimized_route` with:
 
 - `locations` = start + intermediate stops + end (start/end fixed; middles reorder)
-- `costing: truck` + vehicle dims in `costing_options.truck`
+- `costing: truck` + vehicle dims in `costing_options.truck` (height = effective
+  clearance including system buffer)
+- `exclude_polygons` for pack **under-passage** bridges the active vehicle cannot
+  clear (height + buffer) when `ff_bridge_passage` is on — same
+  [BridgePassagePolicy.unclearedUnderBridges] / PathBlockDetour rules as Navigate
+  `/route`. Over-deck structures are never excluded.
 - shape = polyline **precision 6** (same decoder as `/route`)
 
 Response `trip.locations[].original_index` maps back to input stop order.
@@ -51,10 +56,11 @@ Requires **≥ 4** locations (Valhalla API). Soft dogfood cap: **25** locations
 (`OptimizedTourRouter.PRACTICAL_MAX_LOCATIONS`).
 
 **Fallback:** if the flag is off, live Valhalla is unavailable, the call is
-blocked, or on-board mass exceeds GVM after reorder, Optimise uses the existing
-PathRouter geographic tour (`ff_geographic_tour_order` + per-leg `/route`).
+blocked, on-board mass exceeds GVM after reorder, or the returned shape still
+under-passes an uncleared pack bridge, Optimise uses the existing PathRouter
+geographic tour (`ff_geographic_tour_order` + per-leg `/route` + PathBlockDetour).
 
-Gherkin: `features/valhalla_optimized_route.feature`.
+Gherkin: `features/valhalla_optimized_route.feature` (ATNA-124 / ATNA-125).
 
 **Residual risks (FOSSGIS public interim):** community fair-use / rate limits;
 optimized matrix cost grows with location count; prefer OCI self-host for

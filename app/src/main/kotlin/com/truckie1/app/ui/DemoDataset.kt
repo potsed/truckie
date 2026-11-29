@@ -117,8 +117,8 @@ object DemoDataset {
     /**
      * Geographic tour-like seed (ATNA-120): closer SEQ cluster first from the
      * airport depot, far south (Yatala) last among pickups before its Acacia
-     * drop — not the old north→far-south→north zig-zag. Demo is read-only so
-     * Optimise cannot persist a reorder; the seed itself must be logical.
+     * drop. Seed may still leave Lytton before Hemmant — Optimise (ATNA-126)
+     * may reorder the same stop ids so map pins match visit order.
      */
     val stops: List<DemoStop> = listOf(
         DemoStop(

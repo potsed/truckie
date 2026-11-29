@@ -12,9 +12,11 @@ import com.truckie1.trips.TripStop
  * Multi-stop tour optimiser (ATNA-68 / ATNA-82 / ATNA-102 / ATNA-120 / ATNA-124).
  *
  * **Preferred path** when [valhallaOptimized] and [optimizedTourRouter] are set:
- * one Valhalla `/optimized_route` call (road-network stop order + shape).
+ * one Valhalla `/optimized_route` call (road-network stop order + shape) with
+ * the same uncleared under-bridge `exclude_polygons` as Navigate (ATNA-125).
  * Falls back to PathRouter permutation tours when native optimized is off,
- * unavailable, or blocked.
+ * unavailable, blocked, GVM-unsafe after reorder, or still under-passes a
+ * low bridge.
  *
  * Origin (first stop) stays fixed. With [geographicTourOrder]
  * (`ff_geographic_tour_order`), destination (last stop) is also fixed and only
@@ -316,6 +318,12 @@ class MultiStopTourComposer(
     /**
      * One Valhalla `/optimized_route` when flag + live client + enough stops.
      * Returns null to fall back to PathRouter permutation tours.
+     *
+     * Bridge-safe (ATNA-125): uncleared under-passage pack bridges (height +
+     * system buffer) go out as Valhalla `exclude_polygons` — same policy as
+     * Navigate / PathBlockDetour. Over-deck never excluded. If the returned
+     * shape still under-passes an uncleared bridge, or GVM is unsafe after
+     * reorder, fall back to the PathRouter tour.
      */
     private suspend fun tryNativeOptimized(
         stops: List<TripStop>,
@@ -347,7 +355,15 @@ class MultiStopTourComposer(
             preferences = modelPrefs,
         )
         val locations = stops.map { it.asEndpoint() }
-        val avoid = if (bridgePassageEnabled) bridges else emptyList()
+        val avoid = if (bridgePassageEnabled) {
+            BridgePassageConstraint.unclearedUnderBridges(
+                bridges = bridges,
+                vehicleHeightM = vehicle.heightM,
+                bufferM = bufferM,
+            )
+        } else {
+            emptyList()
+        }
         return when (
             val optimized = native.optimizedTour(
                 locations = locations,
@@ -365,6 +381,19 @@ class MultiStopTourComposer(
                         stops = ordered,
                     )
                 ) {
+                    return null
+                }
+                if (bridgePassageEnabled &&
+                    BridgePassageConstraint.pathConflictsWithUnderBridges(
+                        points = optimized.path.points,
+                        bridges = bridges,
+                        vehicleHeightM = vehicle.heightM,
+                        bufferM = bufferM,
+                        allowedNearPoints = stopPoints(ordered),
+                    )
+                ) {
+                    // Native tour still under-passed an uncleared bridge —
+                    // PathRouter + PathBlockDetour owns the safe alternate.
                     return null
                 }
                 OptimizeResult.Ok(

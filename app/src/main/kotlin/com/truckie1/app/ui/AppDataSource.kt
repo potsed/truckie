@@ -49,9 +49,9 @@ class RealAppDataSource(
 }
 
 /**
- * Pre-seeded demo dataset wrapped as read-only stores.
- * One [ActiveTourSession] seeds Route (+ cargo); TripStop is projected.
- * [ReadOnlyActiveTour] is a single facade instance for both [routes] and [trips].
+ * Pre-seeded demo dataset. One [ActiveTourSession] seeds Route (+ cargo);
+ * TripStop is projected. [ReadOnlyActiveTour] wraps both [routes] and [trips]:
+ * structural writes blocked; Optimise may reorder the same stop ids.
  * Demo never writes Room — isolation from the real persisted tour.
  */
 object DemoAppDataSource {
@@ -123,8 +123,13 @@ class ReadOnlyVehicleProfileRepository(
 }
 
 /**
- * Read-only active-tour facade for demo: implements [ActiveTourFacade] so
+ * Demo active-tour facade: implements [ActiveTourFacade] so
  * [AppDataSource.routes] === [AppDataSource.trips].
+ *
+ * Structural writes (add/remove/clear/replace route, free-form stop edits) stay
+ * blocked. Optimise may **reorder** the seeded stop set (same ids) and record
+ * [lastOptimizeMode] so map pins renumber to visit order (ATNA-126) — same app
+ * function as real mode; demo only differs by dataset.
  */
 class ReadOnlyActiveTour(
     private val inner: ActiveTourSession,
@@ -144,42 +149,49 @@ class ReadOnlyActiveTour(
     }
 
     override fun addStop(stop: RouteStop) {
-        // Demo mode is read-only.
+        // Demo mode: structural writes blocked.
     }
 
     override fun removeStop(id: String) {
-        // Demo mode is read-only.
+        // Demo mode: structural writes blocked.
     }
 
     override fun clear() {
-        // Demo mode is read-only.
+        // Demo mode: structural writes blocked.
     }
 
     override fun replaceActive(route: Route?) {
-        // Demo mode is read-only.
+        // Demo mode: structural writes blocked.
     }
 
     override var lastOptimizeMode: OptimizeMode?
         get() = inner.lastOptimizeMode
-        set(@Suppress("UNUSED_PARAMETER") value) {
-            // Demo mode is read-only.
+        set(value) {
+            // Optimise records mode — allowed; same function as real mode.
+            inner.lastOptimizeMode = value
         }
 
     override fun stops(): List<TripStop> = inner.stops()
 
     override fun addStop(stop: TripStop) {
-        // Demo mode is read-only.
+        // Demo mode: structural writes blocked.
     }
 
     override fun moveStop(fromIndex: Int, toIndex: Int) {
-        // Demo mode is read-only.
+        // Demo mode: structural writes blocked.
     }
 
     override fun replaceStops(newStops: List<TripStop>) {
-        // Demo mode is read-only.
+        // Optimise reorder only: same stop ids, any visit order (ATNA-126).
+        val currentIds = inner.stops().map { it.id }.toSet()
+        val nextIds = newStops.map { it.id }.toSet()
+        if (newStops.isEmpty() || nextIds != currentIds || newStops.size != currentIds.size) {
+            return
+        }
+        inner.replaceStops(newStops)
     }
 
     override fun updateStop(stop: TripStop) {
-        // Demo mode is read-only.
+        // Demo mode: structural writes blocked.
     }
 }

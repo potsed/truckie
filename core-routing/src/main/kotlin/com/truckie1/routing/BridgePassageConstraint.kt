@@ -38,6 +38,21 @@ object BridgePassageConstraint {
         BridgePassagePolicy.bridgesRestrictingUnder(bridges)
 
     /**
+     * Under-passage pack bridges the vehicle cannot clear (height + buffer).
+     * Shared by Optimise `/optimized_route` avoids and PathBlockDetour.
+     */
+    fun unclearedUnderBridges(
+        bridges: List<RoutingBridgeConstraint>,
+        vehicleHeightM: Double,
+        bufferM: Double,
+    ): List<RoutingBridgeConstraint> =
+        BridgePassagePolicy.unclearedUnderBridges(
+            bridges = bridges,
+            vehicleHeightM = vehicleHeightM,
+            bufferM = bufferM,
+        )
+
+    /**
      * Whether a height conflict blocks travel for the given path relation.
      * Missing heights never invent a value. Delegates to [BridgePassagePolicy].
      */

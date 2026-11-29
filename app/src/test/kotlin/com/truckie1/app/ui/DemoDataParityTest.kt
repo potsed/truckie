@@ -105,7 +105,6 @@ class DemoDataParityTest {
 
         data.trips.replaceStops(emptyList())
         data.trips.addStop(TripStop(id = "hack-trip", addressLabel = "Hack"))
-        data.trips.lastOptimizeMode = com.truckie1.trips.OptimizeMode.FASTEST
 
         assertEquals(beforeVehicle.map { it.rego }, data.vehicles.all().map { it.rego })
         assertEquals(3.5, data.vehicles.all().first().heightM, 0.001)
@@ -113,7 +112,17 @@ class DemoDataParityTest {
         assertEquals(beforeRoute.id, data.routes.activeRoute()?.id)
         assertEquals(6, data.routes.activeRoute()?.stops?.size)
         assertEquals(beforeTrips.map { it.id }, data.trips.stops().map { it.id })
-        assertEquals(null, data.trips.lastOptimizeMode)
+
+        // Optimise reorder (same ids) + mode are allowed — ATNA-126.
+        val swapped = beforeTrips.toMutableList().also {
+            val a = it[1]
+            it[1] = it[2]
+            it[2] = a
+        }
+        data.trips.replaceStops(swapped)
+        data.trips.lastOptimizeMode = com.truckie1.trips.OptimizeMode.FASTEST
+        assertEquals(swapped.map { it.id }, data.trips.stops().map { it.id })
+        assertEquals(com.truckie1.trips.OptimizeMode.FASTEST, data.trips.lastOptimizeMode)
     }
 
     @Test
