@@ -6,6 +6,7 @@ import com.truckie1.trips.RouteEndpoint
 import com.truckie1.trips.TripStop
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -133,8 +134,10 @@ class ValhallaOptimizedTourComposerTest {
     }
 
     @Test
-    fun fallsBackToPathRouterTourWhenOptimizedBlocked() = runBlocking {
+    fun liveOptimizedBlockedDoesNotRunGeographicDual() = runBlocking {
+        // ATNA-127 — live Valhalla Optimise must not dual with geographic N×/route.
         var optimizedCalls = 0
+        var routeCalls = 0
         val optimized = object : OptimizedTourRouter {
             override suspend fun optimizedTour(
                 locations: List<RouteEndpoint>,
@@ -146,8 +149,20 @@ class ValhallaOptimizedTourComposerTest {
                 return OptimizedTourResult.Blocked("optimized unavailable")
             }
         }
+        val countingRouter = object : PathRouter {
+            override suspend fun path(
+                start: RouteEndpoint,
+                end: RouteEndpoint,
+                preferences: TruckRoutingPreferences,
+                customModel: TruckRoutingModel?,
+                avoidUnderBridges: List<RoutingBridgeConstraint>,
+            ): PathResult {
+                routeCalls++
+                return StubPathRouter().path(start, end, preferences, customModel, avoidUnderBridges)
+            }
+        }
         val composer = MultiStopTourComposer(
-            pathRouter = StubPathRouter(),
+            pathRouter = countingRouter,
             geographicTourOrder = true,
             valhallaOptimized = true,
             optimizedTourRouter = optimized,
@@ -158,8 +173,26 @@ class ValhallaOptimizedTourComposerTest {
             bufferM = 0.15,
             mode = OptimizeMode.FASTEST,
         )
-        assertTrue(result is OptimizeResult.Ok)
+        assertTrue(result is OptimizeResult.Blocked)
         assertEquals(1, optimizedCalls)
+        assertEquals(0, routeCalls)
+    }
+
+    @Test
+    fun geographicTourOnlyWhenNativeOptimizedClientAbsent() = runBlocking {
+        val composer = MultiStopTourComposer(
+            pathRouter = StubPathRouter(),
+            geographicTourOrder = true,
+            valhallaOptimized = true,
+            optimizedTourRouter = null,
+        )
+        val result = composer.optimize(
+            stops = listOf(start, far, near, mid, end),
+            vehicle = vehicle,
+            bufferM = 0.15,
+            mode = OptimizeMode.FASTEST,
+        )
+        assertTrue(result is OptimizeResult.Ok)
         val ok = result as OptimizeResult.Ok
         assertEquals("start", ok.orderedStops.first().id)
         assertEquals("end", ok.orderedStops.last().id)
@@ -263,7 +296,8 @@ class ValhallaOptimizedTourComposerTest {
     }
 
     @Test
-    fun fallsBackWhenOptimizedPathStillUnderUnclearedBridge() = runBlocking {
+    fun keepsValhallaOrderWhenOptimizedPathStillUnderUnclearedBridge() = runBlocking {
+        // ATNA-127 — unsafe shape → PathBlockDetour recompose; order stays Valhalla's.
         val underLow = RoutingBridgeConstraint(
             id = "mid-under",
             latitude = -27.425,
@@ -280,9 +314,9 @@ class ValhallaOptimizedTourComposerTest {
                 avoidUnderBridges: List<RoutingBridgeConstraint>,
             ): OptimizedTourResult {
                 optimizedCalls++
-                // Shape deliberately threads the low under-bridge mid-path.
+                // Input start, far, mid, end → Valhalla puts mid before far.
                 return OptimizedTourResult.Ok(
-                    orderedOriginalIndices = listOf(0, 1, 2, 3),
+                    orderedOriginalIndices = listOf(0, 2, 1, 3),
                     path = RoutePath(
                         id = "opt-unsafe",
                         points = listOf(
@@ -315,9 +349,166 @@ class ValhallaOptimizedTourComposerTest {
         )
         assertEquals(1, optimizedCalls)
         assertTrue(result is OptimizeResult.Ok)
-        val path = requireNotNull((result as OptimizeResult.Ok).path)
-        // Fallback PathRouter + PathBlockDetour must not keep the unsafe opt id.
+        val ok = result as OptimizeResult.Ok
+        assertEquals(listOf("start", "mid", "far", "end"), ok.orderedStops.map { it.id })
+        val path = requireNotNull(ok.path)
+        // PathRouter + PathBlockDetour must not keep the unsafe opt id.
         assertTrue(path.id != "opt-unsafe")
         assertTrue(path.points.size >= 2)
+    }
+
+    @Test
+    fun optimizedAvoidsAreBudgetedNearTourNotFullPack() = runBlocking {
+        // ATNA-127 — FOSSGIS error 167 when every uncleared pack bridge is sent.
+        // Co-located with start waypoint — must not be excluded (stop access).
+        val tourNear = RoutingBridgeConstraint(
+            id = "tour-near",
+            latitude = start.latitude!!,
+            longitude = start.longitude!!,
+            clearanceHeightM = 1.9,
+            passage = BridgePassageRelation.UNDER,
+        )
+        // Off intentional stops so STOP_ACCESS keeps it; still in corridor.
+        val corridor = RoutingBridgeConstraint(
+            id = "corridor",
+            latitude = -27.455,
+            longitude = 153.12,
+            clearanceHeightM = 2.0,
+            passage = BridgePassageRelation.UNDER,
+        )
+        val farAway = RoutingBridgeConstraint(
+            id = "far-away",
+            latitude = -28.90,
+            longitude = 153.90,
+            clearanceHeightM = 2.0,
+            passage = BridgePassageRelation.UNDER,
+        )
+        val manyFar = (0 until 40).map { i ->
+            RoutingBridgeConstraint(
+                id = "pack-$i",
+                latitude = -29.0 - i * 0.01,
+                longitude = 154.0,
+                clearanceHeightM = 2.0,
+                passage = BridgePassageRelation.UNDER,
+            )
+        }
+        var capturedAvoids: List<RoutingBridgeConstraint> = emptyList()
+        val optimized = object : OptimizedTourRouter {
+            override suspend fun optimizedTour(
+                locations: List<RouteEndpoint>,
+                preferences: TruckRoutingPreferences,
+                customModel: TruckRoutingModel?,
+                avoidUnderBridges: List<RoutingBridgeConstraint>,
+            ): OptimizedTourResult {
+                capturedAvoids = avoidUnderBridges
+                return OptimizedTourResult.Ok(
+                    orderedOriginalIndices = listOf(0, 2, 1, 3),
+                    path = RoutePath(
+                        id = "opt",
+                        points = listOf(
+                            LatLngPoint(-27.42, 153.10),
+                            LatLngPoint(-27.50, 153.15),
+                            LatLngPoint(-27.70, 153.25),
+                            LatLngPoint(-27.42, 153.10),
+                        ),
+                        durationSeconds = 800L,
+                        source = RoutePath.SOURCE_VALHALLA,
+                        preferences = preferences,
+                    ),
+                )
+            }
+        }
+        val composer = MultiStopTourComposer(
+            pathRouter = StubPathRouter(),
+            bridges = listOf(tourNear, corridor, farAway) + manyFar,
+            bridgePassageEnabled = true,
+            geographicTourOrder = true,
+            valhallaOptimized = true,
+            optimizedTourRouter = optimized,
+        )
+        val result = composer.optimize(
+            stops = listOf(start, far, mid, end),
+            vehicle = vehicle,
+            bufferM = 0.15,
+            mode = OptimizeMode.FASTEST,
+        )
+        assertTrue(result is OptimizeResult.Ok)
+        assertTrue(capturedAvoids.size <= ValhallaExcludePolygons.MAX_POLYGONS)
+        assertTrue(capturedAvoids.any { it.id == "corridor" })
+        assertFalse(capturedAvoids.any { it.id == "far-away" })
+        assertFalse(capturedAvoids.any { it.id.startsWith("pack-") })
+        // tour-near sits on a waypoint — excluded from avoid list (stop access).
+        assertFalse(capturedAvoids.any { it.id == "tour-near" })
+        assertEquals(
+            listOf("start", "mid", "far", "end"),
+            (result as OptimizeResult.Ok).orderedStops.map { it.id },
+        )
+    }
+
+    @Test
+    fun demoLyttonHemmantSwapFromOriginalIndex() = runBlocking {
+        // FOSSGIS demo tour: start, eagle, lytton, hemmant, … → hemmant before lytton.
+        val eagle = TripStop("eagle", "Eagle Farm", -27.4305, 153.0912)
+        val lytton = TripStop("lytton", "Lytton", -27.4168, 153.1542)
+        val hemmant = TripStop("hemmant", "Hemmant", -27.4502, 153.1295)
+        val wynnum = TripStop("wynnum", "Wynnum", -27.44395, 153.16905)
+        var routeCalls = 0
+        val optimized = object : OptimizedTourRouter {
+            override suspend fun optimizedTour(
+                locations: List<RouteEndpoint>,
+                preferences: TruckRoutingPreferences,
+                customModel: TruckRoutingModel?,
+                avoidUnderBridges: List<RoutingBridgeConstraint>,
+            ): OptimizedTourResult {
+                assertEquals(6, locations.size)
+                return OptimizedTourResult.Ok(
+                    // Indices: 0 start, 1 eagle, 2 lytton, 3 hemmant, 4 wynnum, 5 end
+                    orderedOriginalIndices = listOf(0, 1, 3, 2, 4, 5),
+                    path = RoutePath(
+                        id = "opt-demo",
+                        points = listOf(
+                            LatLngPoint(-27.42, 153.10),
+                            LatLngPoint(-27.43, 153.09),
+                            LatLngPoint(-27.45, 153.13),
+                            LatLngPoint(-27.42, 153.15),
+                            LatLngPoint(-27.44, 153.17),
+                            LatLngPoint(-27.42, 153.10),
+                        ),
+                        durationSeconds = 1200L,
+                        source = RoutePath.SOURCE_VALHALLA,
+                        preferences = preferences,
+                    ),
+                )
+            }
+        }
+        val countingRouter = object : PathRouter {
+            override suspend fun path(
+                start: RouteEndpoint,
+                end: RouteEndpoint,
+                preferences: TruckRoutingPreferences,
+                customModel: TruckRoutingModel?,
+                avoidUnderBridges: List<RoutingBridgeConstraint>,
+            ): PathResult {
+                routeCalls++
+                return StubPathRouter().path(start, end, preferences, customModel, avoidUnderBridges)
+            }
+        }
+        val composer = MultiStopTourComposer(
+            pathRouter = countingRouter,
+            geographicTourOrder = true,
+            valhallaOptimized = true,
+            optimizedTourRouter = optimized,
+        )
+        val result = composer.optimize(
+            stops = listOf(start, eagle, lytton, hemmant, wynnum, end),
+            vehicle = vehicle,
+            bufferM = 0.15,
+            mode = OptimizeMode.FASTEST,
+        )
+        assertTrue(result is OptimizeResult.Ok)
+        val ids = (result as OptimizeResult.Ok).orderedStops.map { it.id }
+        assertEquals(listOf("start", "eagle", "hemmant", "lytton", "wynnum", "end"), ids)
+        assertTrue(ids.indexOf("hemmant") < ids.indexOf("lytton"))
+        assertEquals(0, routeCalls)
     }
 }

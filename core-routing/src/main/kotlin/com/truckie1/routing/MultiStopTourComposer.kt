@@ -9,19 +9,19 @@ import com.truckie1.trips.TourOptimizeGoals
 import com.truckie1.trips.TripStop
 
 /**
- * Multi-stop tour optimiser (ATNA-68 / ATNA-82 / ATNA-102 / ATNA-120 / ATNA-124).
+ * Multi-stop tour optimiser (ATNA-68 / ATNA-82 / ATNA-102 / ATNA-120 / ATNA-124 /
+ * ATNA-127).
  *
- * **Preferred path** when [valhallaOptimized] and [optimizedTourRouter] are set:
- * one Valhalla `/optimized_route` call (road-network stop order + shape) with
- * the same uncleared under-bridge `exclude_polygons` as Navigate (ATNA-125).
- * Falls back to PathRouter permutation tours when native optimized is off,
- * unavailable, blocked, GVM-unsafe after reorder, or still under-passes a
- * low bridge.
+ * **Live Valhalla path** when [valhallaOptimized] and [optimizedTourRouter] are
+ * set: **only** one `/optimized_route` (budgeted uncleared under-bridge
+ * `exclude_polygons`). Visit order from Valhalla `original_index` is kept even
+ * when the returned shape still under-passes — geometry is recomposed via
+ * PathRouter + [PathBlockDetour]. No client geographic / N× `/route` dual on
+ * the live path (preferences: Valhalla optimize only when live).
  *
- * Origin (first stop) stays fixed. With [geographicTourOrder]
- * (`ff_geographic_tour_order`), destination (last stop) is also fixed and only
- * intermediate stops permute on the PathRouter fallback. Without the flag,
- * remaining stops including a synthetic end may permute (legacy).
+ * **Degraded path** when native optimized is off or no live client: PathRouter
+ * permutation tours. With [geographicTourOrder] (`ff_geographic_tour_order`),
+ * start **and** end stay fixed; only intermediates permute.
  *
  * Under-passage conflicts trigger [PathBlockDetour] when [pathBlockDetourEnabled]
  * — never erase a drawable tour line. Over-deck OK.
@@ -85,7 +85,11 @@ class MultiStopTourComposer(
             )
         }
 
-        tryNativeOptimized(stops, vehicle, bufferM, legacyMode)?.let { return it }
+        if (usesLiveNativeOptimized()) {
+            // Live Valhalla Optimise: one /optimized_route only — never dual
+            // with geographic PathRouter permutations (ATNA-127).
+            return optimizeNativeOnly(stops, vehicle, bufferM, legacyMode)
+        }
 
         var best: OptimizeResult.Ok? = null
         val blockers = mutableListOf<String>()
@@ -315,28 +319,31 @@ class MultiStopTourComposer(
         )
     }
 
+    private fun usesLiveNativeOptimized(): Boolean =
+        valhallaOptimized && optimizedTourRouter != null
+
     /**
-     * One Valhalla `/optimized_route` when flag + live client + enough stops.
-     * Returns null to fall back to PathRouter permutation tours.
+     * Live Valhalla Optimise only (ATNA-124 / ATNA-125 / ATNA-127).
      *
-     * Bridge-safe (ATNA-125): uncleared under-passage pack bridges (height +
-     * system buffer) go out as Valhalla `exclude_polygons` — same policy as
-     * Navigate / PathBlockDetour. Over-deck never excluded. If the returned
-     * shape still under-passes an uncleared bridge, or GVM is unsafe after
-     * reorder, fall back to the PathRouter tour.
+     * One `/optimized_route` with budgeted uncleared under-bridge avoids. If
+     * excludes make the host reject the tour, retry once without excludes.
+     * Valhalla visit order is authoritative; unsafe shapes are recomposed with
+     * PathRouter + PathBlockDetour in that order — never geographic re-sort.
      */
-    private suspend fun tryNativeOptimized(
+    private suspend fun optimizeNativeOnly(
         stops: List<TripStop>,
         vehicle: Vehicle,
         bufferM: Double,
         legacyMode: OptimizeMode,
-    ): OptimizeResult? {
-        val native = optimizedTourRouter ?: return null
-        if (!valhallaOptimized) return null
-        if (stops.size < OptimizedTourRouter.MIN_LOCATIONS) return null
+    ): OptimizeResult {
+        val native = requireNotNull(optimizedTourRouter)
+        if (stops.size < OptimizedTourRouter.MIN_LOCATIONS) {
+            return OptimizeResult.Blocked(
+                reason = "Valhalla /optimized_route needs at least " +
+                    "${OptimizedTourRouter.MIN_LOCATIONS} locations",
+            )
+        }
 
-        // Peak clearance/mass for costing dims use the input tour; visit-order
-        // GVM is rechecked after Valhalla reorders (PathRouter fallback if unsafe).
         val requiredClearance = ClearanceCalculator.maxEffectiveHeightAlongTripM(
             vehicleHeightM = vehicle.heightM,
             stops = stops,
@@ -355,7 +362,8 @@ class MultiStopTourComposer(
             preferences = modelPrefs,
         )
         val locations = stops.map { it.asEndpoint() }
-        val avoid = if (bridgePassageEnabled) {
+        val tourPoints = stopPoints(stops)
+        val uncleared = if (bridgePassageEnabled) {
             BridgePassageConstraint.unclearedUnderBridges(
                 bridges = bridges,
                 vehicleHeightM = vehicle.heightM,
@@ -364,50 +372,85 @@ class MultiStopTourComposer(
         } else {
             emptyList()
         }
-        return when (
-            val optimized = native.optimizedTour(
+        val avoid = ValhallaExcludePolygons.forTour(
+            uncleared = uncleared,
+            tourPoints = tourPoints,
+        )
+
+        var optimized = native.optimizedTour(
+            locations = locations,
+            preferences = modelPrefs,
+            customModel = model,
+            avoidUnderBridges = avoid,
+        )
+        if (optimized is OptimizedTourResult.Blocked && avoid.isNotEmpty()) {
+            // Circumference / unreachable excludes — keep Valhalla order path
+            // without polygons; PathBlockDetour still hardens geometry.
+            optimized = native.optimizedTour(
                 locations = locations,
                 preferences = modelPrefs,
                 customModel = model,
-                avoidUnderBridges = avoid,
+                avoidUnderBridges = emptyList(),
             )
-        ) {
-            is OptimizedTourResult.Blocked -> null
+        }
+
+        return when (val result = optimized) {
+            is OptimizedTourResult.Blocked ->
+                OptimizeResult.Blocked(result.reason)
             is OptimizedTourResult.Ok -> {
-                val ordered = optimized.orderedOriginalIndices.map { stops[it] }
+                val ordered = result.orderedOriginalIndices.map { stops[it] }
                 if (OnBoardMass.exceedsGvm(
                         tareT = vehicle.tareT,
                         gvmT = vehicle.gvmT,
                         stops = ordered,
                     )
                 ) {
-                    return null
+                    val peak = OnBoardMass.peakOperatingMassT(vehicle.tareT, ordered)
+                    return OptimizeResult.Blocked(
+                        reason = "On-board mass ${"%.2f".format(peak)} t exceeds " +
+                            "GVM ${vehicle.gvmT} t after Valhalla reorder",
+                    )
                 }
-                if (bridgePassageEnabled &&
+                val pathUnsafe = bridgePassageEnabled &&
                     BridgePassageConstraint.pathConflictsWithUnderBridges(
-                        points = optimized.path.points,
+                        points = result.path.points,
                         bridges = bridges,
                         vehicleHeightM = vehicle.heightM,
                         bufferM = bufferM,
                         allowedNearPoints = stopPoints(ordered),
                     )
-                ) {
-                    // Native tour still under-passed an uncleared bridge —
-                    // PathRouter + PathBlockDetour owns the safe alternate.
-                    return null
+                if (pathUnsafe) {
+                    // Keep Valhalla visit order; rebuild drawable geometry.
+                    return when (
+                        val composed = composeTour(
+                            ordered = ordered,
+                            model = model,
+                            vehicleHeightM = vehicle.heightM,
+                            bufferM = bufferM,
+                        )
+                    ) {
+                        is TourCompose.Blocked -> OptimizeResult.Blocked(composed.reason)
+                        is TourCompose.Ok -> OptimizeResult.Ok(
+                            orderedStops = ordered,
+                            route = composed.route,
+                            mode = legacyMode,
+                            customModel = model,
+                            path = composed.path,
+                        )
+                    }
                 }
                 OptimizeResult.Ok(
                     orderedStops = ordered,
                     route = RouteCandidate(
-                        id = optimized.path.id,
-                        durationSeconds = optimized.path.durationSeconds,
-                        costCents = estimateCostCents(optimized.path.durationSeconds),
+                        id = result.path.id,
+                        durationSeconds = result.path.durationSeconds,
+                        costCents = estimateCostCents(result.path.durationSeconds),
                         maxHeightM = 50.0,
                         maxWeightT = 50.0,
                     ),
                     mode = legacyMode,
                     customModel = model,
-                    path = optimized.path,
+                    path = result.path,
                 )
             }
         }

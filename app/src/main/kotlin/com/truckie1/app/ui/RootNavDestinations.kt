@@ -17,6 +17,7 @@ import com.truckie1.app.profiles.HomeVehicleSummary
 import com.truckie1.app.profiles.VehicleFormParser
 import com.truckie1.app.routing.ActiveTourPath
 import com.truckie1.app.routing.GeographicTourOrderCatalog
+import com.truckie1.app.routing.ValhallaOptimizedCatalog
 import com.truckie1.app.trips.HomeTripSummary
 import com.truckie1.app.trips.OptimizeForVehicleGate
 import com.truckie1.app.trips.OptimizeResultSummary
@@ -137,8 +138,12 @@ internal fun ColumnScope.TripStopsRoute(
                 return@TripStopsScreen
             }
             val geographic = GeographicTourOrderCatalog.isEnabled(app.featureFlags)
+            val valhallaOptimized = ValhallaOptimizedCatalog.isEnabled(app.featureFlags)
             val route = app.routeSession.activeRoute()
-            val optimizeStops = if (geographic && route != null && route.hasEndpoints) {
+            // Live /optimized_route and geographic tour both need start→stops→end.
+            val useTourWaypoints = (geographic || valhallaOptimized) &&
+                route != null && route.hasEndpoints
+            val optimizeStops = if (useTourWaypoints) {
                 ActiveTourPath.tourStopsFrom(route)
             } else {
                 currentStops
@@ -153,7 +158,7 @@ internal fun ColumnScope.TripStopsRoute(
                     )
                 ) {
                     is OptimizeResult.Ok -> {
-                        val persisted = if (geographic) {
+                        val persisted = if (useTourWaypoints) {
                             GeographicTourOrderCatalog.intermediateStops(result.orderedStops)
                         } else {
                             result.orderedStops

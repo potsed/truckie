@@ -7,7 +7,8 @@ Feature: Valhalla native optimized route for Optimise
   # (https://valhalla.github.io/valhalla/api/optimized/) over client-side
   # geographicTourOrder + N× /route permutations. Start and end stay fixed;
   # intermediate stops reorder. Truck costing + vehicle dims. Shape polyline6.
-  # Fallback: existing PathRouter tour when optimized unavailable / blocked.
+  # Degraded fallback: PathRouter geographic tour only when live optimized
+  # client is absent (stub / flag off) — never dual with live Valhalla (ATNA-127).
 
   @ff_route_optimize @ff_valhalla_live @ff_valhalla_optimized
   Scenario: Optimise uses one /optimized_route call when live Valhalla is available
@@ -24,11 +25,20 @@ Feature: Valhalla native optimized route for Optimise
     And the result includes a road-network path with truck costing and polyline6 shape
 
   @ff_route_optimize @ff_valhalla_optimized
-  Scenario: Fallback to PathRouter tour when optimized is unavailable
+  Scenario: Live optimized blocked does not dual with geographic tour
     Given feature flag "ff_valhalla_optimized" is enabled
-    And live Valhalla optimized routing is unavailable or returns blocked
+    And a live OptimizedTourRouter is wired
+    And Valhalla /optimized_route returns blocked
     When I optimise a multi-stop tour
-    Then MultiStopTourComposer falls back to the PathRouter geographic tour path
+    Then MultiStopTourComposer does not run geographic PathRouter permutations
+    And Optimise returns Blocked (no zig-zag seed-order dual)
+
+  @ff_route_optimize @ff_valhalla_optimized
+  Scenario: Geographic PathRouter tour only when live optimized client is absent
+    Given feature flag "ff_valhalla_optimized" is enabled
+    And live OptimizedTourRouter is null (stub PathRouter)
+    When I optimise a multi-stop tour
+    Then MultiStopTourComposer uses the PathRouter geographic tour path
     And Optimise still returns a feasible ordered tour when PathRouter can compose one
 
   @ff_valhalla_optimized
@@ -37,22 +47,26 @@ Feature: Valhalla native optimized route for Optimise
     Then MultiStopTourComposer does not call /optimized_route
     And when the flag is enabled in debug dogfood the native Optimise path is preferred
 
-  # ATNA-125. Same clearance rules as Navigate: height + system buffer /
-  # pack under-passage avoids → Valhalla exclude_polygons. Over-deck OK.
+  # ATNA-125 / ATNA-127. Uncleared under-bridges → budgeted exclude_polygons
+  # (Valhalla circumference ≤ 10000 m). Over-deck OK. Unsafe shape keeps
+  # Valhalla visit order and recomposes via PathBlockDetour.
   @ff_route_optimize @ff_valhalla_optimized @ff_bridge_passage
-  Scenario: Optimized tour excludes uncleared low under-bridges
+  Scenario: Optimized tour excludes budgeted uncleared low under-bridges
     Given feature flag "ff_valhalla_optimized" is enabled
     And feature flag "ff_bridge_passage" is enabled
-    And pack under-bridges include one the active vehicle cannot clear
+    And pack under-bridges include many the active vehicle cannot clear
     And pack over-deck bridges the vehicle may drive across
     When I optimise via Valhalla /optimized_route
-    Then the request includes exclude_polygons for uncleared under-bridges only
+    Then the request includes exclude_polygons for corridor uncleared under-bridges only
+    And exclude_polygons stay within Valhalla circumference budget
+    And bridges on intentional stop access are not excluded
     And truck costing still carries vehicle height / clearance
     And over-deck bridges are not excluded
     And if the returned shape still under-passes an uncleared bridge
-    Then MultiStopTourComposer falls back to the PathRouter tour with PathBlockDetour
+    Then MultiStopTourComposer keeps the Valhalla visit order
+    And recomposes geometry with PathRouter PathBlockDetour (no geographic re-sort)
 
-  # ATNA-126. Polyline + stop pins must share visit order after Optimise.
+  # ATNA-126 / ATNA-127. Polyline + stop pins must share visit order after Optimise.
   @ff_route_optimize @ff_valhalla_optimized @ff_demo_mode @ff_stop_markers
   Scenario: Optimise persists visit order to demo Route stops and map pins
     Given feature flag "ff_valhalla_optimized" is enabled
@@ -62,3 +76,4 @@ Feature: Valhalla native optimized route for Optimise
     And Route.stops list order and stop.order match the visit sequence
     And map stop pin numbers renumber (former pin 3 becomes 2, former 2 becomes 3)
     And the Optimise polyline cache still uses the optimized path
+    And south Hemmant is visited before Lytton when Valhalla road-order says so

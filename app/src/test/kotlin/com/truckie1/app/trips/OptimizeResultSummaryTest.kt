@@ -62,6 +62,8 @@ class OptimizeResultSummaryTest {
         val live = ok.copy(
             path = ok.path!!.copy(source = RoutePath.SOURCE_VALHALLA),
         )
-        assertEquals("Valhalla live", OptimizeResultSummary.pathSourceLabel(live))
+        val label = OptimizeResultSummary.pathSourceLabel(live)
+        assertTrue(label.contains("Valhalla", ignoreCase = true))
+        assertTrue(label.contains("optimized_route", ignoreCase = true))
     }
 }

@@ -136,8 +136,11 @@ class LiveValhallaPathRouter(
 
     private fun excludePolygonsJson(avoid: List<RoutingBridgeConstraint>): String {
         if (avoid.isEmpty()) return "[]"
+        // Safety net: never exceed Valhalla circumference budget even if a
+        // caller passes the full uncleared pack (ATNA-127 / FOSSGIS error 167).
+        val capped = avoid.take(ValhallaExcludePolygons.MAX_POLYGONS)
         val d = BridgePassagePolicy.NEAR_PATH_M / 111_320.0
-        val polys = avoid.joinToString(", ") { bridge ->
+        val polys = capped.joinToString(", ") { bridge ->
             val south = bridge.latitude - d
             val north = bridge.latitude + d
             val west = bridge.longitude - d
