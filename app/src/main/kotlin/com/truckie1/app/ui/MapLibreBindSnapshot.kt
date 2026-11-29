@@ -23,6 +23,8 @@ data class MapLibreBindSnapshot(
     val routePathPoints: List<LatLngPoint>,
     val bridges: List<BridgeSymbolSpec>,
     val prioritiseStreetLabels: Boolean,
+    /** ATNA-133: hide Liberty building-3d + lock pitch 0 (Compose precomputes). */
+    val enforceFlat2d: Boolean = false,
     val showLocationPuck: Boolean,
     val locationFollowEnabled: Boolean,
     val headingUpEnabled: Boolean,

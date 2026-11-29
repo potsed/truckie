@@ -38,6 +38,7 @@ import com.truckie1.app.ui.RealAppDataSource
 import com.truckie1.app.ui.RoomRoutePersistCatalog
 import com.truckie1.app.ui.RoutePathFromLocationCatalog
 import com.truckie1.app.ui.LicensesCatalog
+import com.truckie1.app.ui.MapFlatPresentationCatalog
 import com.truckie1.app.ui.MapOverlayZOrderCatalog
 import com.truckie1.app.ui.SettingsDisclaimerCatalog
 import com.truckie1.app.ui.StopCrudCatalog
@@ -228,6 +229,11 @@ class TruckieApp : Application() {
             FlagKeys.MAP_OVERLAY_Z_ORDER,
             MapOverlayZOrderCatalog.DEFAULT_ENABLED,
         )
+        // ATNA-133: flat 2D MapView — no dual/3D flash on Settings back / Navigate.
+        featureFlags.seedIfAbsent(
+            FlagKeys.MAP_FLAT_2D,
+            MapFlatPresentationCatalog.DEFAULT_ENABLED,
+        )
         featureFlags.seedIfAbsent(
             FlagKeys.STOP_CRUD,
             StopCrudCatalog.DEFAULT_ENABLED,
@@ -297,6 +303,10 @@ class TruckieApp : Application() {
             featureFlags.seedIfAbsent(
                 FlagKeys.MAP_OVERLAY_Z_ORDER,
                 MapOverlayZOrderCatalog.ENABLED_BY_DEFAULT_IN_DEBUG,
+            )
+            featureFlags.seedIfAbsent(
+                FlagKeys.MAP_FLAT_2D,
+                MapFlatPresentationCatalog.ENABLED_BY_DEFAULT_IN_DEBUG,
             )
             featureFlags.seedIfAbsent(
                 FlagKeys.VALHALLA_LIVE,

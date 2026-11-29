@@ -249,6 +249,13 @@ object FlagKeys {
      * Style.addLayerAbove / addLayerBelow (not Annotation zIndex).
      */
     const val MAP_OVERLAY_Z_ORDER = "ff_map_overlay_z_order"
+    /**
+     * Flat 2D map presentation (ATNA-133): one TextureView MapView path,
+     * camera pitch 0, hide OpenFreeMap Liberty `building-3d`, disable NavHost
+     * crossfade so Settings → Home remount and Navigate never stack a brief
+     * 3D map under the flat one. Defaults on. No globe.
+     */
+    const val MAP_FLAT_2D = "ff_map_flat_2d"
 }
 
 /**

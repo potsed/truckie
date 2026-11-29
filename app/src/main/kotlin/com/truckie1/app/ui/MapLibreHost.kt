@@ -46,6 +46,8 @@ internal class MapLibreHost(
     private var boundStyle: Style? = null
     /** Street-label tweaks applied for the current [boundStyle] (`ff_map_street_labels`). */
     private var streetLabelPriorityApplied: Boolean = false
+    /** Flat-2D building-3d hide applied for the current [boundStyle] (`ff_map_flat_2d`). */
+    private var flatPresentationApplied: Boolean = false
     var hasAppliedInitialCamera: Boolean = false
     /** Last fused fix pushed to LocationComponent (for follow-enter lastLocation sync). */
     private var lastFollowFix: Location? = null
@@ -93,6 +95,7 @@ internal class MapLibreHost(
                     resetOverlays()
                     boundStyle = style
                     streetLabelPriorityApplied = false
+                    flatPresentationApplied = false
                     styleReady = true
                     styleLoading = false
                     val callbacks = pendingStyleReady.toList()
@@ -112,6 +115,38 @@ internal class MapLibreHost(
         if (streetLabelPriorityApplied && boundStyle === style) return
         MapStreetLabelPolicy.applyToStyle(style, enabled = true)
         streetLabelPriorityApplied = true
+    }
+
+    /**
+     * Idempotent flat 2D style tweaks (`ff_map_flat_2d`, ATNA-133): hide Liberty
+     * `building-3d` so remount / Navigate never flash a second 3D map.
+     */
+    fun applyFlatPresentation(style: Style, enabled: Boolean) {
+        if (!enabled) return
+        if (flatPresentationApplied && boundStyle === style) return
+        MapFlatPresentationPolicy.applyToStyle(style, enabled = true)
+        flatPresentationApplied = true
+    }
+
+    /**
+     * Apply [MapCameraTarget] with optional locked pitch 0 (ATNA-133).
+     * Leaving tilt unset on remount let Liberty extrusions read as a pitched 3D map.
+     */
+    fun buildCameraPosition(
+        target: MapCameraTarget,
+        enforceFlat2d: Boolean,
+    ): CameraPosition {
+        val spec = MapFlatPresentationPolicy.cameraSpec(
+            latitude = target.latitude,
+            longitude = target.longitude,
+            zoom = target.zoom,
+            enforceFlat = enforceFlat2d,
+        )
+        val builder = CameraPosition.Builder()
+            .target(LatLng(spec.latitude, spec.longitude))
+            .zoom(spec.zoom)
+        spec.tiltDegrees?.let { builder.tilt(it) }
+        return builder.build()
     }
 
     /**
@@ -180,6 +215,7 @@ internal class MapLibreHost(
         snapshot: MapLibreBindSnapshot,
         afterBridgesBeforeRoute: (() -> Unit)? = null,
     ) {
+        applyFlatPresentation(style, enabled = snapshot.enforceFlat2d)
         applyStreetLabelPriority(style, enabled = snapshot.prioritiseStreetLabels)
         bindBridges(
             mapView = mapView,
@@ -332,13 +368,10 @@ internal class MapLibreHost(
         }
     }
 
-    private fun applyCamera(target: MapCameraTarget) {
+    private fun applyCamera(target: MapCameraTarget, enforceFlat2d: Boolean = true) {
         val map = mapRef ?: return
         runCatching {
-            map.cameraPosition = CameraPosition.Builder()
-                .target(LatLng(target.latitude, target.longitude))
-                .zoom(target.zoom)
-                .build()
+            map.cameraPosition = buildCameraPosition(target, enforceFlat2d = enforceFlat2d)
         }
     }
 
@@ -495,6 +528,8 @@ internal class MapLibreHost(
         styleLoading = false
         pendingStyleReady.clear()
         boundStyle = null
+        streetLabelPriorityApplied = false
+        flatPresentationApplied = false
         hasAppliedInitialCamera = false
         mapRef = null
     }

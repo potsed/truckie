@@ -16,6 +16,13 @@ object MapCameraDefaults {
     const val ZOOM: Double = 15.5
 
     /**
+     * Flat 2D pitch (tilt) in degrees — Truckie maps stay top-down (ATNA-133).
+     * Never leave camera tilt unset on remount; Liberty `building-3d` plus a
+     * residual pitch reads as a second 3D map under the flat one.
+     */
+    const val PITCH: Double = 0.0
+
+    /**
      * OpenFreeMap Liberty — free OSM street basemap for MapLibre (no API key).
      * Demotiles only shows continent polygons (no roads); do not use for dogfood.
      * Swap to a production / self-hosted style when offline packs land.

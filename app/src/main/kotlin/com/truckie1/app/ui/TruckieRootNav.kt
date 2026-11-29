@@ -3,6 +3,11 @@ package com.truckie1.app.ui
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -164,10 +169,29 @@ fun TruckieRootApp(
             // Map-first home: full-bleed under system bars; no chrome inset.
             Modifier.fillMaxSize()
         }
+        // ATNA-133: when flat 2D is on, drop NavHost crossfade so Settings → Home
+        // remount / Navigate never compose two destinations (dual MapView stack).
+        val flat2d = MapFlatPresentationCatalog.shouldApply(
+            flags = app.featureFlags,
+            mapHomeEnabled = mapHomeEnabled,
+        )
+        val noCrossfade = flat2d && MapFlatPresentationCatalog.disablesNavHostCrossfade
         NavHost(
             navController = navController,
             startDestination = graphStart,
             modifier = hostModifier,
+            enterTransition = {
+                if (noCrossfade) EnterTransition.None else fadeIn(animationSpec = tween(700))
+            },
+            exitTransition = {
+                if (noCrossfade) ExitTransition.None else fadeOut(animationSpec = tween(700))
+            },
+            popEnterTransition = {
+                if (noCrossfade) EnterTransition.None else fadeIn(animationSpec = tween(700))
+            },
+            popExitTransition = {
+                if (noCrossfade) ExitTransition.None else fadeOut(animationSpec = tween(700))
+            },
         ) {
             composable(TruckieRoutes.HOME) {
                 if (mapHomeEnabled) {
