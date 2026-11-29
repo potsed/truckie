@@ -37,14 +37,15 @@ Feature: Demo mode
     Then ff_demo_mode is still on
     And the DEMO MODE pill is shown again
 
-  Scenario: Demo dataset has depot, six stops, and a 3.5 m vehicle
+  Scenario: Demo dataset has depot, seven Daniel stops, and a 3.5 m vehicle
     Given Demo mode is enabled
     Then the active vehicle is 3.5 m high
     And the active route depot is DHL at 1A Boronia Road Brisbane Airport
-    And the route has 2 pickup/load stops and 4 drop-off/unload stops
-    And five stops are in industrial areas (Yatala, Lytton, or similar)
-    And exactly one stop is in a residential area
-    And at least one stop is near a verified low bridge (W5-8 / clearance dogfood)
+    And the route has 7 seeded stops (2 pickup/load, 5 drop-off/unload)
+    And stops include Stapylton, Yatala, Luscombe, Eight Mile Plains, and Wynnum
+    And locality spelling is Stapylton (not Staypleton/Stapleton) and Christensen
+    And Cat Elderslie carries deliver-by-2:00-pm and Brandl pickup-before-4:00-pm notes
+    And 174 Tingal Road Wynnum is the residential stop near the Colina St low bridge
     And route name and vehicle labels do not contain the word Demo
 
   Scenario: Demo and real data are hard-isolated via data source swap
@@ -63,11 +64,11 @@ Feature: Demo mode
     Given real vehicles exist
     When the Settings Demo mode switch is turned on
     Then ff_demo_mode is on
-    And the active route has the DHL depot and 6 seeded stops
+    And the active route has the DHL depot and 7 seeded stops
     And only the 3.5 m dataset vehicle is listed
     And real vehicles are not listed
     When the Home map sheet is shown
-    Then the route summary reflects 6 stops
+    Then the route summary reflects 7 stops
     And the stop list shows the seeded dataset stops
 
   Scenario: Demo data source is read-only for structural edits

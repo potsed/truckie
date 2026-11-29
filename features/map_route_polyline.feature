@@ -53,7 +53,7 @@ Feature: Active route polyline on home map
     And overlays recreate when style identity drifts or an overlay layer is missing
     And satellite peek is not implemented by this feature
 
-  # Demo Airport run seeds a residential stop beside Colina St (1.9 m). Stop
+  # Demo Airport run seeds 174 Tingal Rd Wynnum beside Colina St (1.9 m). Stop
   # markers must not imply an empty route overlay — PathRouter geometry still
   # draws current→start→stops→end when ff_map_route_polyline is on.
   Scenario: Demo Airport run draws polyline when a stop is near a low bridge

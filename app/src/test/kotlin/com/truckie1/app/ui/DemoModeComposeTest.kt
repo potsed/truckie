@@ -78,7 +78,7 @@ class DemoModeComposeTest {
         assertTrue(flags.isEnabled(FlagKeys.DEMO_MODE))
         assertEquals(listOf(DemoDataset.VEHICLE_REGO), data.vehicles.all().map { it.rego })
         assertTrue(DemoDataset.isDemoRouteId(data.routes.activeRoute()!!.id))
-        assertEquals(6, data.routes.activeRoute()!!.stops.size)
+        assertEquals(7, data.routes.activeRoute()!!.stops.size)
         assertFalse(
             DemoDataset.hasDemoRevealingProductCopy(
                 routeName = data.routes.activeRoute()?.name,

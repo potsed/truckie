@@ -70,10 +70,9 @@ Feature: Valhalla native optimized route for Optimise
   @ff_route_optimize @ff_valhalla_optimized @ff_demo_mode @ff_stop_markers
   Scenario: Optimise persists visit order to demo Route stops and map pins
     Given feature flag "ff_valhalla_optimized" is enabled
-    And Demo mode is on with the seeded SEQ tour (Lytton before Hemmant)
-    When Optimise returns a reordered tour (Hemmant before Lytton)
+    And Demo mode is on with Daniel's seeded SEQ tour (7 stops)
+    When Optimise returns a reordered intermediate visit order
     Then tripSession.replaceStops persists that permutation on the demo tour
     And Route.stops list order and stop.order match the visit sequence
-    And map stop pin numbers renumber (former pin 3 becomes 2, former 2 becomes 3)
+    And map stop pin numbers renumber to visit order
     And the Optimise polyline cache still uses the optimized path
-    And south Hemmant is visited before Lytton when Valhalla road-order says so

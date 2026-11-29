@@ -62,7 +62,7 @@ class DemoRoutePolylineVisibilityTest {
         assertNotNull(route)
         assertEquals(DemoDataset.ROUTE_NAME, route!!.name)
         assertEquals(DemoDataset.ROUTE_ID, route.id)
-        assertEquals(6, route.stops.size)
+        assertEquals(7, route.stops.size)
         assertTrue(route.hasEndpoints)
         assertEquals(DemoDataset.VEHICLE_REGO, dual.vehicles.activeRego)
         assertNotNull(dual.vehicles.findByRego(DemoDataset.VEHICLE_REGO))

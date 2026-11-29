@@ -104,7 +104,7 @@ class ActiveTourCatalogTest {
         val routeIds = demo.routes.activeRoute()!!.stops.map { it.id }
         val tripIds = demo.trips.stops().map { it.id }
         assertEquals(routeIds, tripIds)
-        assertEquals(6, tripIds.size)
+        assertEquals(7, tripIds.size)
         assertTrue(demo.trips.stops().any { it.cargo.isNotEmpty() })
         assertEquals(
             demo.routes.activeRoute()!!.stops.map { it.cargo.size },
@@ -128,16 +128,17 @@ class ActiveTourCatalogTest {
     @Test
     fun demoOptimiseReorderPersistsVisitOrderAndRenumbersPins() {
         // Gherkin: features/demo_mode.feature + valhalla_optimized_route.feature
-        // ATNA-126 — Lytton (seed #2) / Hemmant (seed #3) swap after Optimise.
+        // ATNA-126 — swap seed #2 (Elderslie) / #3 (Tonka) after Optimise.
         val demo = DemoAppDataSource.create(today = today)
         val before = demo.trips.stops()
-        assertEquals("demo-stop-pickup-lytton", before[1].id)
-        assertEquals("demo-stop-delivery-hemmant", before[2].id)
+        assertEquals(7, before.size)
+        assertEquals("demo-stop-delivery-elderslie-yatala", before[1].id)
+        assertEquals("demo-stop-delivery-tonka-luscombe", before[2].id)
 
         val reordered = before.toMutableList().also {
-            val lytton = it[1]
+            val elderslie = it[1]
             it[1] = it[2]
-            it[2] = lytton
+            it[2] = elderslie
         }
         demo.trips.replaceStops(reordered)
         demo.trips.lastOptimizeMode = OptimizeMode.FASTEST
@@ -145,9 +146,9 @@ class ActiveTourCatalogTest {
         val routeStops = demo.routes.activeRoute()!!.stops
         assertEquals(
             listOf(
-                "demo-stop-delivery-eagle-farm",
-                "demo-stop-delivery-hemmant",
-                "demo-stop-pickup-lytton",
+                "demo-stop-pickup-quarry-stapylton",
+                "demo-stop-delivery-tonka-luscombe",
+                "demo-stop-delivery-elderslie-yatala",
             ),
             routeStops.take(3).map { it.id },
         )
@@ -160,7 +161,7 @@ class ActiveTourCatalogTest {
         assertTrue(geo.contains(MapStopMarkersCatalog.iconIdFor(routeStops[2].kind, 3)))
         // Structural wipe still blocked.
         demo.trips.replaceStops(emptyList())
-        assertEquals(6, demo.trips.stops().size)
+        assertEquals(7, demo.trips.stops().size)
     }
 
     @Test

@@ -39,7 +39,7 @@ Feature: Reroute around path blocks via live Valhalla PathRouter
 
   Scenario: Demo Airport run still draws when a stop is near Colina St
     Given ff_demo_mode, ff_map_route_polyline, and ff_path_block_detour are enabled
-    And the Wynnum stop lies near the Colina St underbridge
+    And the 174 Tingal Rd Wynnum stop lies near the Colina St underbridge
     When the home polyline resolves
     Then PathRouter geometry is Ready (stop proximity and/or PathRouter detour)
     And LineManager is not left empty

@@ -163,7 +163,7 @@ class MapStopMarkersCatalogTest {
 
         flags.setEnabled(FlagKeys.DEMO_MODE, true)
         val demoStops = MapStopMarkersCatalog.stopsFrom(dual)
-        assertEquals(6, demoStops.size)
+        assertEquals(7, demoStops.size)
         assertEquals(2, demoStops.count { it.kind == StopKind.PICKUP_LOAD })
         assertEquals(4, demoStops.count { it.kind == StopKind.DROP_OFF_UNLOAD })
         assertTrue(demoStops.all { it.latitude != null && it.longitude != null })
@@ -174,7 +174,7 @@ class MapStopMarkersCatalogTest {
         val seeded = DemoDataset.buildRoute(today = today)
         realTour.replaceActive(seeded)
         val realStops = MapStopMarkersCatalog.stopsFrom(dual)
-        assertEquals(6, realStops.size)
+        assertEquals(7, realStops.size)
         assertEquals(seeded.stops.map { it.id }, realStops.map { it.id })
     }
 
