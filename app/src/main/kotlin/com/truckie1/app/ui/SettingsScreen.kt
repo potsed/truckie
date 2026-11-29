@@ -30,7 +30,10 @@ import com.truckie1.app.settings.InstalledNavigationAppQuery
 import com.truckie1.app.settings.NavigationAppPreference
 import com.truckie1.app.settings.NavigationAppSelection
 import com.truckie1.app.settings.NavigationAppStore
+import com.truckie1.app.settings.TollPreferenceRepository
 import com.truckie1.flags.LocalFeatureFlags
+import com.truckie1.routing.TollPreference
+import com.truckie1.routing.TollPreferencePolicy
 
 @Composable
 fun SettingsScreen(
@@ -62,6 +65,12 @@ fun SettingsScreen(
      */
     showLicensesEntry: Boolean? = null,
     onOpenLicenses: (() -> Unit)? = null,
+    /**
+     * ATNA-7: Toll roads (`ff_tolls`). Null → derive from [featureFlags] via
+     * [TollsCatalog.shouldShow]. Requires [tollPreferenceStore] when visible.
+     */
+    showTollPreferences: Boolean? = null,
+    tollPreferenceStore: TollPreferenceRepository? = null,
 ) {
     TruckieBody(text = stringResource(R.string.clearance_buffer_label))
     Spacer(modifier = Modifier.height(8.dp))
@@ -88,6 +97,13 @@ fun SettingsScreen(
                 open()
             },
         )
+    }
+    val tollsVisible = showTollPreferences
+        ?: featureFlags?.let { TollsCatalog.shouldShow(it) }
+        ?: false
+    if (tollsVisible && tollPreferenceStore != null) {
+        Spacer(modifier = Modifier.height(16.dp))
+        TollPreferencesSection(store = tollPreferenceStore)
     }
     val geometryStatus = routingGeometryStatus
         ?: featureFlags?.let { ValhallaLiveCatalog.routingGeometryStatus(it) }
@@ -129,6 +145,74 @@ fun SettingsScreen(
         NavigationAppPickerSection(
             store = navigationAppStore,
             query = navigationAppQuery,
+        )
+    }
+}
+
+@Composable
+private fun TollPreferencesSection(store: TollPreferenceRepository) {
+    var selected by remember { mutableStateOf(store.mode()) }
+    Text(
+        text = stringResource(R.string.settings_toll_label),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.testTag(TollsCatalog.SETTINGS_SECTION_TAG),
+    )
+    Spacer(modifier = Modifier.height(4.dp))
+    Text(
+        text = stringResource(R.string.settings_toll_note),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+    Column {
+        TollPreferencePolicy.modes.forEach { mode ->
+            TollModeRow(
+                mode = mode,
+                selected = selected == mode,
+                onSelect = {
+                    selected = mode
+                    store.setMode(mode)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TollModeRow(
+    mode: TollPreference,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
+    val label = when (mode) {
+        TollPreference.AVOID_ALL -> stringResource(R.string.settings_toll_avoid_all)
+        TollPreference.ALLOW_SOME -> stringResource(R.string.settings_toll_allow_some)
+        TollPreference.ALLOW_ALL -> stringResource(R.string.settings_toll_allow_all)
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(
+                selected = selected,
+                onClick = onSelect,
+                role = Role.RadioButton,
+            )
+            .padding(vertical = 6.dp)
+            .testTag(TollsCatalog.modeTestTag(mode)),
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onSelect,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .clickable(onClick = onSelect),
         )
     }
 }

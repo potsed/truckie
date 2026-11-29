@@ -20,7 +20,7 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = 1
-        versionName = "0.8.60-stop-crud"
+        versionName = "0.8.61-toll-preferences"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Live Valhalla endpoint (ATNA-113 / ATNA-9 / ATNA-123).
         // Empty secrets → FOSSGIS public interim (AU). Optional API key → Simple Routing.

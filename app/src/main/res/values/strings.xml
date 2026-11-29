@@ -14,7 +14,13 @@
     <string name="nav_back">Back</string>
     <string name="settings_buffer_value">Current buffer: %1$s m</string>
     <!-- Tolls / offline maps remain later; disclaimer ATNA-96; licenses ATNA-116. -->
-    <string name="settings_stub_note">Toll preferences and offline maps land in later milestones.</string>
+    <string name="settings_stub_note">Offline maps land in a later milestone.</string>
+    <!-- ATNA-7: Toll roads (ff_tolls). -->
+    <string name="settings_toll_label">Toll roads</string>
+    <string name="settings_toll_note">Applied on in-app Valhalla truck Navigate and Optimise. Allow some prefers fewer tolls and skips cash-only booths when a tag/e-toll path exists.</string>
+    <string name="settings_toll_avoid_all">Avoid all</string>
+    <string name="settings_toll_allow_some">Allow some</string>
+    <string name="settings_toll_allow_all">Allow all</string>
     <!-- ATNA-96: Play / select-user safety disclaimer (ff_settings_disclaimer). -->
     <string name="settings_disclaimer_title">Safety disclaimer</string>
     <string name="settings_disclaimer_body">Truckie is not a permit. Physical roadside signs override digital packs. Always verify restrictions with NHVR or the road authority. On-board weight shown in Truckie is guidance only — not a hard lock.</string>

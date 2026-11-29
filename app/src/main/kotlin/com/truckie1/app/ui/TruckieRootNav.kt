@@ -239,6 +239,8 @@ fun TruckieRootApp(
                                 launchSingleTop = true
                             }
                         },
+                        showTollPreferences = TollsCatalog.shouldShow(app.featureFlags),
+                        tollPreferenceStore = app.tollPreferenceStore,
                     )
                 }
             }

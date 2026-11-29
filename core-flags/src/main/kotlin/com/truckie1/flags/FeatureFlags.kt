@@ -30,6 +30,11 @@ object FlagKeys {
 
     @Deprecated("Use ROUTE_OPTIMIZE (ff_route_optimize)", ReplaceWith("ROUTE_OPTIMIZE"))
     const val OPTIMIZE_FOR_VEHICLE = ROUTE_OPTIMIZE
+    /**
+     * Toll preferences Settings (ATNA-7): Avoid all / Allow some / Allow all.
+     * Defaults on (prod + debug). Valhalla truck `use_tolls` (+ booth penalty /
+     * cash-only) when live. Flag stays for later configurations that hide it.
+     */
     const val TOLLS = "ff_tolls"
     /**
      * Offline MapLibre pack manager (ATNA-95 contracts). Defaults off in

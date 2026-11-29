@@ -30,7 +30,7 @@ swap base URL, drop Bearer when self-hosting.
 | Default interim | No secrets → FOSSGIS `https://valhalla1.openstreetmap.de` |
 | Optional key | Non-blank `VALHALLA_API_KEY` → Simple Routing base (NA/EU) |
 | Long-term | Non-blank `VALHALLA_BASE_URL` serving `/route` (+ `/optimized_route`); clear API key |
-| Costing | `costing: truck` + height/width/length/weight from vehicle Custom Model |
+| Costing | `costing: truck` + height/width/length/weight from vehicle Custom Model; toll mode via `use_tolls` / `toll_booth_penalty` / `exclude_cash_only_tolls` when `ff_tolls` (ATNA-7) |
 
 Factory: `ValhallaPathRouterFactory.create(liveEnabled, baseUrl, apiKey)`.
 App wiring: `TruckieApp.pathRouter()` uses Valhalla live or stub only.
