@@ -40,6 +40,10 @@ data class VehicleEditFormState(
     val gcmT: String = "",
     val axles: String = "",
     val networkClass: String = "",
+    /** Optional e-TAG serial (ATNA-132); empty = no tag. */
+    val electronicTollTagSerial: String = "",
+    /** When false, hide the e-TAG serial field (flag off). */
+    val showElectronicTollTagSerial: Boolean = true,
     val regoEnabled: Boolean = true,
 )
 
@@ -132,6 +136,15 @@ fun VehicleEditScreen(
     TruckieField(state.gcmT, { onChange(state.copy(gcmT = it)) }, stringResource(R.string.hint_gcm_t), KeyboardType.Decimal)
     TruckieField(state.axles, { onChange(state.copy(axles = it)) }, stringResource(R.string.hint_axles), KeyboardType.Number)
     TruckieField(state.networkClass, { onChange(state.copy(networkClass = it)) }, stringResource(R.string.hint_network_class))
+    if (state.showElectronicTollTagSerial) {
+        TruckieField(
+            state.electronicTollTagSerial,
+            { onChange(state.copy(electronicTollTagSerial = it)) },
+            stringResource(R.string.hint_electronic_toll_tag_serial),
+            KeyboardType.Ascii,
+        )
+        TruckieBody(text = stringResource(R.string.electronic_toll_tag_serial_help))
+    }
     Spacer(modifier = Modifier.height(16.dp))
     TruckiePrimaryButton(
         text = stringResource(R.string.save),

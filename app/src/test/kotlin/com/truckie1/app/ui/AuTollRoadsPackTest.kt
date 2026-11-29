@@ -191,7 +191,7 @@ class AuTollRoadsPackTest {
     }
 
     @Test
-    fun vehicleElectronicTollTagOmitsVideoMatchingExtra() {
+    fun vehicleElectronicTollTagSerialOmitsVideoMatchingExtra() {
         val context = RuntimeEnvironment.getApplication()
         val pack = CachedTollRoadPackRepository(
             context = context,
@@ -203,7 +203,7 @@ class AuTollRoadsPackTest {
             roadId = "qld-gateway-motorway",
             tollPointId = "murarrie",
             vehicleClass = TollRoadFeePolicy.VEHICLE_CLASS_HCV,
-            hasElectronicTollTag = false,
+            electronicTollTagSerial = null,
         )
         assertEquals(20.74, withoutTag.items.single { it.type == "toll" }.amountAud, 0.0)
         assertEquals(
@@ -212,18 +212,21 @@ class AuTollRoadsPackTest {
             0.0,
         )
         assertEquals(21.29, withoutTag.totalAud, 0.001)
+        assertFalse(withoutTag.hasLinkedElectronicTollTag)
 
         val withTag = TollRoadFeePolicy.estimatePassage(
             pack = pack,
             roadId = "qld-gateway-motorway",
             tollPointId = "murarrie",
             vehicleClass = TollRoadFeePolicy.VEHICLE_CLASS_HCV,
-            hasElectronicTollTag = true,
+            electronicTollTagSerial = "ABCD123456",
         )
         assertEquals(1, withTag.items.size)
         assertEquals("toll", withTag.items.single().type)
         assertEquals(20.74, withTag.totalAud, 0.0)
         assertFalse(withTag.items.any { it.type == TollRoadFeePolicy.VIDEO_MATCHING })
+        assertTrue(withTag.hasLinkedElectronicTollTag)
+        assertEquals("ABCD123456", withTag.electronicTollTagSerial)
     }
 
     @Test

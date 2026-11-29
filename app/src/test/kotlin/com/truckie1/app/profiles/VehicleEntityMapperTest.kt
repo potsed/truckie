@@ -2,6 +2,8 @@ package com.truckie1.app.profiles
 
 import com.truckie1.profiles.Vehicle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VehicleEntityMapperTest {
@@ -23,7 +25,7 @@ class VehicleEntityMapperTest {
             gcmT = 42.5,
             axleCount = 3,
             networkClass = "GML",
-            hasElectronicTollTag = true,
+            electronicTollTagSerial = "ABCD123456",
         )
         val entity = domain.toEntity()
         assertEquals("ABC123", entity.rego)
@@ -31,13 +33,36 @@ class VehicleEntityMapperTest {
         assertEquals(8.5, entity.tareT, 0.0)
         assertEquals(42.5, entity.gcmT, 0.0)
         assertEquals("Volvo", entity.make)
-        assertEquals(true, entity.hasElectronicTollTag)
+        assertEquals("ABCD123456", entity.electronicTollTagSerial)
 
         val back = entity.toDomain()
         assertEquals("ABC123", back.rego)
         assertEquals(domain.nickname, back.nickname)
         assertEquals(domain.year, back.year)
         assertEquals(domain.gcmT, back.gcmT, 0.0)
-        assertEquals(true, back.hasElectronicTollTag)
+        assertEquals("ABCD123456", back.electronicTollTagSerial)
+        assertTrue(back.hasLinkedElectronicTollTag)
+    }
+
+    @Test
+    fun blankSerialMapsToNull() {
+        val domain = Vehicle(
+            rego = "XYZ999",
+            nickname = "Red",
+            vehicleType = "Rigid",
+            make = "Scania",
+            model = "R",
+            year = 2020,
+            heightM = 3.2,
+            widthM = 2.5,
+            lengthM = 12.0,
+            massT = 20.0,
+            tareT = 8.0,
+            gvmT = 24.0,
+            gcmT = 40.0,
+            electronicTollTagSerial = "  ",
+        )
+        assertNull(domain.toEntity().electronicTollTagSerial)
+        assertNull(domain.toEntity().toDomain().electronicTollTagSerial)
     }
 }

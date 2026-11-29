@@ -11,6 +11,7 @@ import com.truckie1.trips.RouteDateChoice
 import com.truckie1.trips.RouteEndpoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,7 +21,8 @@ import java.time.LocalDate
 
 /**
  * Gherkin: features/room_route_persist.feature — Migration 1→2 keeps vehicles.
- * ATNA-131: Migration 2→3 adds optional electronic toll tag (default false).
+ * ATNA-131: Migration 2→3 adds optional electronic toll tag boolean.
+ * ATNA-132: Migration 3→4 replaces boolean with electronicTollTagSerial.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
@@ -31,13 +33,13 @@ class VehicleDatabaseMigrationTest {
         assertFalse(RoomRoutePersistCatalog.destructiveMigrationIsSoleStory)
         assertFalse(RoomRoutePersistCatalog.productionAllowsMainThreadQueries)
         assertTrue(RoomRoutePersistCatalog.exportSchemaEnabled)
-        assertEquals(3, VehicleDatabase.VERSION)
+        assertEquals(4, VehicleDatabase.VERSION)
     }
 
     @Test
-    fun migration1to3KeepsVehiclesAndAddsRouteTablesAndTollTag() {
+    fun migration1to4KeepsVehiclesAndAddsRouteTablesAndTollTagSerial() {
         val context = ApplicationProvider.getApplicationContext<Application>()
-        val dbName = "truckie-migrate-1-3.db"
+        val dbName = "truckie-migrate-1-4.db"
         context.deleteDatabase(dbName)
 
         val config = SupportSQLiteOpenHelper.Configuration.builder(context)
@@ -105,14 +107,19 @@ class VehicleDatabaseMigrationTest {
         FrameworkSQLiteOpenHelperFactory().create(config).writableDatabase.close()
 
         val roomDb = Room.databaseBuilder(context, VehicleDatabase::class.java, dbName)
-            .addMigrations(VehicleDatabase.MIGRATION_1_2, VehicleDatabase.MIGRATION_2_3)
+            .addMigrations(
+                VehicleDatabase.MIGRATION_1_2,
+                VehicleDatabase.MIGRATION_2_3,
+                VehicleDatabase.MIGRATION_3_4,
+            )
             .build()
 
         try {
             val vehicles = RoomVehicleProfileRepository(roomDb.vehicleDao())
             assertEquals("ABC123", vehicles.activeRego)
             assertEquals("Volvo", vehicles.findByRego("ABC123")!!.make)
-            assertFalse(vehicles.findByRego("ABC123")!!.hasElectronicTollTag)
+            assertNull(vehicles.findByRego("ABC123")!!.electronicTollTagSerial)
+            assertFalse(vehicles.findByRego("ABC123")!!.hasLinkedElectronicTollTag)
 
             val tour = RoomActiveTour(roomDb.activeTourDao())
             tour.createRoute(
@@ -131,5 +138,171 @@ class VehicleDatabaseMigrationTest {
             roomDb.close()
             context.deleteDatabase(dbName)
         }
+    }
+
+    @Test
+    fun migration3to4ReplacesBooleanWithNullSerial() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val dbName = "truckie-migrate-3-4.db"
+        context.deleteDatabase(dbName)
+
+        val config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(dbName)
+            .callback(object : SupportSQLiteOpenHelper.Callback(3) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS `vehicles` (
+                            `rego` TEXT NOT NULL,
+                            `nickname` TEXT NOT NULL,
+                            `vehicleType` TEXT NOT NULL,
+                            `make` TEXT NOT NULL,
+                            `model` TEXT NOT NULL,
+                            `year` INTEGER NOT NULL,
+                            `heightM` REAL NOT NULL,
+                            `widthM` REAL NOT NULL,
+                            `lengthM` REAL NOT NULL,
+                            `massT` REAL NOT NULL,
+                            `tareT` REAL NOT NULL,
+                            `gvmT` REAL NOT NULL,
+                            `gcmT` REAL NOT NULL,
+                            `axleCount` INTEGER NOT NULL,
+                            `networkClass` TEXT,
+                            `notes` TEXT,
+                            `hasElectronicTollTag` INTEGER NOT NULL,
+                            PRIMARY KEY(`rego`)
+                        )
+                        """.trimIndent(),
+                    )
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS `active_vehicle` (
+                            `id` INTEGER NOT NULL,
+                            `rego` TEXT NOT NULL,
+                            PRIMARY KEY(`id`)
+                        )
+                        """.trimIndent(),
+                    )
+                    createRouteTablesV2(db)
+                    db.execSQL(
+                        """
+                        INSERT INTO `vehicles` (
+                            rego, nickname, vehicleType, make, model, year,
+                            heightM, widthM, lengthM, massT, tareT, gvmT, gcmT,
+                            axleCount, networkClass, notes, hasElectronicTollTag
+                        ) VALUES (
+                            'TAG001', 'Tagged', 'Rigid', 'Volvo', 'FM', 2021,
+                            3.1, 2.5, 12.0, 21.0, 8.0, 26.0, 42.0,
+                            3, 'GML', NULL, 1
+                        )
+                        """.trimIndent(),
+                    )
+                    db.execSQL(
+                        "INSERT INTO `active_vehicle` (id, rego) VALUES (1, 'TAG001')",
+                    )
+                }
+
+                override fun onUpgrade(
+                    db: SupportSQLiteDatabase,
+                    oldVersion: Int,
+                    newVersion: Int,
+                ) = Unit
+            })
+            .build()
+
+        FrameworkSQLiteOpenHelperFactory().create(config).writableDatabase.close()
+
+        val roomDb = Room.databaseBuilder(context, VehicleDatabase::class.java, dbName)
+            .addMigrations(VehicleDatabase.MIGRATION_3_4)
+            .build()
+
+        try {
+            val vehicles = RoomVehicleProfileRepository(roomDb.vehicleDao())
+            val vehicle = vehicles.findByRego("TAG001")!!
+            assertEquals("Volvo", vehicle.make)
+            assertNull(vehicle.electronicTollTagSerial)
+            assertFalse(vehicle.hasLinkedElectronicTollTag)
+
+            val cursor = roomDb.openHelper.readableDatabase.query("PRAGMA table_info(`vehicles`)")
+            val columns = mutableListOf<String>()
+            cursor.use {
+                val nameIdx = it.getColumnIndex("name")
+                while (it.moveToNext()) {
+                    columns += it.getString(nameIdx)
+                }
+            }
+            assertTrue(columns.contains("electronicTollTagSerial"))
+            assertFalse(columns.contains("hasElectronicTollTag"))
+        } finally {
+            roomDb.close()
+            context.deleteDatabase(dbName)
+        }
+    }
+
+    private fun createRouteTablesV2(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `routes` (
+                `id` TEXT NOT NULL,
+                `name` TEXT,
+                `dateEpochDay` INTEGER NOT NULL,
+                `status` TEXT NOT NULL,
+                `startAddress` TEXT,
+                `startLatitude` REAL,
+                `startLongitude` REAL,
+                `endAddress` TEXT,
+                `endLatitude` REAL,
+                `endLongitude` REAL,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `route_stops` (
+                `id` TEXT NOT NULL,
+                `routeId` TEXT NOT NULL,
+                `addressLabel` TEXT NOT NULL,
+                `latitude` REAL,
+                `longitude` REAL,
+                `kind` TEXT NOT NULL,
+                `stopOrder` INTEGER NOT NULL,
+                PRIMARY KEY(`id`),
+                FOREIGN KEY(`routeId`) REFERENCES `routes`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_route_stops_routeId` ON `route_stops` (`routeId`)",
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `route_cargo` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `stopId` TEXT NOT NULL,
+                `description` TEXT NOT NULL,
+                `heightM` REAL NOT NULL,
+                `widthM` REAL NOT NULL,
+                `lengthM` REAL NOT NULL,
+                `massT` REAL NOT NULL,
+                `action` TEXT NOT NULL,
+                `cargoOrder` INTEGER NOT NULL,
+                FOREIGN KEY(`stopId`) REFERENCES `route_stops`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_route_cargo_stopId` ON `route_cargo` (`stopId`)",
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `active_tour_meta` (
+                `id` INTEGER NOT NULL,
+                `activeRouteId` TEXT,
+                `lastOptimizeMode` TEXT,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent(),
+        )
     }
 }

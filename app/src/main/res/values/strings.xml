@@ -57,6 +57,9 @@
     <string name="hint_gcm_t">GCM (t)</string>
     <string name="hint_axles">Axles</string>
     <string name="hint_network_class">Network class (e.g. GML)</string>
+    <!-- ATNA-132: optional e-TAG serial on vehicle (ff_vehicle_electronic_toll_tag). -->
+    <string name="hint_electronic_toll_tag_serial">Electronic toll tag serial</string>
+    <string name="electronic_toll_tag_serial_help">Leave blank for video-matching rates. Enter your e-TAG serial for tagged rates.</string>
     <string name="flag_off">%1$s is off</string>
     <string name="active_set">Active: %1$s</string>
     <string name="saved_vehicle">Saved %1$s</string>

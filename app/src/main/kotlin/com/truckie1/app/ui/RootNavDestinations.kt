@@ -462,10 +462,14 @@ internal fun VehicleEditRoute(
     onSaved: () -> Unit,
 ) {
     val context = LocalContext.current
+    val showTollTagSerial = ElectronicTollTagCatalog.isEnabled(app.featureFlags)
     var form by remember {
         val existing = existingRego?.let { app.vehicleProfiles.findByRego(it) }
         mutableStateOf(
-            existing?.toEditFormState(regoEnabled = false) ?: VehicleEditFormState(),
+            existing?.toEditFormState(
+                regoEnabled = false,
+                showElectronicTollTagSerial = showTollTagSerial,
+            ) ?: VehicleEditFormState(showElectronicTollTagSerial = showTollTagSerial),
         )
     }
 
@@ -491,6 +495,7 @@ internal fun VehicleEditRoute(
                         gcmT = form.gcmT,
                         axles = form.axles,
                         networkClass = form.networkClass,
+                        electronicTollTagSerial = form.electronicTollTagSerial,
                     ),
                 )
             ) {
@@ -510,7 +515,10 @@ internal fun VehicleEditRoute(
     )
 }
 
-internal fun Vehicle.toEditFormState(regoEnabled: Boolean): VehicleEditFormState = VehicleEditFormState(
+internal fun Vehicle.toEditFormState(
+    regoEnabled: Boolean,
+    showElectronicTollTagSerial: Boolean = true,
+): VehicleEditFormState = VehicleEditFormState(
     rego = rego,
     nickname = nickname,
     vehicleType = vehicleType,
@@ -526,5 +534,7 @@ internal fun Vehicle.toEditFormState(regoEnabled: Boolean): VehicleEditFormState
     gcmT = gcmT.toString(),
     axles = axleCount.toString(),
     networkClass = networkClass.orEmpty(),
+    electronicTollTagSerial = electronicTollTagSerial.orEmpty(),
+    showElectronicTollTagSerial = showElectronicTollTagSerial,
     regoEnabled = regoEnabled,
 )

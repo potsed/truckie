@@ -10,9 +10,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 /**
  * On-device Room database for vehicles + active tour routes/stops (ATNA-89).
  *
- * Version 2 adds route persistence. Version 3 adds optional electronic toll tag
- * on vehicles (ATNA-131). [MIGRATION_1_2] / [MIGRATION_2_3] are the primary
- * upgrade path; destructive fallback is **not** the sole migration story.
+ * Version 2 adds route persistence. Version 3 adds boolean electronic toll tag
+ * (ATNA-131). Version 4 replaces that boolean with optional e-TAG serial
+ * [electronicTollTagSerial] (ATNA-132). Migrations are the primary upgrade
+ * path; destructive fallback is **not** the sole migration story.
  * Production builder does **not** [allowMainThreadQueries] — DAOs are suspend.
  *
  * Schema JSON is exported under `app/schemas/` (`exportSchema = true`).
@@ -26,7 +27,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RouteCargoEntity::class,
         ActiveTourMetaEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class VehicleDatabase : RoomDatabase() {
@@ -37,8 +38,8 @@ abstract class VehicleDatabase : RoomDatabase() {
         /** On-device Room file — excluded from cloud backup (ATNA-96 / PlayBackupPolicy). */
         const val DATABASE_NAME: String = "truckie_vehicles.db"
 
-        /** Schema version with electronic toll tag on vehicles (ATNA-131). */
-        const val VERSION: Int = 3
+        /** Schema version with electronic toll tag serial on vehicles (ATNA-132). */
+        const val VERSION: Int = 4
         /**
          * Vehicles-only v1 → v2 with routes / stops / cargo / active_tour_meta.
          * Existing vehicle rows are preserved.
@@ -113,8 +114,9 @@ abstract class VehicleDatabase : RoomDatabase() {
         }
 
         /**
-         * v2 → v3: optional electronic toll tag on vehicles (ATNA-131).
+         * v2 → v3: optional electronic toll tag boolean on vehicles (ATNA-131).
          * Existing rows default to no tag (video-matching extras may apply).
+         * Superseded by [MIGRATION_3_4] serial column.
          */
         val MIGRATION_2_3: Migration = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -124,9 +126,60 @@ abstract class VehicleDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v3 → v4: replace boolean hasElectronicTollTag with optional serial
+         * [electronicTollTagSerial] (ATNA-132). Prior true/false cannot invent a
+         * serial — migrated rows get NULL (video-matching until the driver
+         * enters a serial in Vehicles).
+         */
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `vehicles_new` (
+                        `rego` TEXT NOT NULL,
+                        `nickname` TEXT NOT NULL,
+                        `vehicleType` TEXT NOT NULL,
+                        `make` TEXT NOT NULL,
+                        `model` TEXT NOT NULL,
+                        `year` INTEGER NOT NULL,
+                        `heightM` REAL NOT NULL,
+                        `widthM` REAL NOT NULL,
+                        `lengthM` REAL NOT NULL,
+                        `massT` REAL NOT NULL,
+                        `tareT` REAL NOT NULL,
+                        `gvmT` REAL NOT NULL,
+                        `gcmT` REAL NOT NULL,
+                        `axleCount` INTEGER NOT NULL,
+                        `networkClass` TEXT,
+                        `notes` TEXT,
+                        `electronicTollTagSerial` TEXT,
+                        PRIMARY KEY(`rego`)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO `vehicles_new` (
+                        rego, nickname, vehicleType, make, model, year,
+                        heightM, widthM, lengthM, massT, tareT, gvmT, gcmT,
+                        axleCount, networkClass, notes, electronicTollTagSerial
+                    )
+                    SELECT
+                        rego, nickname, vehicleType, make, model, year,
+                        heightM, widthM, lengthM, massT, tareT, gvmT, gcmT,
+                        axleCount, networkClass, notes, NULL
+                    FROM `vehicles`
+                    """.trimIndent(),
+                )
+                db.execSQL("DROP TABLE `vehicles`")
+                db.execSQL("ALTER TABLE `vehicles_new` RENAME TO `vehicles`")
+            }
+        }
+
         fun build(context: Context, name: String = DATABASE_NAME): VehicleDatabase =
             Room.databaseBuilder(context.applicationContext, VehicleDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
 
         /**
