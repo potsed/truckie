@@ -13,15 +13,16 @@ import com.truckie1.flags.LocalFeatureFlags
  * when autocomplete is on. Demo mode stays read-only for structural CRUD
  * (Optimise same-id reorder still allowed via [ReadOnlyActiveTour]).
  *
- * Defaults **off** in production; **on** in debug dogfood.
+ * Defaults **on** (prod + debug), same structural seed path as
+ * [ActiveTourCatalog] / [NavigateMultiStopCatalog].
  *
  * Gherkin: features/stop_crud.feature
  */
 object StopCrudCatalog {
     const val FLAG_KEY: String = FlagKeys.STOP_CRUD
 
-    /** Production default for new UX. */
-    const val DEFAULT_ENABLED: Boolean = false
+    /** Ship / dogfood default after ATNA-130. */
+    const val DEFAULT_ENABLED: Boolean = true
 
     const val ENABLED_BY_DEFAULT_IN_DEBUG: Boolean = true
 

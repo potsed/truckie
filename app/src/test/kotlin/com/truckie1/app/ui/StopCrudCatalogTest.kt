@@ -13,10 +13,10 @@ import org.junit.Test
 class StopCrudCatalogTest {
 
     @Test
-    fun flagKeyAndDefaultsOffInProduction() {
+    fun flagKeyAndDefaultsOn() {
         assertEquals("ff_stop_crud", FlagKeys.STOP_CRUD)
         assertEquals(FlagKeys.STOP_CRUD, StopCrudCatalog.FLAG_KEY)
-        assertFalse(StopCrudCatalog.DEFAULT_ENABLED)
+        assertTrue(StopCrudCatalog.DEFAULT_ENABLED)
         assertTrue(StopCrudCatalog.ENABLED_BY_DEFAULT_IN_DEBUG)
     }
 

@@ -20,7 +20,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | --- | --- | --- |
 | `ff_vehicle_profiles` | Vehicle profile list/edit (Room by rego), Home active summary | off (on in debug) |
 | `ff_multi_stop` | Trip stops list (reorder / add / delete), Home Plan trip entry | off (on in debug) |
-| `ff_stop_crud` | Stop CRUD (ATNA-130): add / list / view / edit / delete on map-home sheet + Plan Trip; verified G-NAF autocomplete; demo structural writes blocked | off (on in debug) |
+| `ff_stop_crud` | Stop CRUD (ATNA-130): add / list / view / edit / delete on map-home sheet + Plan Trip; verified G-NAF autocomplete; demo structural writes blocked | **on** (defaults on; on in debug) |
 | `ff_stop_cargo` | Cargo H/W/L/mass pick-up/drop-off on stops; on-board clearance | off (on in debug) |
 | `ff_bridge_safe_routing` | Height/weight-aware truck routing model routing (future). Legacy `SafeRouteSelector` deleted (ATNA-92) — production clearance/mass path is MultiStopTourComposer + PathRouter | off |
 | `ff_route_optimize` | Optimize for this vehicle — Fastest / Cheapest among safe PathRouter tours (multi-stop stop-order; Trip stops UI) | off (on in debug) |

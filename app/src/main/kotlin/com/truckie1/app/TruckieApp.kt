@@ -196,6 +196,10 @@ class TruckieApp : Application() {
             FlagKeys.MAP_OVERLAY_Z_ORDER,
             MapOverlayZOrderCatalog.DEFAULT_ENABLED,
         )
+        featureFlags.seedIfAbsent(
+            FlagKeys.STOP_CRUD,
+            StopCrudCatalog.DEFAULT_ENABLED,
+        )
         // ATNA-96: Settings safety disclaimer — defaults on for Play / select-user.
         featureFlags.setEnabled(
             FlagKeys.SETTINGS_DISCLAIMER,
@@ -224,10 +228,6 @@ class TruckieApp : Application() {
         if (BuildConfig.DEBUG) {
             featureFlags.seedIfAbsent(FlagKeys.VEHICLE_PROFILES, true)
             featureFlags.seedIfAbsent(FlagKeys.MULTI_STOP, true)
-            featureFlags.seedIfAbsent(
-                FlagKeys.STOP_CRUD,
-                StopCrudCatalog.ENABLED_BY_DEFAULT_IN_DEBUG,
-            )
             featureFlags.seedIfAbsent(FlagKeys.STOP_CARGO, true)
             featureFlags.seedIfAbsent(FlagKeys.ROUTE_OPTIMIZE, true)
             featureFlags.seedIfAbsent(

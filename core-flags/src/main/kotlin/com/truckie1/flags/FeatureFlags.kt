@@ -13,8 +13,7 @@ object FlagKeys {
     /**
      * Stop CRUD UX (ATNA-130): add / list / view / edit / delete stops on the
      * active route (map-home sheet + Plan Trip). Verified G-NAF autocomplete
-     * for addresses; demo stays read-only for structural writes. Off in
-     * production; on in debug dogfood.
+     * for addresses; demo stays read-only for structural writes. Defaults on.
      */
     const val STOP_CRUD = "ff_stop_crud"
     const val STOP_CARGO = "ff_stop_cargo"
