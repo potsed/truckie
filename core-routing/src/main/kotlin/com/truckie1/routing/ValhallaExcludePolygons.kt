@@ -10,12 +10,13 @@ import kotlin.math.sqrt
  *
  * FOSSGIS / Valhalla rejects requests when the **sum of polygon circumferences**
  * exceeds [MAX_TOTAL_CIRCUMFERENCE_M] (error 167). Shipping every uncleared pack
- * bridge (~50× ~640 m) blows that budget and drops Optimise onto the geographic
- * dual path — zig-zag seed order in dogfood.
+ * bridge at a large half-side blows that budget and drops Optimise onto the
+ * geographic dual path — zig-zag seed order in dogfood.
  *
- * Policy: keep square half-side = [BridgePassagePolicy.NEAR_PATH_M], select
- * uncleared under-bridges near the tour corridor (not on intentional stops),
- * nearest-first, until the circumference budget is full.
+ * Policy: budget assumes square half-side = [BridgePassagePolicy.NEAR_PATH_M]
+ * (per-bridge rings may be tighter — ATNA-129 underpass-below-overpass).
+ * Select uncleared under-bridges near the tour corridor (not on intentional
+ * stops), nearest-first, until the circumference budget is full.
  */
 object ValhallaExcludePolygons {
     /** Valhalla / FOSSGIS documented exclude_polygons circumference cap (metres). */

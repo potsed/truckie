@@ -54,12 +54,26 @@ typealias RoutingBridgePassage = BridgePassageRelation
  * Gherkin: features/bridge_passage_pipeline.feature
  */
 object BridgePassagePolicy {
-    /** Metres — treat a path vertex within this radius as "near" the structure. */
+    /**
+     * Default metres — treat a path vertex within this radius as "near" the
+     * under-road structure. Individual [RoutingBridgeConstraint.nearPathM]
+     * values may be tighter (e.g. Loganholme Pacific Hwy under-passages under
+     * the M1 deck — ATNA-129) so the overpass carriageway is not avoided.
+     */
     const val NEAR_PATH_M: Double = 80.0
+
+    /**
+     * Tight under-road radius (metres) when a structure sits directly under an
+     * overpass deck (~35 m away). Keeps markers/excludes on the under-road
+     * without carving out the overpass (ATNA-129 hard rule).
+     */
+    const val UNDERPASS_BELOW_OVERPASS_NEAR_M: Double = 20.0
 
     const val ROUTING_RULE: String =
         "OK to drive over a low bridge deck; not OK to drive under it when " +
-            "clearance conflicts with vehicle height + system buffer."
+            "clearance conflicts with vehicle height + system buffer. " +
+            "Low-bridge avoidance applies only to the road passing under the " +
+            "bridge — never the overpass carriageway."
 
     fun restrictsUnder(passage: BridgePassageRelation): Boolean =
         passage.restrictsUnder()
@@ -147,9 +161,10 @@ object BridgePassagePolicy {
             ) {
                 continue
             }
+            val bridgeNearM = bridge.nearPathM.takeIf { it > 0.0 } ?: nearPathM
             if (points.any { point ->
                     !isAllowedStopProximity(point, allowedNearPoints, allowedNearM) &&
-                        pointNearBridge(point, bridge, nearPathM)
+                        pointNearBridge(point, bridge, bridgeNearM)
                 }
             ) {
                 return true

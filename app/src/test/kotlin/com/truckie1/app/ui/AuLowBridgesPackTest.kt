@@ -34,7 +34,7 @@ class AuLowBridgesPackTest {
         assertEquals("0.1.0", manifest.version)
         assertEquals(AuLowBridgesPack.DOWNLOAD_URL, manifest.downloadUrl)
         assertTrue(
-            "Public 0.1.0 must fetch/merge over bootstrap 0.7.0-sample",
+            "Public 0.1.0 must fetch/merge over bootstrap 0.8.0-sample",
             BridgePackVersions.isNewer(
                 AuLowBridgesPack.REMOTE_VERSION,
                 CachedBridgePackRepository.BOOTSTRAP_VERSION,

@@ -188,7 +188,7 @@ enablement. Catalogs encode the contracts; Gherkin lives under `features/`.
     21/22; source URL + retrieval date in pack meta). When off, TMR rows are hidden.
 17. BCC road height restrictions (`ff_bcc_road_height_restrictions`, ATNA-46) show Brisbane
     Open Data GIS/CSV under-4.6 m local rows. Curated CBD `-sample` river crossings remain
-    when the flag is off. Bootstrap `0.7.0-sample` re-seeds older `-sample` caches.
+    when the flag is off. Bootstrap `0.8.0-sample` re-seeds older `-sample` caches.
     Physical roadside signs override digital packs; the clearance buffer covers pack lag
     versus signs as well as vehicle variance. NHVR national / other states = ATNA-43.
 18. Vehicle-height bridge filter (`ff_vehicle_height_bridge_filter`, ATNA-47): when on
@@ -199,7 +199,7 @@ enablement. Catalogs encode the contracts; Gherkin lives under `features/`.
 19. Bridge passage (`ff_bridge_passage`, ATNA-48 / ATNA-94): pack JSON wire
     `passage` is SoT for under/over/both/unknown (CBD Story/Victoria/Captain Cook
     ids are not inferred). Height conflicts block driving **under** a restricted
-    structure — OK to drive **over** the deck. Bootstrap `0.7.0-sample`. Never
+    structure — OK to drive **over** the deck; avoidance is under-road only (never overpass carriageway). Bootstrap `0.8.0-sample`. Never
     invents clearances.
 20. Demo mode (`ff_demo_mode`, ATNA-56 / ATNA-75) is a Settings switch that selects
     the demo [AppDataSource] (same Vehicle / Route / TripStop schema as real).

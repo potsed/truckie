@@ -12,6 +12,12 @@ data class RoutingBridgeConstraint(
     val longitude: Double,
     val clearanceHeightM: Double?,
     val passage: BridgePassageRelation,
+    /**
+     * Metres for path-conflict / exclude proximity. `<= 0` means use
+     * [BridgePassagePolicy.NEAR_PATH_M]. Tighter values keep overpass decks
+     * above an under-road from being treated as the low path (ATNA-129).
+     */
+    val nearPathM: Double = BridgePassagePolicy.NEAR_PATH_M,
 )
 
 /**

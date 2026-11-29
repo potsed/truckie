@@ -21,7 +21,7 @@ Sample points are labelled fixtures for dogfood — not a permit or live restric
 
 ## Verified CBD clearances (ATNA-42)
 
-Kept in pack bootstrap **`0.7.0-sample`** (passage field ATNA-48; still includes ATNA-44 / ATNA-46). Provenance: `assets/bridges/au_sample_bridges_meta.json` (sources + retrieval date **2026-11-23**).
+Kept in pack bootstrap **`0.8.0-sample`** (passage field ATNA-48; Loganholme under-passage coords ATNA-129; still includes ATNA-44 / ATNA-46). Provenance: `assets/bridges/au_sample_bridges_meta.json` (sources + retrieval date **2026-11-23**).
 
 | Crossing | Road clearance | Status | Passage | Source |
 | --- | --- | --- | --- | --- |
@@ -71,7 +71,18 @@ Flag **`ff_bridge_passage`**. Pack field `passage`: `under` | `over` | `both` | 
 
 **Source of truth:** pack JSON wire `passage` (ATNA-94). `BridgePassageInference` does **not** classify Story / Victoria / Captain Cook (and similar) from id/name heuristics — CBD `both` / `over` values come from the pack. Fallbacks when wire is absent: QR / TMR / BCC provider (or id prefix) → `under`; published verified clearance → `under`; else `unknown`.
 
-**Routing rule (Daniel):** OK to drive **over** a low bridge deck; **not OK to drive under** when clearance conflicts with vehicle height + buffer. Home-map and PathRouter share **`BridgePassagePolicy`** in `:core-routing` (ATNA-73) — map `BridgePassageFilter` and routing `BridgePassageConstraint` are thin facades. Never invent clearances.
+**Routing rule (Daniel):** OK to drive **over** a low bridge deck; **not OK to drive under** when clearance conflicts with vehicle height + buffer. **Low-bridge avoidance applies only to the road passing under the bridge** — never the overpass carriageway (e.g. M1 deck). Home-map and PathRouter share **`BridgePassagePolicy`** in `:core-routing` (ATNA-73) — map `BridgePassageFilter` and routing `BridgePassageConstraint` are thin facades. Never invent clearances.
+
+### Logan River M1 under-passages (ATNA-129)
+
+Two **3.6 m** underpass corridors (one per bank) from Daniel’s outer-edge coordinates — markers at corridor midpoints on the **under-road**, not at M1 river-deck centroids:
+
+| Bank | Outer edges | Marker midpoint | Pack id |
+| --- | --- | --- | --- |
+| North (Loganholme) | (−27.695432, 153.194093)–(−27.695385, 153.195309) | (−27.6954085, 153.194701) | `qld-tmr-15` |
+| South (Beenleigh) | (−27.697968, 153.195576)–(−27.697902, 153.196433) | (−27.697935, 153.1960045) | `qld-tmr-14` |
+
+Pack bootstrap **`0.8.0-sample`**. Gherkin: [`features/m1_logan_river_overpass_passage.feature`](../features/m1_logan_river_overpass_passage.feature).
 
 ## Single visibility pipeline (ATNA-73)
 
@@ -79,7 +90,7 @@ One **`BridgeVisibilityPipeline`** owns home-map marker filtering. Ordered stage
 
 ## Queensland Rail SEQ clearances (ATNA-44)
 
-Pack bootstrap **`0.7.0-sample`** (still includes QR). Flag **`ff_queensland_rail_clearances`**. Source page (retrieved **2026-11-23**): [Queensland Rail — Low rail bridges in South East Queensland](https://www.queenslandrail.com.au/forcustomers/safetysecurity/railbridges).
+Pack bootstrap **`0.8.0-sample`** (still includes QR). Flag **`ff_queensland_rail_clearances`**. Source page (retrieved **2026-11-23**): [Queensland Rail — Low rail bridges in South East Queensland](https://www.queenslandrail.com.au/forcustomers/safetysecurity/railbridges).
 
 - **106** published road-under-rail rows (Low clearance &lt;4.6 m + Clearance 4.6 m to &lt;5.4 m).
 - Coordinates taken from each row’s published **Location map** (Google Maps place `3d`/`4d` markers on that page) so W5-8 symbols sit on the real crossings.
@@ -88,7 +99,7 @@ Pack bootstrap **`0.7.0-sample`** (still includes QR). Flag **`ff_queensland_rai
 
 ## TMR + BCC open GIS clearances (ATNA-46)
 
-Pack bootstrap **`0.7.0-sample`**. Flags **`ff_tmr_structure_clearances`**, **`ff_bcc_road_height_restrictions`**.
+Pack bootstrap **`0.8.0-sample`**. Flags **`ff_tmr_structure_clearances`**, **`ff_bcc_road_height_restrictions`**.
 
 | Source | URL | Retrieved | Notes |
 | --- | --- | --- | --- |
@@ -101,10 +112,10 @@ Merge keeps existing QR + CBD verified rows; de-dupes by id, `clearanceSourceId`
 
 ## Pack lifecycle
 
-1. **Cold start / empty cache** — seed from bundled `au_sample_bridges.json`, stamp bootstrap version (`0.7.0-sample`), write `filesDir/bridge_packs/{manifest,bridges}.json`.
+1. **Cold start / empty cache** — seed from bundled `au_sample_bridges.json`, stamp bootstrap version (`0.8.0-sample`), write `filesDir/bridge_packs/{manifest,bridges}.json`.
 2. **Later loads** — read the on-device cache only (`BridgePackSource.CACHE`). Never re-fetch just because the map recomposed.
 3. **App update with newer sample** — if cache version ends with `-sample` and bundled `BOOTSTRAP_VERSION` is newer, re-seed from assets (still no network). Devices on `0.6.0-sample` (or older) re-seed to include passage over/under.
-4. **Remote refresh** — with **`ff_au_low_bridges_pack`**, Truckie refreshes from the public [au-low-bridges-dataset](https://github.com/potsed/au-low-bridges-dataset) GitHub Release JSON (`AuLowBridgesPack.REMOTE_VERSION` = `0.1.0` / `DOWNLOAD_URL`). Download runs **iff** `BridgePackMerge.shouldFetch` / `BridgePackVersions.isNewer(remote, cached)` (a public non-`-sample` pack is newer than bootstrap `-sample` for **fetch**). **Apply** is [BridgePackMerge](../app/src/main/kotlin/com/truckie1/app/ui/BridgePackMerge.kt) + [PackChannel](../app/src/main/kotlin/com/truckie1/app/ui/BridgePackMerge.kt) (ATNA-72): cross-channel into curated sample **merges by id** (OSS overlays; curated-only CBD/QR/TMR/BCC rows kept) — never full-replaces a thinner OSS body over `0.7.0-sample`. Same published-family channel may full-replace on newer semver. Failures keep the disk fallback. **JSON only** — shared full schema (required `clearanceHeightM` + `source{name,url,retrievedAt}`; `roadUnder`/`roadOver`/`passage`/`state`/`lga`/weight/signage when known).
+4. **Remote refresh** — with **`ff_au_low_bridges_pack`**, Truckie refreshes from the public [au-low-bridges-dataset](https://github.com/potsed/au-low-bridges-dataset) GitHub Release JSON (`AuLowBridgesPack.REMOTE_VERSION` = `0.1.0` / `DOWNLOAD_URL`). Download runs **iff** `BridgePackMerge.shouldFetch` / `BridgePackVersions.isNewer(remote, cached)` (a public non-`-sample` pack is newer than bootstrap `-sample` for **fetch**). **Apply** is [BridgePackMerge](../app/src/main/kotlin/com/truckie1/app/ui/BridgePackMerge.kt) + [PackChannel](../app/src/main/kotlin/com/truckie1/app/ui/BridgePackMerge.kt) (ATNA-72): cross-channel into curated sample **merges by id** (OSS overlays; curated-only CBD/QR/TMR/BCC rows kept) — never full-replaces a thinner OSS body over `0.8.0-sample`. Same published-family channel may full-replace on newer semver. Failures keep the disk fallback. **JSON only** — shared full schema (required `clearanceHeightM` + `source{name,url,retrievedAt}`; `roadUnder`/`roadOver`/`passage`/`state`/`lga`/weight/signage when known).
 
 ## Pack API
 

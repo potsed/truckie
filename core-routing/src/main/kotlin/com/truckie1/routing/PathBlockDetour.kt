@@ -129,13 +129,16 @@ object PathBlockDetour {
             ) <= BridgePassagePolicy.ALLOWED_STOP_NEAR_M
         }
 
-    private fun nearBridge(point: LatLngPoint, bridge: RoutingBridgeConstraint): Boolean =
-        haversineM(
+    private fun nearBridge(point: LatLngPoint, bridge: RoutingBridgeConstraint): Boolean {
+        val nearM = bridge.nearPathM.takeIf { it > 0.0 }
+            ?: BridgePassagePolicy.NEAR_PATH_M
+        return haversineM(
             point.latitude,
             point.longitude,
             bridge.latitude,
             bridge.longitude,
-        ) <= BridgePassagePolicy.NEAR_PATH_M
+        ) <= nearM
+    }
 
     private fun haversineM(
         lat1: Double,
