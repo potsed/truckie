@@ -165,7 +165,8 @@ class MapStopMarkersCatalogTest {
         val demoStops = MapStopMarkersCatalog.stopsFrom(dual)
         assertEquals(7, demoStops.size)
         assertEquals(2, demoStops.count { it.kind == StopKind.PICKUP_LOAD })
-        assertEquals(4, demoStops.count { it.kind == StopKind.DROP_OFF_UNLOAD })
+        // Daniel SEQ seed (ATNA-128): 2 pickups + 5 drop-offs.
+        assertEquals(5, demoStops.count { it.kind == StopKind.DROP_OFF_UNLOAD })
         assertTrue(demoStops.all { it.latitude != null && it.longitude != null })
 
         flags.setEnabled(FlagKeys.DEMO_MODE, false)

@@ -12,10 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.truckie1.app.TruckieApp
 import com.truckie1.app.routing.ValhallaLiveCatalog
-import com.truckie1.app.trips.AddressPackIndex
-import com.truckie1.app.trips.CachedAddressPackRepository
-import com.truckie1.app.trips.GnafAddressCatalog
-import com.truckie1.app.trips.OwnedAddressPack
+import com.truckie1.app.trips.AddressAutocompleteFactory
 import com.truckie1.app.trips.RouteNavigateSession
 import com.truckie1.app.trips.VerifiedAddressCatalog
 import com.truckie1.flags.FlagKeys
@@ -34,6 +31,7 @@ internal fun MapHomeRouteContent(
     app: TruckieApp,
     demoRevision: Int = 0,
     onNavigatePrimary: (TruckiePrimaryDestination) -> Unit,
+    onViewStop: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val controller = remember(app) {
@@ -137,6 +135,12 @@ internal fun MapHomeRouteContent(
             controller.addStop(addressLabel, kind, suggestion)
             bump()
         },
+        stopCrudEnabled = StopCrudCatalog.showsListActions(app.featureFlags),
+        onViewStop = { stop -> onViewStop(stop.id) },
+        onDeleteStop = { stop ->
+            controller.deleteStop(stop.id)
+            bump()
+        },
         onNavigateRoute = {
             val selection = app.navigationAppStore.selection { pkg ->
                 app.navigationAppQuery.list().firstOrNull { it.packageName == pkg }?.label
@@ -163,34 +167,9 @@ internal fun MapHomeRouteContent(
             NavChromeCatalog.canNavigate(destination, app.featureFlags)
         },
         autocomplete = remember(app, uiTick) {
-            val addressPackIndex = if (OwnedAddressPack.shouldConsultPack(app.featureFlags)) {
-                runCatching {
-                    AddressPackIndex.fromPack(
-                        CachedAddressPackRepository(
-                            context = context,
-                            downloader = OwnedAddressPack.downloaderFor(app.featureFlags),
-                        ).loadActive(),
-                    )
-                }.getOrNull()
-            } else {
-                null
-            }
-            val gnafIndex = if (
-                addressPackIndex == null &&
-                GnafAddressCatalog.isEnabled(app.featureFlags)
-            ) {
-                runCatching {
-                    context.assets.open(GnafAddressCatalog.ASSET_PATH)
-                        .bufferedReader()
-                        .use { GnafAddressCatalog.indexFromJson(it.readText()) }
-                }.getOrNull()
-            } else {
-                null
-            }
-            VerifiedAddressCatalog.autocompleteFor(
+            AddressAutocompleteFactory.create(
+                context = context,
                 flags = app.featureFlags,
-                gnafIndex = gnafIndex,
-                addressPackIndex = addressPackIndex,
             )
         },
         requireVerifiedAddress = VerifiedAddressCatalog.requiresVerifiedSuggestion(app.featureFlags),

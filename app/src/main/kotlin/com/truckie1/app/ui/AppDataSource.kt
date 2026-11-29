@@ -156,6 +156,10 @@ class ReadOnlyActiveTour(
         // Demo mode: structural writes blocked.
     }
 
+    override fun updateStop(stop: RouteStop) {
+        // Demo mode: structural writes blocked.
+    }
+
     override fun clear() {
         // Demo mode: structural writes blocked.
     }

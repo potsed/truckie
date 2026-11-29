@@ -64,6 +64,16 @@ class ActiveTourSession : ActiveTourFacade {
         active = route.copy(stops = remaining)
     }
 
+    override fun updateStop(stop: RouteStop) {
+        val route = requireNotNull(active) { "Create a route before updating stops" }
+        val index = route.stops.indexOfFirst { it.id == stop.id }
+        require(index >= 0) { "Unknown stop id: ${stop.id}" }
+        val previous = route.stops[index]
+        val next = route.stops.toMutableList()
+        next[index] = stop.copy(order = previous.order)
+        active = route.copy(stops = next)
+    }
+
     override fun clear() {
         active = null
         lastOptimizeMode = null

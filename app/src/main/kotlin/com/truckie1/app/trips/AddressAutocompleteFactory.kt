@@ -1,0 +1,43 @@
+package com.truckie1.app.trips
+
+import android.content.Context
+import com.truckie1.flags.FeatureFlags
+
+/**
+ * Builds the production address autocomplete chain (owned G-NAF pack →
+ * G-NAF premise → Nominatim typeahead) for map-home and stop CRUD screens.
+ */
+object AddressAutocompleteFactory {
+
+    fun create(context: Context, flags: FeatureFlags): AddressAutocomplete {
+        val addressPackIndex = if (OwnedAddressPack.shouldConsultPack(flags)) {
+            runCatching {
+                AddressPackIndex.fromPack(
+                    CachedAddressPackRepository(
+                        context = context,
+                        downloader = OwnedAddressPack.downloaderFor(flags),
+                    ).loadActive(),
+                )
+            }.getOrNull()
+        } else {
+            null
+        }
+        val gnafIndex = if (
+            addressPackIndex == null &&
+            GnafAddressCatalog.isEnabled(flags)
+        ) {
+            runCatching {
+                context.assets.open(GnafAddressCatalog.ASSET_PATH)
+                    .bufferedReader()
+                    .use { GnafAddressCatalog.indexFromJson(it.readText()) }
+            }.getOrNull()
+        } else {
+            null
+        }
+        return VerifiedAddressCatalog.autocompleteFor(
+            flags = flags,
+            gnafIndex = gnafIndex,
+            addressPackIndex = addressPackIndex,
+        )
+    }
+}

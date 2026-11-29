@@ -83,6 +83,11 @@ class RoomActiveTour(
         persist()
     }
 
+    override fun updateStop(stop: RouteStop) {
+        session.updateStop(stop)
+        persist()
+    }
+
     override fun clear() {
         session.clear()
         persist()

@@ -97,6 +97,8 @@ object NavChromeCatalog {
             TruckieRoutes.HOME -> TruckiePrimaryDestination.HOME
             TruckieRoutes.PLAN_TRIP,
             TruckieRoutes.ADD_STOP,
+            TruckieRoutes.VIEW_STOP,
+            TruckieRoutes.EDIT_STOP,
             TruckieRoutes.BLOCKED_ROUTE,
             -> TruckiePrimaryDestination.PLAN_TRIP
             TruckieRoutes.VEHICLES,
@@ -143,22 +145,35 @@ object TruckieRoutes {
     /** Settings → Licenses (`ff_licenses_page`, ATNA-116). */
     const val LICENSES = LicensesCatalog.ROUTE
     const val ADD_STOP = "add_stop"
+    /** View stop detail (`ff_stop_crud`, ATNA-130). */
+    const val VIEW_STOP = "view_stop"
+    /** Edit stop (`ff_stop_crud`, ATNA-130). */
+    const val EDIT_STOP = "edit_stop"
     const val VEHICLE_EDIT = "vehicle_edit"
     const val BLOCKED_ROUTE = "blocked_route"
 
     const val ARG_REGO = "rego"
     const val ARG_REASON = "reason"
+    const val ARG_STOP_ID = "stopId"
 
     val primaryRoutes: Set<String> = setOf(HOME, PLAN_TRIP, VEHICLES, SETTINGS)
 
     const val VEHICLE_EDIT_WITH_REGO = "$VEHICLE_EDIT/{$ARG_REGO}"
     const val BLOCKED_ROUTE_WITH_REASON = "$BLOCKED_ROUTE/{$ARG_REASON}"
+    const val VIEW_STOP_WITH_ID = "$VIEW_STOP/{$ARG_STOP_ID}"
+    const val EDIT_STOP_WITH_ID = "$EDIT_STOP/{$ARG_STOP_ID}"
 
     fun vehicleEdit(rego: String? = null): String =
         if (rego.isNullOrBlank()) VEHICLE_EDIT else "$VEHICLE_EDIT/$rego"
 
     fun blockedRoute(reason: String): String =
         "$BLOCKED_ROUTE/${android.net.Uri.encode(reason)}"
+
+    fun viewStop(stopId: String): String =
+        "$VIEW_STOP/${android.net.Uri.encode(stopId)}"
+
+    fun editStop(stopId: String): String =
+        "$EDIT_STOP/${android.net.Uri.encode(stopId)}"
 
     fun baseRoute(route: String?): String? {
         if (route.isNullOrBlank()) return null

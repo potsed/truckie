@@ -79,6 +79,10 @@ internal fun RouteSheetBody(
     requireVerifiedAddress: Boolean = false,
     requireStartEnd: Boolean = false,
     showNavigateAction: Boolean = false,
+    /** ATNA-130: stop list view / delete when `ff_stop_crud` is on. */
+    stopCrudEnabled: Boolean = false,
+    onViewStop: (RouteStop) -> Unit = {},
+    onDeleteStop: (RouteStop) -> Unit = {},
     /** ATNA-123: degraded stub notice; blank/null when live Valhalla is active. */
     routingGeometryNotice: String? = null,
     modifier: Modifier = Modifier,
@@ -122,7 +126,12 @@ internal fun RouteSheetBody(
                 Spacer(modifier = Modifier.height(12.dp))
             }
             if (MapHomeCatalog.showsStopList(sheetValue)) {
-                StopListSection(stops = route.stops)
+                StopListSection(
+                    stops = route.stops,
+                    stopCrudEnabled = stopCrudEnabled,
+                    onViewStop = onViewStop,
+                    onDeleteStop = onDeleteStop,
+                )
             }
         }
     }
@@ -681,7 +690,12 @@ private fun StopKindChip(
 }
 
 @Composable
-private fun StopListSection(stops: List<RouteStop>) {
+private fun StopListSection(
+    stops: List<RouteStop>,
+    stopCrudEnabled: Boolean = false,
+    onViewStop: (RouteStop) -> Unit = {},
+    onDeleteStop: (RouteStop) -> Unit = {},
+) {
     Text(
         text = stringResource(R.string.stop_list_title),
         style = MaterialTheme.typography.titleLarge,
@@ -711,7 +725,14 @@ private fun StopListSection(stops: List<RouteStop>) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 10.dp)
-                    .testTag("stop_row_${stop.id}"),
+                    .testTag("stop_row_${stop.id}")
+                    .then(
+                        if (stopCrudEnabled) {
+                            Modifier.clickable { onViewStop(stop) }
+                        } else {
+                            Modifier
+                        },
+                    ),
                 verticalAlignment = Alignment.Top,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -766,6 +787,29 @@ private fun StopListSection(stops: List<RouteStop>) {
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                if (stopCrudEnabled) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = stringResource(R.string.view),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier
+                                .clickable { onViewStop(stop) }
+                                .padding(4.dp)
+                                .testTag("stop_view_${stop.id}"),
+                        )
+                        Text(
+                            text = stringResource(R.string.delete),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier
+                                .clickable { onDeleteStop(stop) }
+                                .padding(4.dp)
+                                .testTag("stop_delete_${stop.id}"),
                         )
                     }
                 }

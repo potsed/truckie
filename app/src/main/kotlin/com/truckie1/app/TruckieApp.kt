@@ -33,6 +33,7 @@ import com.truckie1.app.ui.RoutePathFromLocationCatalog
 import com.truckie1.app.ui.LicensesCatalog
 import com.truckie1.app.ui.MapOverlayZOrderCatalog
 import com.truckie1.app.ui.SettingsDisclaimerCatalog
+import com.truckie1.app.ui.StopCrudCatalog
 import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
 import com.truckie1.maps.MapLibreNativeEngine
@@ -223,6 +224,10 @@ class TruckieApp : Application() {
         if (BuildConfig.DEBUG) {
             featureFlags.seedIfAbsent(FlagKeys.VEHICLE_PROFILES, true)
             featureFlags.seedIfAbsent(FlagKeys.MULTI_STOP, true)
+            featureFlags.seedIfAbsent(
+                FlagKeys.STOP_CRUD,
+                StopCrudCatalog.ENABLED_BY_DEFAULT_IN_DEBUG,
+            )
             featureFlags.seedIfAbsent(FlagKeys.STOP_CARGO, true)
             featureFlags.seedIfAbsent(FlagKeys.ROUTE_OPTIMIZE, true)
             featureFlags.seedIfAbsent(
