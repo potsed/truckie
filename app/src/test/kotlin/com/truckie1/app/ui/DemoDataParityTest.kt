@@ -110,7 +110,7 @@ class DemoDataParityTest {
         assertEquals(3.5, data.vehicles.all().first().heightM, 0.001)
         assertEquals("Rigid 3.5", data.vehicles.all().first().nickname)
         assertEquals(beforeRoute.id, data.routes.activeRoute()?.id)
-        assertEquals(6, data.routes.activeRoute()?.stops?.size)
+        assertEquals(7, data.routes.activeRoute()?.stops?.size)
         assertEquals(beforeTrips.map { it.id }, data.trips.stops().map { it.id })
 
         // Optimise reorder (same ids) + mode are allowed — ATNA-126.
@@ -179,10 +179,10 @@ class DemoDataParityTest {
     fun demoSourceIsPreSeededWithoutController() {
         val demo = DemoAppDataSource.create(today = LocalDate.of(2026, 11, 27))
         assertNotNull(demo.routes.activeRoute())
-        assertEquals(6, demo.routes.activeRoute()!!.stops.size)
+        assertEquals(7, demo.routes.activeRoute()!!.stops.size)
         assertEquals(DemoDataset.depot, demo.routes.activeRoute()!!.start)
         assertEquals(listOf(DemoDataset.VEHICLE_REGO), demo.vehicles.all().map { it.rego })
-        assertEquals(6, demo.trips.stops().size)
+        assertEquals(7, demo.trips.stops().size)
         assertTrue(demo.trips.stops().any { it.cargo.isNotEmpty() })
         assertTrue(DemoDataset.supportsReadOnlyDogfood())
     }
@@ -195,11 +195,11 @@ class DemoDataParityTest {
         val data = dual(flags)
         val route = data.routes.activeRoute()!!
         assertTrue(route.hasEndpoints)
-        assertEquals(6, data.trips.stops().size)
+        assertEquals(7, data.trips.stops().size)
         assertTrue(data.trips.stops().all { it.latitude != null && it.longitude != null })
         assertEquals(3.5, data.vehicles.all().single().heightM, 0.001)
         // Optimize / Navigate / clearance can read this seed; writes remain no-ops.
         data.trips.replaceStops(emptyList())
-        assertEquals(6, data.trips.stops().size)
+        assertEquals(7, data.trips.stops().size)
     }
 }

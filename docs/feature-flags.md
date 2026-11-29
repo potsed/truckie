@@ -206,11 +206,13 @@ enablement. Catalogs encode the contracts; Gherkin lives under `features/`.
     [DualModeAppDataSource] swaps stores from the flag — no backup/restore /
     `ensureSeededIfDemo` paths. Demo stores are **read-only**. Dataset labels are
     neutral (e.g. "Airport run", "Rigid 3.5"); the only in-app demo label is the
-    floating **DEMO MODE** pill. Sample content: DHL Boronia Rd depot, **6 stops**
-    (2 pickup / 4 delivery; industrial + one residential beside QR Colina St /
-    Berrima St Wynnum 1.9 m underbridge), **3.5 m** vehicle. Jump FAB + residual
-    helpers removed (ATNA-67 / ATNA-92). Defaults **off** in production **and**
-    debug — Settings opt-in only (`DemoModeCatalog.ENABLED_BY_DEFAULT_IN_DEBUG = false`).
+    floating **DEMO MODE** pill. Sample content: DHL Boronia Rd depot, **7 stops**
+    (Daniel dogfood list — Stapylton / Yatala / Luscombe / Eight Mile Plains /
+    Wynnum; 2 pickup / 5 delivery; Cat deliver-by-2pm + Brandl pickup-before-4pm;
+    174 Tingal Rd Wynnum beside QR Colina St / Berrima St 1.9 m underbridge),
+    **3.5 m** vehicle. Jump FAB + residual helpers removed (ATNA-67 / ATNA-92).
+    Defaults **off** in production **and** debug — Settings opt-in only
+    (`DemoModeCatalog.ENABLED_BY_DEFAULT_IN_DEBUG = false`).
     **Persists** across process death via the shared [FeatureFlagStore] (ATNA-93) —
     same path as other flag overrides; no separate Demo prefs file.
 21. Map heading-up (`ff_map_heading_up`) is a **map-chrome orientation lock** (same overlay

@@ -21,11 +21,16 @@ enum class DemoStopAreaKind {
 }
 
 /**
- * Fixed SEQ sample run for `ff_demo_mode` (ATNA-56 / ATNA-75): DHL Boronia Rd
- * depot, six stops (2 pickup / 4 delivery; industrial Yatala/Lytton-style + one
- * residential near a verified low bridge), cargo on pickups/drops, and a 3.5 m
- * vehicle — rich enough to dogfood map / markers / height filter / Optimize /
- * Navigate **without writes** (demo stores are read-only).
+ * Fixed SEQ sample run for `ff_demo_mode` (ATNA-56 / ATNA-75 / ATNA-128):
+ * DHL Boronia Rd depot, **Daniel’s dogfood stop list** (7 stops: Stapylton /
+ * Yatala / Luscombe / Eight Mile Plains / Wynnum), cargo on pickups/drops,
+ * time-window notes (Cat deliver by 2:00 pm; Brandl pickup before 4:00 pm),
+ * and a 3.5 m vehicle — rich enough to dogfood map / markers / height filter /
+ * Optimise / Navigate **without writes** (demo stores are read-only).
+ *
+ * Locality spelling: Nominatim / AU usage is **Stapylton** QLD 4207 (Daniel
+ * typed Staypleton / Stapleton). Christensen (not Christenson). Tingal Rd is
+ * Wynnum 4178 (beside the curated Colina St low bridge).
  *
  * Product surface labels are **neutral** (look like normal driver data). The only
  * in-app "demo" chrome is the floating DEMO MODE pill — not route/vehicle copy.
@@ -41,7 +46,7 @@ object DemoDataset {
     const val VEHICLE_REGO: String = "104YQ3"
 
     /**
-     * QR SEQ underbridge next to the residential sample stop
+     * QR SEQ underbridge next to the Wynnum Tingal Rd stop
      * (`qld-qr-wynnum-colina-street-berrima-street`, 1.9 m) — conflicts with the
      * 3.5 m vehicle so W5-8 filtering is exercisable on the sample route.
      */
@@ -52,6 +57,9 @@ object DemoDataset {
     const val NEAR_LOW_BRIDGE_LNG: Double = 153.168832
     /** Max distance (metres) for a stop to count as "near" a low bridge. */
     const val NEAR_LOW_BRIDGE_MAX_M: Double = 250.0
+
+    /** Seed stop count (Daniel dogfood list). */
+    const val STOP_COUNT: Int = 7
 
     /** DHL Express, 1A Boronia Road, Brisbane Airport QLD 4008. */
     val depot: RouteEndpoint = RouteEndpoint(
@@ -90,6 +98,11 @@ object DemoDataset {
         val nearLowBridge: Boolean = false,
         /** Seeded cargo so stop-cargo / clearance-with-load / Optimize mass paths work without writes. */
         val cargo: List<Cargo> = emptyList(),
+        /**
+         * Driver-facing time window / consignee note (shown in [addressLabel]).
+         * Brisbane local wall time — not a hard Optimise constraint yet.
+         */
+        val timeWindowNote: String? = null,
     )
 
     /**
@@ -115,70 +128,100 @@ object DemoDataset {
     )
 
     /**
-     * Geographic tour-like seed (ATNA-120): closer SEQ cluster first from the
-     * airport depot, far south (Yatala) last among pickups before its Acacia
-     * drop. Seed may still leave Lytton before Hemmant — Optimise (ATNA-126)
-     * may reorder the same stop ids so map pins match visit order.
+     * Daniel’s dogfood stop list (seed order; Optimise may reorder ids).
+     * Coords from Nominatim AU (housenumber where available); labels G-NAF-style.
      */
     val stops: List<DemoStop> = listOf(
         DemoStop(
-            id = "demo-stop-delivery-eagle-farm",
-            addressLabel = "55 Schneider Road, Eagle Farm QLD 4009",
-            suburb = "Eagle Farm",
-            latitude = -27.4305,
-            longitude = 153.0912,
-            kind = StopKind.DROP_OFF_UNLOAD,
-            areaKind = DemoStopAreaKind.INDUSTRIAL,
-        ),
-        DemoStop(
-            id = "demo-stop-pickup-lytton",
-            addressLabel = "42 South Street, Lytton QLD 4178",
-            suburb = "Lytton",
-            latitude = -27.4168,
-            longitude = 153.1542,
+            id = "demo-stop-pickup-quarry-stapylton",
+            addressLabel = formatAddress(
+                base = "28 Quarry Road, Stapylton QLD 4207",
+                note = null,
+            ),
+            suburb = "Stapylton",
+            latitude = -27.7301630,
+            longitude = 153.2427127,
             kind = StopKind.PICKUP_LOAD,
             areaKind = DemoStopAreaKind.INDUSTRIAL,
             cargo = listOf(cargoCrates),
         ),
         DemoStop(
-            id = "demo-stop-delivery-hemmant",
-            addressLabel = "120 Tingalpa Road, Hemmant QLD 4174",
-            suburb = "Hemmant",
-            latitude = -27.4502,
-            longitude = 153.1295,
+            id = "demo-stop-delivery-elderslie-yatala",
+            addressLabel = formatAddress(
+                base = "79 Elderslie Road, Yatala QLD 4207",
+                note = "Cat · deliver by 2:00 pm",
+            ),
+            suburb = "Yatala",
+            latitude = -27.7439086,
+            longitude = 153.2322788,
             kind = StopKind.DROP_OFF_UNLOAD,
             areaKind = DemoStopAreaKind.INDUSTRIAL,
             cargo = listOf(cargoCrates.copy(action = CargoAction.DROP_OFF)),
+            timeWindowNote = "Cat · deliver by 2:00 pm",
         ),
-        // Residential delivery beside QR Colina St / Berrima St underbridge (1.9 m).
         DemoStop(
-            id = "demo-stop-delivery-wynnum-residential",
-            addressLabel = "8 Colina Street, Wynnum QLD 4178",
-            suburb = "Wynnum",
-            latitude = -27.44395,
-            longitude = 153.16905,
+            id = "demo-stop-delivery-tonka-luscombe",
+            addressLabel = formatAddress(
+                base = "U2 21-23 Tonka Street, Luscombe QLD 4207",
+                note = null,
+            ),
+            suburb = "Luscombe",
+            latitude = -27.7668058,
+            longitude = 153.2178882,
             kind = StopKind.DROP_OFF_UNLOAD,
-            areaKind = DemoStopAreaKind.RESIDENTIAL,
-            nearLowBridge = true,
+            areaKind = DemoStopAreaKind.INDUSTRIAL,
         ),
         DemoStop(
-            id = "demo-stop-pickup-yatala",
-            addressLabel = "18 Christensen Road, Yatala QLD 4207",
-            suburb = "Yatala",
-            latitude = -27.7665,
-            longitude = 153.2368,
+            id = "demo-stop-delivery-christensen-13-stapylton",
+            addressLabel = formatAddress(
+                base = "13 Christensen Road, Stapylton QLD 4207",
+                note = null,
+            ),
+            suburb = "Stapylton",
+            latitude = -27.7369601,
+            longitude = 153.2311118,
+            kind = StopKind.DROP_OFF_UNLOAD,
+            areaKind = DemoStopAreaKind.INDUSTRIAL,
+        ),
+        DemoStop(
+            id = "demo-stop-delivery-christensen-119-stapylton",
+            addressLabel = formatAddress(
+                base = "119 Christensen Road, Stapylton QLD 4207",
+                note = null,
+            ),
+            suburb = "Stapylton",
+            latitude = -27.7388468,
+            longitude = 153.2352877,
+            kind = StopKind.DROP_OFF_UNLOAD,
+            areaKind = DemoStopAreaKind.INDUSTRIAL,
+        ),
+        DemoStop(
+            id = "demo-stop-pickup-brandl-emp",
+            addressLabel = formatAddress(
+                base = "61 Brandl Street, Eight Mile Plains QLD 4113",
+                note = "Pickup before 4:00 pm",
+            ),
+            suburb = "Eight Mile Plains",
+            latitude = -27.5790509,
+            longitude = 153.1008346,
             kind = StopKind.PICKUP_LOAD,
             areaKind = DemoStopAreaKind.INDUSTRIAL,
             cargo = listOf(cargoPallets),
+            timeWindowNote = "Pickup before 4:00 pm",
         ),
+        // Residential delivery beside QR Colina St / Berrima St underbridge (1.9 m).
         DemoStop(
-            id = "demo-stop-delivery-acacia-ridge",
-            addressLabel = "25 Beatty Road, Acacia Ridge QLD 4110",
-            suburb = "Acacia Ridge",
-            latitude = -27.5861,
-            longitude = 153.0264,
+            id = "demo-stop-delivery-tingal-wynnum",
+            addressLabel = formatAddress(
+                base = "174 Tingal Road, Wynnum QLD 4178",
+                note = null,
+            ),
+            suburb = "Wynnum",
+            latitude = -27.4438260,
+            longitude = 153.1692271,
             kind = StopKind.DROP_OFF_UNLOAD,
-            areaKind = DemoStopAreaKind.INDUSTRIAL,
+            areaKind = DemoStopAreaKind.RESIDENTIAL,
+            nearLowBridge = true,
             cargo = listOf(cargoPallets.copy(action = CargoAction.DROP_OFF)),
         ),
     )
@@ -189,6 +232,9 @@ object DemoDataset {
     fun isDemoRouteId(routeId: String): Boolean = routeId == ROUTE_ID
 
     fun stopsNearLowBridge(): List<DemoStop> = stops.filter { it.nearLowBridge }
+
+    fun stopsWithTimeWindows(): List<DemoStop> =
+        stops.filter { !it.timeWindowNote.isNullOrBlank() }
 
     /** Haversine distance in metres between a stop and the curated low bridge. */
     fun distanceToNearLowBridgeM(stop: DemoStop): Double =
@@ -244,15 +290,19 @@ object DemoDataset {
         val tripStops = buildTripStops()
         return route.hasEndpoints &&
             route.isRoundTrip &&
-            route.stops.size == 6 &&
-            tripStops.size == 6 &&
+            route.stops.size == STOP_COUNT &&
+            tripStops.size == STOP_COUNT &&
             tripStops.all { it.latitude != null && it.longitude != null } &&
             tripStops.count { it.cargo.any { c -> c.action == CargoAction.PICK_UP } } >= 2 &&
             tripStops.count { it.cargo.any { c -> c.action == CargoAction.DROP_OFF } } >= 2 &&
             vehicle.heightM == 3.5 &&
             stopsNearLowBridge().isNotEmpty() &&
+            stopsWithTimeWindows().size >= 2 &&
             !hasDemoRevealingProductCopy(route.name, vehicle.nickname, vehicle.notes)
     }
+
+    private fun formatAddress(base: String, note: String?): String =
+        if (note.isNullOrBlank()) base else "$base — $note"
 
     private fun haversineM(
         lat1: Double,

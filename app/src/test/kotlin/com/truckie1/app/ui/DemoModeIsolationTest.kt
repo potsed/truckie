@@ -74,7 +74,7 @@ class DemoModeIsolationTest {
         assertNotNull(demoRoute)
         assertTrue(DemoDataset.isDemoRouteId(demoRoute!!.id))
         assertEquals(DemoDataset.depot, demoRoute.start)
-        assertEquals(6, demoRoute.stops.size)
+        assertEquals(7, demoRoute.stops.size)
         assertFalse(demoRoute.name == "Real job")
         assertFalse(
             DemoDataset.hasDemoRevealingProductCopy(
@@ -122,7 +122,7 @@ class DemoModeIsolationTest {
         assertEquals(3.5, data.vehicles.findByRego(DemoDataset.VEHICLE_REGO)!!.heightM, 0.001)
         assertNull(data.vehicles.findByRego("REAL99"))
         assertTrue(DemoDataset.isDemoRouteId(data.routes.activeRoute()!!.id))
-        assertEquals(6, data.routes.activeRoute()!!.stops.size)
+        assertEquals(7, data.routes.activeRoute()!!.stops.size)
 
         flags.setEnabled(FlagKeys.DEMO_MODE, false)
         assertEquals(listOf("REAL99"), data.vehicles.all().map { it.rego })
