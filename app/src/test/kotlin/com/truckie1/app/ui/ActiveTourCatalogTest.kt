@@ -120,11 +120,47 @@ class ActiveTourCatalogTest {
         demo.routes.clear()
         demo.trips.replaceStops(emptyList())
         demo.trips.addStop(TripStop(id = "hack", addressLabel = "Hack"))
-        demo.trips.lastOptimizeMode = OptimizeMode.CHEAPEST
 
         assertEquals(before, demo.routes.activeRoute()!!.stops.map { it.id })
         assertEquals(before, demo.trips.stops().map { it.id })
-        assertEquals(null, demo.trips.lastOptimizeMode)
+    }
+
+    @Test
+    fun demoOptimiseReorderPersistsVisitOrderAndRenumbersPins() {
+        // Gherkin: features/demo_mode.feature + valhalla_optimized_route.feature
+        // ATNA-126 — Lytton (seed #2) / Hemmant (seed #3) swap after Optimise.
+        val demo = DemoAppDataSource.create(today = today)
+        val before = demo.trips.stops()
+        assertEquals("demo-stop-pickup-lytton", before[1].id)
+        assertEquals("demo-stop-delivery-hemmant", before[2].id)
+
+        val reordered = before.toMutableList().also {
+            val lytton = it[1]
+            it[1] = it[2]
+            it[2] = lytton
+        }
+        demo.trips.replaceStops(reordered)
+        demo.trips.lastOptimizeMode = OptimizeMode.FASTEST
+
+        val routeStops = demo.routes.activeRoute()!!.stops
+        assertEquals(
+            listOf(
+                "demo-stop-delivery-eagle-farm",
+                "demo-stop-delivery-hemmant",
+                "demo-stop-pickup-lytton",
+            ),
+            routeStops.take(3).map { it.id },
+        )
+        assertEquals(listOf(0, 1, 2), routeStops.take(3).map { it.order })
+        assertEquals(reordered.map { it.id }, demo.trips.stops().map { it.id })
+        assertEquals(OptimizeMode.FASTEST, demo.trips.lastOptimizeMode)
+
+        val geo = MapOverlayGeoJson.stops(routeStops)
+        assertTrue(geo.contains(MapStopMarkersCatalog.iconIdFor(routeStops[1].kind, 2)))
+        assertTrue(geo.contains(MapStopMarkersCatalog.iconIdFor(routeStops[2].kind, 3)))
+        // Structural wipe still blocked.
+        demo.trips.replaceStops(emptyList())
+        assertEquals(6, demo.trips.stops().size)
     }
 
     @Test

@@ -8,7 +8,8 @@ Feature: Demo mode
   # When on: only the demo vehicle + demo route/stops are visible (same app functions).
   # When off: only real (non-demo) vehicles + routes are visible — hard isolation.
   # Real vs Demo differ only by data source / dataset — identical domain schema.
-  # Demo stores are read-only. The only in-app "demo" label is a floating DEMO MODE pill.
+  # Demo stores block structural writes; Optimise may reorder the same stop ids
+  # (ATNA-126). The only in-app "demo" label is a floating DEMO MODE pill.
 
   Scenario: Demo mode defaults off
     Given a fresh app start
@@ -69,14 +70,19 @@ Feature: Demo mode
     Then the route summary reflects 6 stops
     And the stop list shows the seeded dataset stops
 
-  Scenario: Demo data source is read-only
+  Scenario: Demo data source is read-only for structural edits
     Given Demo mode is enabled
     When the driver tries to save a vehicle change
     Then the demo vehicle store is unchanged
     When the driver tries to replace the active route
     Then the demo route is unchanged
-    When the driver tries to replace trip stops
-    Then the demo trip stops are unchanged
+    When the driver tries to clear or add trip stops
+    Then the demo trip stop set is unchanged
+    # ATNA-126: Optimise reorder is the same app function as real mode — demo
+    # may permute the seeded stop ids so map pins renumber to visit order.
+    When Optimise replaces stops with a permutation of the same ids
+    Then Route.stops and TripStop projection match the new visit order
+    And map pin numbers follow list index (visit order), not creation order
 
   Scenario: Floating DEMO MODE pill is the only product demo label
     Given Demo mode is enabled
@@ -93,6 +99,6 @@ Feature: Demo mode
     And at least two stops carry pick-up cargo and two carry drop-off cargo
     And the active vehicle is 3.5 m high
     And at least one stop is near a verified low bridge
-    And map markers height filter Optimize and Navigate can run without writes
+    And map markers height filter Optimize and Navigate can run without structural writes
     And with ff_map_route_polyline the home style line layer still draws PathRouter geometry
       (stop-near-bridge does not empty the route polyline — see map_route_polyline.feature)

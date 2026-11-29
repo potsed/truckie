@@ -51,3 +51,14 @@ Feature: Valhalla native optimized route for Optimise
     And over-deck bridges are not excluded
     And if the returned shape still under-passes an uncleared bridge
     Then MultiStopTourComposer falls back to the PathRouter tour with PathBlockDetour
+
+  # ATNA-126. Polyline + stop pins must share visit order after Optimise.
+  @ff_route_optimize @ff_valhalla_optimized @ff_demo_mode @ff_stop_markers
+  Scenario: Optimise persists visit order to demo Route stops and map pins
+    Given feature flag "ff_valhalla_optimized" is enabled
+    And Demo mode is on with the seeded SEQ tour (Lytton before Hemmant)
+    When Optimise returns a reordered tour (Hemmant before Lytton)
+    Then tripSession.replaceStops persists that permutation on the demo tour
+    And Route.stops list order and stop.order match the visit sequence
+    And map stop pin numbers renumber (former pin 3 becomes 2, former 2 becomes 3)
+    And the Optimise polyline cache still uses the optimized path
