@@ -37,6 +37,14 @@ object FlagKeys {
      */
     const val TOLLS = "ff_tolls"
     /**
+     * AU toll-roads JSON pack (ATNA-131): one national local-first pack
+     * (roads + positions + published Linkt/operator fees and admin extras
+     * including video matching). Defaults on. Feeds Allow-some readiness /
+     * richer costing; Valhalla soft Allow-some MVP remains until per-road
+     * allowlist UX. Do not split into per-region packs.
+     */
+    const val AU_TOLL_ROADS_PACK = "ff_au_toll_roads_pack"
+    /**
      * Offline MapLibre pack manager (ATNA-95 contracts). Defaults off in
      * production **and** debug until OfflineManager + pack UX + offline style.
      * See features/offline_maps.feature.

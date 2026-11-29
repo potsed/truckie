@@ -23,6 +23,7 @@ class VehicleEntityMapperTest {
             gcmT = 42.5,
             axleCount = 3,
             networkClass = "GML",
+            hasElectronicTollTag = true,
         )
         val entity = domain.toEntity()
         assertEquals("ABC123", entity.rego)
@@ -30,11 +31,13 @@ class VehicleEntityMapperTest {
         assertEquals(8.5, entity.tareT, 0.0)
         assertEquals(42.5, entity.gcmT, 0.0)
         assertEquals("Volvo", entity.make)
+        assertEquals(true, entity.hasElectronicTollTag)
 
         val back = entity.toDomain()
         assertEquals("ABC123", back.rego)
         assertEquals(domain.nickname, back.nickname)
         assertEquals(domain.year, back.year)
         assertEquals(domain.gcmT, back.gcmT, 0.0)
+        assertEquals(true, back.hasElectronicTollTag)
     }
 }

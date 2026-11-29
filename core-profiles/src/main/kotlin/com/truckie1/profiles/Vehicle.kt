@@ -27,6 +27,13 @@ data class Vehicle(
     val axleCount: Int = 2,
     val networkClass: String? = null,
     val notes: String? = null,
+    /**
+     * Optional electronic toll tag (e-TAG) linked to this vehicle (ATNA-131).
+     * When true, passage cost estimates omit video-matching extras (tag
+     * detected). When false, operator video-matching fees from the toll pack
+     * apply. Settings UI for the toggle may land in a small follow-on PR.
+     */
+    val hasElectronicTollTag: Boolean = false,
 ) {
     /** Alias used by older call sites / Home labels. */
     val displayName: String get() = nickname

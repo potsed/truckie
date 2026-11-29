@@ -21,8 +21,12 @@ import com.truckie1.app.routing.ValhallaOptimizedCatalog
 import com.truckie1.app.trips.RouteNavigateSession
 import com.truckie1.app.ui.ActiveTourCatalog
 import com.truckie1.app.ui.AuLowBridgesPack
+import com.truckie1.app.ui.AuTollRoadsPack
 import com.truckie1.app.ui.BridgePackRepository
 import com.truckie1.app.ui.CachedBridgePackRepository
+import com.truckie1.app.ui.CachedTollRoadPackRepository
+import com.truckie1.app.ui.TollRoadCatalog
+import com.truckie1.app.ui.TollRoadPackRepository
 import com.truckie1.app.ui.DemoAppDataSource
 import com.truckie1.app.ui.DemoModeCatalog
 import com.truckie1.app.ui.DemoModeController
@@ -75,6 +79,9 @@ class TruckieApp : Application() {
     lateinit var tollPreferenceStore: TollPreferenceRepository
         private set
     lateinit var bridgePackRepository: BridgePackRepository
+        private set
+    /** AU toll-roads pack (ATNA-131) — one national local-first pack. */
+    lateinit var tollRoadPackRepository: TollRoadPackRepository
         private set
 
     /**
@@ -229,6 +236,11 @@ class TruckieApp : Application() {
             FlagKeys.TOLLS,
             TollsCatalog.DEFAULT_ENABLED,
         )
+        // ATNA-131: AU toll-roads pack (Linkt/operator fees + positions) — defaults on.
+        featureFlags.seedIfAbsent(
+            FlagKeys.AU_TOLL_ROADS_PACK,
+            TollRoadCatalog.DEFAULT_ENABLED,
+        )
         // ATNA-96: Settings safety disclaimer — defaults on for Play / select-user.
         featureFlags.setEnabled(
             FlagKeys.SETTINGS_DISCLAIMER,
@@ -324,6 +336,22 @@ class TruckieApp : Application() {
                     }
                 },
                 "au-low-bridges-pack-refresh",
+            ).apply { isDaemon = true }.start()
+        }
+        // AU toll-roads pack: local-first (one national bundled sample → disk cache).
+        // loadActive never networks; refresh only when a newer remote is advertised.
+        tollRoadPackRepository = CachedTollRoadPackRepository(
+            context = this,
+            downloader = AuTollRoadsPack.downloaderFor(featureFlags),
+        )
+        if (AuTollRoadsPack.isEnabled(featureFlags)) {
+            Thread(
+                {
+                    runCatching {
+                        tollRoadPackRepository.refresh(AuTollRoadsPack.remoteManifest())
+                    }
+                },
+                "au-toll-roads-pack-refresh",
             ).apply { isDaemon = true }.start()
         }
     }

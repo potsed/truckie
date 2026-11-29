@@ -1,0 +1,36 @@
+{
+  "region": "AU",
+  "pack": "au-toll-roads",
+  "version": "0.1.0-sample",
+  "retrievedAt": "2026-11-29",
+  "roadCount": 7,
+  "operatorCount": 1,
+  "sources": [
+    {
+      "name": "Queensland Department of Transport and Main Roads \u2014 Toll roads",
+      "url": "https://www.tmr.qld.gov.au/business-industry/transport-sectors/toll-roads",
+      "retrievedAt": "2026-11-29"
+    },
+    {
+      "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+      "url": "https://www.linkt.com.au/brisbane",
+      "retrievedAt": "2026-11-29"
+    },
+    {
+      "name": "Linkt \u2014 Toll invoice and demand notice fees (Brisbane)",
+      "url": "https://www.linkt.com.au/legal/fees/toll-invoice-and-demand-notice-fees/brisbane",
+      "retrievedAt": "2026-11-29"
+    },
+    {
+      "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+      "url": "https://www.openstreetmap.org/copyright",
+      "retrievedAt": "2026-11-29"
+    },
+    {
+      "name": "Wikipedia \u2014 Toll roads in Australia (national inventory + QLD price tables citing Linkt)",
+      "url": "https://en.wikipedia.org/wiki/Toll_roads_in_Australia",
+      "retrievedAt": "2026-11-29"
+    }
+  ],
+  "disclaimer": "Guidance only \u2014 not a permit and not invoice-grade without confirming live Linkt amounts. Physical roadside / operator systems override this pack. Vehicle electronic toll tag presence affects whether video-matching extras apply."
+}

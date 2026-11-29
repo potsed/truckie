@@ -1,0 +1,1288 @@
+{
+  "manifest": {
+    "region": "AU",
+    "pack": "au-toll-roads",
+    "version": "0.1.0-sample",
+    "schemaVersion": 1,
+    "currency": "AUD",
+    "amountsIncludeGst": true,
+    "generatedAt": "2026-11-29",
+    "coverage": "One national Australia toll-roads pack (not per-region packs). v0.1.0 seed rows: all QLD toll roads per TMR/Wikipedia inventory (Gateway, Logan, CLEM7, Go Between Bridge, Legacy Way, AirportlinkM7, Toowoomba Bypass). NSW/VIC roads expand in the same pack later.",
+    "disclaimer": "Guidance only \u2014 not a permit and not invoice-grade without confirming live Linkt amounts. Physical roadside / operator systems override this pack. Vehicle electronic toll tag presence affects whether video-matching extras apply.",
+    "sources": [
+      {
+        "name": "Queensland Department of Transport and Main Roads \u2014 Toll roads",
+        "url": "https://www.tmr.qld.gov.au/business-industry/transport-sectors/toll-roads",
+        "retrievedAt": "2026-11-29"
+      },
+      {
+        "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+        "url": "https://www.linkt.com.au/brisbane",
+        "retrievedAt": "2026-11-29"
+      },
+      {
+        "name": "Linkt \u2014 Toll invoice and demand notice fees (Brisbane)",
+        "url": "https://www.linkt.com.au/legal/fees/toll-invoice-and-demand-notice-fees/brisbane",
+        "retrievedAt": "2026-11-29"
+      },
+      {
+        "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+        "url": "https://www.openstreetmap.org/copyright",
+        "retrievedAt": "2026-11-29"
+      },
+      {
+        "name": "Wikipedia \u2014 Toll roads in Australia (national inventory + QLD price tables citing Linkt)",
+        "url": "https://en.wikipedia.org/wiki/Toll_roads_in_Australia",
+        "retrievedAt": "2026-11-29"
+      }
+    ],
+    "notes": [
+      "Single national AU pack only \u2014 do not split SEQ/Toowoomba/state into separate downloadable packs; grow coverage inside this pack.",
+      "Wikipedia https://en.wikipedia.org/wiki/Toll_roads_in_Australia lists national toll roads and QLD class tables (1 July 2025 citing Linkt) \u2014 use as inventory/cross-check; live fees remain on Linkt/operator sites.",
+      "SEQ toll amounts (except AirportlinkM7) effective 1 July 2026 per Linkt CPI schedule; cross-checked from public summaries that cite Linkt (retrieved 2026-11-29). Confirm on Linkt before production invoice costing.",
+      "AirportlinkM7 amounts follow January schedule (unchanged on 1 July 2026; next adjustment 1 January 2027 per Linkt).",
+      "Toowoomba Bypass class amounts use Wikipedia 1 July 2025 table citing Linkt until a 1 July 2026 class table is confirmed from Linkt.",
+      "Admin/extras (video matching, invoice, demand notice, \u2026) are operator-level; video matching applies when no electronic tag is detected.",
+      "OSM geometry: prefer named highway=toll_gantry nodes; otherwise Nominatim motorway/road centroids with notes."
+    ]
+  },
+  "operators": [
+    {
+      "id": "linkt-qld",
+      "name": "Linkt (Transurban Queensland)",
+      "payment": "electronic_only",
+      "accountUrl": "https://www.linkt.com.au/brisbane",
+      "source": {
+        "name": "Queensland Department of Transport and Main Roads \u2014 Toll roads",
+        "url": "https://www.tmr.qld.gov.au/business-industry/transport-sectors/toll-roads",
+        "retrievedAt": "2026-11-29"
+      },
+      "adminFees": [
+        {
+          "type": "video_matching",
+          "amountAud": 0.55,
+          "currency": "AUD",
+          "includesGst": true,
+          "unit": "per_toll_point",
+          "appliesWhen": "electronic_tag_not_detected",
+          "exceptions": [
+            {
+              "roadId": "qld-airportlink-m7",
+              "unit": "per_trip",
+              "notes": "AirportlinkM7 video matching is calculated per trip, not per toll point."
+            }
+          ],
+          "source": {
+            "name": "Linkt Queensland fees & charges (video matching) \u2014 amounts mirrored from Linkt schedule summaries citing Linkt fees pages",
+            "url": "https://www.linkt.com.au/brisbane",
+            "retrievedAt": "2026-11-29"
+          },
+          "notes": "Charged when the vehicle travels without a detected electronic toll tag (tagless account/pass or undetected tag). Does not apply when a linked vehicle tag is detected."
+        },
+        {
+          "type": "toll_invoice_user_admin",
+          "amountAud": 10.81,
+          "currency": "AUD",
+          "includesGst": true,
+          "unit": "per_invoice",
+          "appliesWhen": "toll_invoice_issued",
+          "source": {
+            "name": "Linkt \u2014 Toll invoice and demand notice fees (Brisbane)",
+            "url": "https://www.linkt.com.au/legal/fees/toll-invoice-and-demand-notice-fees/brisbane",
+            "retrievedAt": "2026-11-29"
+          }
+        },
+        {
+          "type": "demand_notice_admin",
+          "amountAud": 30.28,
+          "currency": "AUD",
+          "includesGst": true,
+          "unit": "per_demand_notice",
+          "appliesWhen": "demand_notice_issued",
+          "source": {
+            "name": "Linkt \u2014 Toll invoice and demand notice fees (Brisbane)",
+            "url": "https://www.linkt.com.au/legal/fees/toll-invoice-and-demand-notice-fees/brisbane",
+            "retrievedAt": "2026-11-29"
+          }
+        },
+        {
+          "type": "retail_service",
+          "amountAud": 0.0,
+          "currency": "AUD",
+          "includesGst": true,
+          "unit": "per_event",
+          "appliesWhen": "retail_service",
+          "source": {
+            "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+            "url": "https://www.linkt.com.au/brisbane",
+            "retrievedAt": "2026-11-29"
+          },
+          "notes": "Listed as $0.00 on current Linkt Queensland fee summaries."
+        },
+        {
+          "type": "manual_top_up",
+          "amountAud": 0.0,
+          "currency": "AUD",
+          "includesGst": true,
+          "unit": "per_event",
+          "appliesWhen": "manual_top_up",
+          "source": {
+            "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+            "url": "https://www.linkt.com.au/brisbane",
+            "retrievedAt": "2026-11-29"
+          },
+          "notes": "Listed as $0.00 on current Linkt Queensland fee summaries."
+        },
+        {
+          "type": "requested_paper_statement",
+          "amountAud": 2.75,
+          "currency": "AUD",
+          "includesGst": true,
+          "unit": "per_statement",
+          "appliesWhen": "paper_statement_requested",
+          "source": {
+            "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+            "url": "https://www.linkt.com.au/brisbane",
+            "retrievedAt": "2026-11-29"
+          }
+        },
+        {
+          "type": "direct_debit_return",
+          "amountAud": 1.1,
+          "currency": "AUD",
+          "includesGst": true,
+          "unit": "per_return",
+          "appliesWhen": "direct_debit_returned",
+          "source": {
+            "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+            "url": "https://www.linkt.com.au/brisbane",
+            "retrievedAt": "2026-11-29"
+          }
+        },
+        {
+          "type": "tag_non_return",
+          "amountAud": 15.0,
+          "currency": "AUD",
+          "includesGst": true,
+          "unit": "per_tag",
+          "appliesWhen": "tag_not_returned_or_lost",
+          "source": {
+            "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+            "url": "https://www.linkt.com.au/brisbane",
+            "retrievedAt": "2026-11-29"
+          }
+        },
+        {
+          "type": "overdue_interest",
+          "ratePercent": 1.25,
+          "unit": "percent_of_overdue_balance",
+          "appliesWhen": "balance_overdue_31_days_after_due",
+          "source": {
+            "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+            "url": "https://www.linkt.com.au/brisbane",
+            "retrievedAt": "2026-11-29"
+          },
+          "notes": "Rate (not a flat AUD fee). Charged on overdue balance 31 days after payment due date."
+        }
+      ]
+    }
+  ],
+  "roads": [
+    {
+      "id": "qld-gateway-motorway",
+      "name": "Gateway Motorway",
+      "state": "QLD",
+      "operatorId": "linkt-qld",
+      "concessionaire": "Transurban Queensland",
+      "concessionWith": "State of Queensland",
+      "payment": "electronic_only",
+      "refHints": [
+        "M1",
+        "Gateway Motorway"
+      ],
+      "source": {
+        "name": "Queensland Department of Transport and Main Roads \u2014 Toll roads",
+        "url": "https://www.tmr.qld.gov.au/business-industry/transport-sectors/toll-roads",
+        "retrievedAt": "2026-11-29"
+      },
+      "positions": [
+        {
+          "id": "murarrie",
+          "name": "Murarrie (Sir Leo Hielscher Bridges)",
+          "lat": -27.4509945,
+          "lng": 153.1041082,
+          "role": "toll_point",
+          "osm": {
+            "type": "node",
+            "id": 529748971
+          },
+          "source": {
+            "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+            "url": "https://www.openstreetmap.org/copyright",
+            "retrievedAt": "2026-11-29"
+          }
+        },
+        {
+          "id": "kuraby",
+          "name": "Kuraby",
+          "lat": -27.6086368,
+          "lng": 153.082044,
+          "role": "toll_point",
+          "osm": {
+            "type": "node",
+            "id": 7930181981
+          },
+          "source": {
+            "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+            "url": "https://www.openstreetmap.org/copyright",
+            "retrievedAt": "2026-11-29"
+          }
+        },
+        {
+          "id": "compton-road",
+          "name": "Compton Road",
+          "lat": -27.6156908,
+          "lng": 153.0785171,
+          "role": "toll_point",
+          "osm": {
+            "type": "node",
+            "id": 7930181980
+          },
+          "source": {
+            "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+            "url": "https://www.openstreetmap.org/copyright",
+            "retrievedAt": "2026-11-29"
+          }
+        }
+      ],
+      "tollPoints": [
+        {
+          "id": "murarrie",
+          "positionId": "murarrie",
+          "name": "Murarrie toll point",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_1_motorcycle",
+              "amountAud": 3.02,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_2_car",
+              "amountAud": 6.02,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_3_lcv",
+              "amountAud": 9.04,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 20.74,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kuraby-compton-road",
+          "positionIds": [
+            "kuraby",
+            "compton-road"
+          ],
+          "name": "Kuraby and Compton Road toll points",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_1_motorcycle",
+              "amountAud": 1.78,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_2_car",
+              "amountAud": 3.55,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_3_lcv",
+              "amountAud": 5.33,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 12.24,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ],
+          "notes": "Same published Linkt price for Kuraby or Compton Road."
+        }
+      ]
+    },
+    {
+      "id": "qld-logan-motorway",
+      "name": "Logan Motorway",
+      "state": "QLD",
+      "operatorId": "linkt-qld",
+      "concessionaire": "Transurban Queensland",
+      "concessionWith": "State of Queensland",
+      "payment": "electronic_only",
+      "refHints": [
+        "M2",
+        "Logan Motorway"
+      ],
+      "source": {
+        "name": "Queensland Department of Transport and Main Roads \u2014 Toll roads",
+        "url": "https://www.tmr.qld.gov.au/business-industry/transport-sectors/toll-roads",
+        "retrievedAt": "2026-11-29"
+      },
+      "positions": [
+        {
+          "id": "loganlea",
+          "name": "Loganlea",
+          "lat": -27.6665044,
+          "lng": 153.1502639,
+          "role": "toll_point",
+          "osm": {
+            "type": "node",
+            "id": 5569187737
+          },
+          "source": {
+            "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+            "url": "https://www.openstreetmap.org/copyright",
+            "retrievedAt": "2026-11-29"
+          }
+        },
+        {
+          "id": "heathwood",
+          "name": "Heathwood",
+          "lat": -27.6404724,
+          "lng": 152.9867121,
+          "role": "toll_point",
+          "osm": {
+            "type": "node",
+            "id": 7930200912
+          },
+          "source": {
+            "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+            "url": "https://www.openstreetmap.org/copyright",
+            "retrievedAt": "2026-11-29"
+          }
+        },
+        {
+          "id": "paradise-road",
+          "name": "Paradise Road (approx. near Logan Motorway)",
+          "lat": -27.6480908,
+          "lng": 153.0091587,
+          "role": "toll_point",
+          "osm": {
+            "type": "way",
+            "id": 381673259
+          },
+          "source": {
+            "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+            "url": "https://www.openstreetmap.org/copyright",
+            "retrievedAt": "2026-11-29"
+          },
+          "notes": "OSM has no named Paradise Road toll_gantry yet; Nominatim Paradise Road (Larapinta) near Logan Motorway used as map position until a gantry node exists."
+        }
+      ],
+      "tollPoints": [
+        {
+          "id": "loganlea",
+          "positionId": "loganlea",
+          "name": "Loganlea toll point",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_1_motorcycle",
+              "amountAud": 1.14,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_2_car",
+              "amountAud": 2.28,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_3_lcv",
+              "amountAud": 3.43,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 7.84,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ]
+        },
+        {
+          "id": "heathwood",
+          "positionId": "heathwood",
+          "name": "Heathwood toll point",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_1_motorcycle",
+              "amountAud": 1.87,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_2_car",
+              "amountAud": 3.76,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_3_lcv",
+              "amountAud": 5.62,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 12.95,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ]
+        },
+        {
+          "id": "paradise-road",
+          "positionId": "paradise-road",
+          "name": "Paradise Road toll point",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_1_motorcycle",
+              "amountAud": 1.87,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_2_car",
+              "amountAud": 3.76,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_3_lcv",
+              "amountAud": 5.62,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 12.95,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ],
+          "notes": "Same published Linkt Class prices as Heathwood."
+        }
+      ]
+    },
+    {
+      "id": "qld-clem7",
+      "name": "Clem Jones Tunnel (CLEM7)",
+      "state": "QLD",
+      "operatorId": "linkt-qld",
+      "concessionaire": "Transurban Queensland",
+      "concessionWith": "Brisbane City Council",
+      "payment": "electronic_only",
+      "refHints": [
+        "CLEM7",
+        "M7"
+      ],
+      "source": {
+        "name": "Queensland Department of Transport and Main Roads \u2014 Toll roads",
+        "url": "https://www.tmr.qld.gov.au/business-industry/transport-sectors/toll-roads",
+        "retrievedAt": "2026-11-29"
+      },
+      "positions": [
+        {
+          "id": "clem7",
+          "name": "Clem Jones Tunnel",
+          "lat": -27.4753936,
+          "lng": 153.035849,
+          "role": "corridor",
+          "osm": {
+            "type": "way",
+            "id": 1127504922
+          },
+          "source": {
+            "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+            "url": "https://www.openstreetmap.org/copyright",
+            "retrievedAt": "2026-11-29"
+          }
+        }
+      ],
+      "tollPoints": [
+        {
+          "id": "clem7",
+          "positionId": "clem7",
+          "name": "CLEM7",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_1_motorcycle",
+              "amountAud": 3.38,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_2_car",
+              "amountAud": 6.77,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_3_lcv",
+              "amountAud": 10.15,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 20.3,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "peak",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              },
+              "notes": "Peak 05:00\u201320:00 local daily"
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 17.92,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "off_peak",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              },
+              "notes": "Off-peak 20:00\u201305:00 local daily"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "qld-go-between-bridge",
+      "name": "Go Between Bridge",
+      "state": "QLD",
+      "operatorId": "linkt-qld",
+      "concessionaire": "Transurban Queensland",
+      "concessionWith": "Brisbane City Council",
+      "payment": "electronic_only",
+      "refHints": [
+        "Go Between Bridge",
+        "Hale Street Link"
+      ],
+      "source": {
+        "name": "Queensland Department of Transport and Main Roads \u2014 Toll roads",
+        "url": "https://www.tmr.qld.gov.au/business-industry/transport-sectors/toll-roads",
+        "retrievedAt": "2026-11-29"
+      },
+      "positions": [
+        {
+          "id": "go-between-bridge",
+          "name": "Go Between Bridge",
+          "lat": -27.4698444,
+          "lng": 153.0122765,
+          "role": "corridor",
+          "osm": {
+            "type": "way",
+            "id": 590004288
+          },
+          "source": {
+            "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+            "url": "https://www.openstreetmap.org/copyright",
+            "retrievedAt": "2026-11-29"
+          }
+        }
+      ],
+      "tollPoints": [
+        {
+          "id": "go-between-bridge",
+          "positionId": "go-between-bridge",
+          "name": "Go Between Bridge",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_1_motorcycle",
+              "amountAud": 2.11,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_2_car",
+              "amountAud": 4.22,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_3_lcv",
+              "amountAud": 6.33,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 12.66,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "peak",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              },
+              "notes": "Peak 05:00\u201320:00 local daily"
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 11.19,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "off_peak",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              },
+              "notes": "Off-peak 20:00\u201305:00 local daily"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "qld-legacy-way",
+      "name": "Legacy Way",
+      "state": "QLD",
+      "operatorId": "linkt-qld",
+      "concessionaire": "Transurban Queensland",
+      "concessionWith": "Brisbane City Council",
+      "payment": "electronic_only",
+      "refHints": [
+        "Legacy Way"
+      ],
+      "source": {
+        "name": "Queensland Department of Transport and Main Roads \u2014 Toll roads",
+        "url": "https://www.tmr.qld.gov.au/business-industry/transport-sectors/toll-roads",
+        "retrievedAt": "2026-11-29"
+      },
+      "positions": [
+        {
+          "id": "legacy-way",
+          "name": "Legacy Way",
+          "lat": -27.4659149,
+          "lng": 152.9980171,
+          "role": "corridor",
+          "osm": {
+            "type": "way",
+            "id": 345310480
+          },
+          "source": {
+            "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+            "url": "https://www.openstreetmap.org/copyright",
+            "retrievedAt": "2026-11-29"
+          }
+        }
+      ],
+      "tollPoints": [
+        {
+          "id": "legacy-way",
+          "positionId": "legacy-way",
+          "name": "Legacy Way",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_1_motorcycle",
+              "amountAud": 3.65,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_2_car",
+              "amountAud": 7.3,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_3_lcv",
+              "amountAud": 10.94,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 21.89,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "peak",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              },
+              "notes": "Peak 05:00\u201320:00 local daily"
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 19.33,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "off_peak",
+              "effectiveFrom": "2026-07-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              },
+              "notes": "Off-peak 20:00\u201305:00 local daily"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "qld-airportlink-m7",
+      "name": "AirportlinkM7",
+      "state": "QLD",
+      "operatorId": "linkt-qld",
+      "concessionaire": "Transurban Queensland",
+      "concessionWith": "State of Queensland",
+      "payment": "electronic_only",
+      "refHints": [
+        "AirportlinkM7",
+        "Airport Link",
+        "M7"
+      ],
+      "source": {
+        "name": "Queensland Department of Transport and Main Roads \u2014 Toll roads",
+        "url": "https://www.tmr.qld.gov.au/business-industry/transport-sectors/toll-roads",
+        "retrievedAt": "2026-11-29"
+      },
+      "positions": [
+        {
+          "id": "airportlink-clayfield",
+          "name": "Airport Link (Clayfield corridor)",
+          "lat": -27.4108462,
+          "lng": 153.0569764,
+          "role": "corridor",
+          "osm": {
+            "type": "way",
+            "id": 137475546
+          },
+          "source": {
+            "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+            "url": "https://www.openstreetmap.org/copyright",
+            "retrievedAt": "2026-11-29"
+          }
+        },
+        {
+          "id": "airportlink-toombul",
+          "name": "Airport Link (Toombul)",
+          "lat": -27.411218,
+          "lng": 153.0613464,
+          "role": "corridor",
+          "osm": {
+            "type": "way",
+            "id": 306317209
+          },
+          "source": {
+            "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+            "url": "https://www.openstreetmap.org/copyright",
+            "retrievedAt": "2026-11-29"
+          }
+        }
+      ],
+      "tollPoints": [
+        {
+          "id": "bowen-hills-kedron-or-toombul",
+          "positionId": "airportlink-clayfield",
+          "name": "Bowen Hills to Kedron or Toombul",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_1_motorcycle",
+              "amountAud": 3.58,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-01-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_2_car",
+              "amountAud": 7.16,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-01-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_3_lcv",
+              "amountAud": 10.74,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-01-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 18.96,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-01-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ],
+          "notes": "AirportlinkM7 January schedule; unchanged on 1 July 2026 per Linkt."
+        },
+        {
+          "id": "kedron-toombul",
+          "positionId": "airportlink-toombul",
+          "name": "Kedron to Toombul",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_1_motorcycle",
+              "amountAud": 2.69,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-01-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_2_car",
+              "amountAud": 5.36,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-01-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_3_lcv",
+              "amountAud": 8.05,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-01-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 14.22,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2026-01-01",
+              "source": {
+                "name": "Linkt Brisbane (Transurban Queensland) \u2014 toll pricing & fees",
+                "url": "https://www.linkt.com.au/brisbane",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "qld-toowoomba-bypass",
+      "name": "Toowoomba Bypass",
+      "state": "QLD",
+      "operatorId": "linkt-qld",
+      "concessionaire": "Department of Transport and Main Roads",
+      "concessionWith": "State of Queensland",
+      "tollingServices": "Transurban Queensland / Linkt",
+      "payment": "electronic_only",
+      "refHints": [
+        "Toowoomba Bypass",
+        "Toowoomba Second Range Crossing"
+      ],
+      "source": {
+        "name": "Queensland Department of Transport and Main Roads \u2014 Toll roads",
+        "url": "https://www.tmr.qld.gov.au/business-industry/transport-sectors/toll-roads",
+        "retrievedAt": "2026-11-29"
+      },
+      "positions": [
+        {
+          "id": "toowoomba-bypass",
+          "name": "Toowoomba Bypass Toll Point",
+          "lat": -27.5199579,
+          "lng": 151.9501546,
+          "role": "toll_point",
+          "osm": {
+            "type": "node",
+            "id": 4092215363
+          },
+          "source": {
+            "name": "OpenStreetMap (ODbL) via Nominatim \u2014 toll gantry / motorway positions",
+            "url": "https://www.openstreetmap.org/copyright",
+            "retrievedAt": "2026-11-29"
+          }
+        }
+      ],
+      "tollPoints": [
+        {
+          "id": "toowoomba-bypass",
+          "positionId": "toowoomba-bypass",
+          "name": "Toowoomba Bypass",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_1_motorcycle",
+              "amountAud": 1.44,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2025-07-01",
+              "source": {
+                "name": "Wikipedia \u2014 Toll roads in Australia (Toowoomba Bypass prices as of 1 July 2025, citing Linkt)",
+                "url": "https://en.wikipedia.org/wiki/Toll_roads_in_Australia",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_2_car",
+              "amountAud": 2.88,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2025-07-01",
+              "source": {
+                "name": "Wikipedia \u2014 Toll roads in Australia (Toowoomba Bypass prices as of 1 July 2025, citing Linkt)",
+                "url": "https://en.wikipedia.org/wiki/Toll_roads_in_Australia",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_3_lcv",
+              "amountAud": 7.14,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2025-07-01",
+              "source": {
+                "name": "Wikipedia \u2014 Toll roads in Australia (Toowoomba Bypass prices as of 1 July 2025, citing Linkt)",
+                "url": "https://en.wikipedia.org/wiki/Toll_roads_in_Australia",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 28.62,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "effectiveFrom": "2025-07-01",
+              "source": {
+                "name": "Wikipedia \u2014 Toll roads in Australia (Toowoomba Bypass prices as of 1 July 2025, citing Linkt)",
+                "url": "https://en.wikipedia.org/wiki/Toll_roads_in_Australia",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ],
+          "notes": "Class amounts from Wikipedia 1 July 2025 citing Linkt; confirm 1 July 2026 CPI update on Linkt before invoice use."
+        }
+      ]
+    }
+  ]
+}

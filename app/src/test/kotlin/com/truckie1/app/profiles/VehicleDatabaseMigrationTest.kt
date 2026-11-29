@@ -20,6 +20,7 @@ import java.time.LocalDate
 
 /**
  * Gherkin: features/room_route_persist.feature — Migration 1→2 keeps vehicles.
+ * ATNA-131: Migration 2→3 adds optional electronic toll tag (default false).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
@@ -30,13 +31,13 @@ class VehicleDatabaseMigrationTest {
         assertFalse(RoomRoutePersistCatalog.destructiveMigrationIsSoleStory)
         assertFalse(RoomRoutePersistCatalog.productionAllowsMainThreadQueries)
         assertTrue(RoomRoutePersistCatalog.exportSchemaEnabled)
-        assertEquals(2, VehicleDatabase.VERSION)
+        assertEquals(3, VehicleDatabase.VERSION)
     }
 
     @Test
-    fun migration1to2KeepsVehiclesAndAddsRouteTables() {
+    fun migration1to3KeepsVehiclesAndAddsRouteTablesAndTollTag() {
         val context = ApplicationProvider.getApplicationContext<Application>()
-        val dbName = "truckie-migrate-1-2.db"
+        val dbName = "truckie-migrate-1-3.db"
         context.deleteDatabase(dbName)
 
         val config = SupportSQLiteOpenHelper.Configuration.builder(context)
@@ -104,13 +105,14 @@ class VehicleDatabaseMigrationTest {
         FrameworkSQLiteOpenHelperFactory().create(config).writableDatabase.close()
 
         val roomDb = Room.databaseBuilder(context, VehicleDatabase::class.java, dbName)
-            .addMigrations(VehicleDatabase.MIGRATION_1_2)
+            .addMigrations(VehicleDatabase.MIGRATION_1_2, VehicleDatabase.MIGRATION_2_3)
             .build()
 
         try {
             val vehicles = RoomVehicleProfileRepository(roomDb.vehicleDao())
             assertEquals("ABC123", vehicles.activeRego)
             assertEquals("Volvo", vehicles.findByRego("ABC123")!!.make)
+            assertFalse(vehicles.findByRego("ABC123")!!.hasElectronicTollTag)
 
             val tour = RoomActiveTour(roomDb.activeTourDao())
             tour.createRoute(
