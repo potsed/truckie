@@ -139,8 +139,10 @@ class LiveValhallaPathRouter(
         // Safety net: never exceed Valhalla circumference budget even if a
         // caller passes the full uncleared pack (ATNA-127 / FOSSGIS error 167).
         val capped = avoid.take(ValhallaExcludePolygons.MAX_POLYGONS)
-        val d = BridgePassagePolicy.NEAR_PATH_M / 111_320.0
         val polys = capped.joinToString(", ") { bridge ->
+            val halfSide = bridge.nearPathM.takeIf { it > 0.0 }
+                ?: BridgePassagePolicy.NEAR_PATH_M
+            val d = halfSide / 111_320.0
             val south = bridge.latitude - d
             val north = bridge.latitude + d
             val west = bridge.longitude - d

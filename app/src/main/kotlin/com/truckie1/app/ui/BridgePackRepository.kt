@@ -213,8 +213,9 @@ class CachedBridgePackRepository(
          * (ATNA-41 snap; ATNA-42 verified CBD → 0.4.0-sample;
          * ATNA-44 Queensland Rail SEQ → 0.5.0-sample;
          * ATNA-46 TMR + BCC GIS → 0.6.0-sample;
-         * ATNA-48 passage over/under → 0.7.0-sample).
+         * ATNA-48 passage over/under → 0.7.0-sample;
+         * ATNA-129 Loganholme Pacific Hwy under-passages → 0.8.0-sample).
          */
-        const val BOOTSTRAP_VERSION: String = "0.7.0-sample"
+        const val BOOTSTRAP_VERSION: String = "0.8.0-sample"
     }
 }

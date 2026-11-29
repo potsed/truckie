@@ -2,6 +2,8 @@ package com.truckie1.app.routing
 
 import com.truckie1.app.ui.BridgePassage
 import com.truckie1.app.ui.BridgePoint
+import com.truckie1.app.ui.LoganholmePacificHwyUnderPasses
+import com.truckie1.routing.BridgePassagePolicy
 import com.truckie1.routing.RoutingBridgeConstraint
 import com.truckie1.routing.RoutingBridgePassage
 
@@ -23,8 +25,21 @@ object RoutingBridgePackMapper {
             longitude = bridge.longitude,
             clearanceHeightM = bridge.clearanceHeightM,
             passage = bridge.passage.toRouting(),
+            nearPathM = nearPathMetres(bridge),
         )
     }
+
+    /**
+     * Loganholme Pacific Hwy under-passages sit ~35 m under the M1 deck —
+     * use a tight radius so excludes/conflicts attach to the under-road only
+     * (ATNA-129 hard rule).
+     */
+    private fun nearPathMetres(bridge: BridgePoint): Double =
+        if (LoganholmePacificHwyUnderPasses.isUnderPassage(bridge)) {
+            BridgePassagePolicy.UNDERPASS_BELOW_OVERPASS_NEAR_M
+        } else {
+            BridgePassagePolicy.NEAR_PATH_M
+        }
 
     /**
      * When [bridgePassageEnabled] (`ff_bridge_passage`) is off, the composer

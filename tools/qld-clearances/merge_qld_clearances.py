@@ -101,6 +101,29 @@ def bcc_rows() -> list[dict]:
     return out
 
 
+# ATNA-129: TMR GIS centroids for Logan River M1 spans sit on the river deck.
+# Daniel outer-edge coords define one underpass corridor per bank (midpoint).
+# Height 3.6 m kept. Markers/excludes attach to under-road only — not M1 deck.
+TMR_UNDERPASS_CORRECTIONS: dict[str, dict] = {
+    "14": {
+        "name": "M1 under parklands road (Beenleigh)",
+        "lat": -27.697935,
+        "lng": 153.1960045,
+        "passage": "under",
+        "roadUnder": "Beenleigh parklands / service road",
+        "roadOver": "Pacific Motorway (M1)",
+    },
+    "15": {
+        "name": "M1 / Red Bridge under Pacific Highway (Loganholme)",
+        "lat": -27.6954085,
+        "lng": 153.194701,
+        "passage": "under",
+        "roadUnder": "Pacific Highway",
+        "roadOver": "Pacific Motorway (M1) / The Red Bridge",
+    },
+}
+
+
 def tmr_rows() -> list[dict]:
     rows: list[dict] = []
     for name in ("tmr_lt_4_6.json", "tmr_4_6_to_5_4.json"):
@@ -116,25 +139,27 @@ def tmr_rows() -> list[dict]:
             sname = (r.get("structure_name") or f"TMR structure {sid}").strip()
             on_roads = (r.get("over_roads") or r.get("on_roads") or "").strip()
             label = sname if not on_roads else f"{sname} ({on_roads.title()})"
-            rows.append(
-                {
-                    "id": f"qld-tmr-{slug(sid)}",
-                    "name": label[:120],
-                    "lat": float(lat),
-                    "lng": float(lng),
-                    "clearanceHeightM": float(height),
-                    "clearanceStatus": "verified",
-                    "clearanceSource": (
-                        "TMR Structure Clearances in Queensland (machine-readable spatial) "
-                        f"— {TMR_DATASET} via StateRoadInformation MapServer "
-                        f"({TMR_REST}). Prefer published TMR vertical_clearance_m; "
-                        "do not invent heights."
-                    ),
-                    "clearanceSourceId": f"TMR-{sid}",
-                    "clearanceRetrievedAt": RETRIEVED,
-                    "clearanceProvider": TMR_PROVIDER,
-                }
-            )
+            row = {
+                "id": f"qld-tmr-{slug(sid)}",
+                "name": label[:120],
+                "lat": float(lat),
+                "lng": float(lng),
+                "clearanceHeightM": float(height),
+                "clearanceStatus": "verified",
+                "clearanceSource": (
+                    "TMR Structure Clearances in Queensland (machine-readable spatial) "
+                    f"— {TMR_DATASET} via StateRoadInformation MapServer "
+                    f"({TMR_REST}). Prefer published TMR vertical_clearance_m; "
+                    "do not invent heights."
+                ),
+                "clearanceSourceId": f"TMR-{sid}",
+                "clearanceRetrievedAt": RETRIEVED,
+                "clearanceProvider": TMR_PROVIDER,
+            }
+            fix = TMR_UNDERPASS_CORRECTIONS.get(sid)
+            if fix:
+                row.update(fix)
+            rows.append(row)
     return rows
 
 

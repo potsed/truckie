@@ -47,7 +47,7 @@ class QldTmrBccClearancesTest {
                 "0.5.0-sample",
             ),
         )
-        assertEquals("0.7.0-sample", CachedBridgePackRepository.BOOTSTRAP_VERSION)
+        assertEquals("0.8.0-sample", CachedBridgePackRepository.BOOTSTRAP_VERSION)
     }
 
     @Test
@@ -171,6 +171,8 @@ class QldTmrBccClearancesTest {
         // Merge contract (ATNA-46): newly ingested TMR/BCC GIS rows must not sit
         // within ~35 m of another pack point. Existing QR page pairs that are
         // intentionally adjacent underbridges stay as published.
+        // ATNA-129: Loganholme Pacific Hwy under-passages (Red Bridge + M1 N/S)
+        // are intentionally adjacent under parallel overpasses (~27–70 m).
         val bridges = BridgeMarkersCatalog.loadFromAssets(RuntimeEnvironment.getApplication())
         val ingested = bridges.filter {
             TmrStructureClearances.isTmr(it) || BccRoadHeightRestrictions.isBccGis(it)
@@ -178,6 +180,11 @@ class QldTmrBccClearancesTest {
         for (row in ingested) {
             for (other in bridges) {
                 if (other.id == row.id) continue
+                if (LoganholmePacificHwyUnderPasses.isUnderPassage(row) &&
+                    LoganholmePacificHwyUnderPasses.isUnderPassage(other)
+                ) {
+                    continue
+                }
                 val metres = haversineMetres(
                     row.latitude,
                     row.longitude,

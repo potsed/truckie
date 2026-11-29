@@ -104,6 +104,6 @@ class BridgeMarkersVisibilityTest {
                 "0.2.0-sample",
             ),
         )
-        assertEquals("0.7.0-sample", CachedBridgePackRepository.BOOTSTRAP_VERSION)
+        assertEquals("0.8.0-sample", CachedBridgePackRepository.BOOTSTRAP_VERSION)
     }
 }
