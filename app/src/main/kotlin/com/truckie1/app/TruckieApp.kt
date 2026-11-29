@@ -33,6 +33,7 @@ import com.truckie1.app.ui.RoutePathFromLocationCatalog
 import com.truckie1.app.ui.LicensesCatalog
 import com.truckie1.app.ui.MapOverlayZOrderCatalog
 import com.truckie1.app.ui.SettingsDisclaimerCatalog
+import com.truckie1.app.ui.StopCrudCatalog
 import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
 import com.truckie1.maps.MapLibreNativeEngine
@@ -194,6 +195,10 @@ class TruckieApp : Application() {
         featureFlags.seedIfAbsent(
             FlagKeys.MAP_OVERLAY_Z_ORDER,
             MapOverlayZOrderCatalog.DEFAULT_ENABLED,
+        )
+        featureFlags.seedIfAbsent(
+            FlagKeys.STOP_CRUD,
+            StopCrudCatalog.DEFAULT_ENABLED,
         )
         // ATNA-96: Settings safety disclaimer — defaults on for Play / select-user.
         featureFlags.setEnabled(

@@ -13,6 +13,7 @@ import com.truckie1.profiles.Vehicle
 import com.truckie1.routing.LatLngPoint
 import com.truckie1.trips.Route
 import com.truckie1.trips.RouteRepository
+import com.truckie1.trips.RouteStop
 import com.truckie1.trips.RouteSummary
 import com.truckie1.trips.StopKind
 
@@ -132,6 +133,55 @@ class MapHomeController(
             is VerifiedRouteStopBuilder.Result.Err -> false
         }
     }
+
+    /**
+     * Deletes a stop when [StopCrudCatalog] is on.
+     * @return true when the stop was removed (or already absent after remove).
+     */
+    fun deleteStop(id: String): Boolean {
+        if (!StopCrudCatalog.isEnabled(flags)) return false
+        routeSession.removeStop(id)
+        route = routeSession.activeRoute()
+        polylineSession.clear()
+        polylineRevision += 1
+        return true
+    }
+
+    /**
+     * Updates an existing stop (verified address when required).
+     * @return true when the stop was updated.
+     */
+    fun updateStop(
+        existingId: String,
+        addressLabel: String,
+        kind: StopKind,
+        suggestion: AddressSuggestion?,
+        cargo: List<com.truckie1.trips.Cargo> = emptyList(),
+    ): Boolean {
+        if (!StopCrudCatalog.isEnabled(flags)) return false
+        val requireVerified = VerifiedAddressCatalog.requiresVerifiedSuggestion(flags)
+        return when (
+            val built = VerifiedRouteStopBuilder.build(
+                id = existingId,
+                kind = kind,
+                suggestion = suggestion,
+                freeTextLabel = addressLabel,
+                requireVerified = requireVerified,
+            )
+        ) {
+            is VerifiedRouteStopBuilder.Result.Ok -> {
+                routeSession.updateStop(built.stop.copy(cargo = cargo))
+                route = routeSession.activeRoute()
+                polylineSession.clear()
+                polylineRevision += 1
+                true
+            }
+            is VerifiedRouteStopBuilder.Result.Err -> false
+        }
+    }
+
+    fun findStop(id: String): RouteStop? =
+        routeSession.activeRoute()?.stops?.firstOrNull { it.id == id }
 
     suspend fun navigate(
         vehicle: Vehicle?,

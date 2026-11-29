@@ -178,6 +178,77 @@ class MapHomeControllerTest {
     }
 
     @Test
+    fun deleteAndUpdateStopRequireStopCrudFlag() {
+        val flags = LocalFeatureFlags(
+            mapOf(
+                FlagKeys.MAP_HOME to true,
+                FlagKeys.ROUTE_START_END to true,
+                FlagKeys.ADDRESS_AUTOCOMPLETE to true,
+                FlagKeys.STOP_CRUD to true,
+            ),
+        )
+        val c = controller(flags = flags)
+        assertTrue(
+            c.createRoute(
+                CreateRouteInput(
+                    name = "Run",
+                    dateChoice = RouteDateChoice.TODAY,
+                    customDate = null,
+                    start = verified("Depot", -27.4, 153.0),
+                    end = verified("Yard", -27.5, 153.1),
+                ),
+            ),
+        )
+        assertTrue(
+            c.addStop(
+                addressLabel = "Old",
+                kind = StopKind.PICKUP_LOAD,
+                suggestion = verified("Old", -27.45, 153.05),
+            ),
+        )
+        assertTrue(
+            c.updateStop(
+                existingId = "stop-1",
+                addressLabel = "61 Brandl Street",
+                kind = StopKind.DROP_OFF_UNLOAD,
+                suggestion = verified("61 Brandl Street", -27.58, 153.10),
+            ),
+        )
+        assertEquals("61 Brandl Street", c.findStop("stop-1")!!.addressLabel)
+        assertEquals(StopKind.DROP_OFF_UNLOAD, c.findStop("stop-1")!!.kind)
+
+        val beforeDelete = c.polylineRevision
+        assertTrue(c.deleteStop("stop-1"))
+        assertTrue(c.route!!.stops.isEmpty())
+        assertEquals(beforeDelete + 1, c.polylineRevision)
+    }
+
+    @Test
+    fun deleteStopNoOpsWhenStopCrudFlagOff() {
+        val c = controller()
+        assertTrue(
+            c.createRoute(
+                CreateRouteInput(
+                    name = "Run",
+                    dateChoice = RouteDateChoice.TODAY,
+                    customDate = null,
+                    start = verified("Depot", -27.4, 153.0),
+                    end = verified("Yard", -27.5, 153.1),
+                ),
+            ),
+        )
+        assertTrue(
+            c.addStop(
+                addressLabel = "Keep",
+                kind = StopKind.PICKUP_LOAD,
+                suggestion = verified("Keep", -27.45, 153.05),
+            ),
+        )
+        assertTrue(!c.deleteStop("stop-1"))
+        assertEquals(1, c.route!!.stops.size)
+    }
+
+    @Test
     fun uiStateSnapshotIncludesSummaryAndPath() {
         val c = controller()
         assertTrue(

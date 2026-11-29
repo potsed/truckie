@@ -20,6 +20,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | --- | --- | --- |
 | `ff_vehicle_profiles` | Vehicle profile list/edit (Room by rego), Home active summary | off (on in debug) |
 | `ff_multi_stop` | Trip stops list (reorder / add / delete), Home Plan trip entry | off (on in debug) |
+| `ff_stop_crud` | Stop CRUD (ATNA-130): add / list / view / edit / delete on map-home sheet + Plan Trip; verified G-NAF autocomplete; demo structural writes blocked | **on** (defaults on; on in debug) |
 | `ff_stop_cargo` | Cargo H/W/L/mass pick-up/drop-off on stops; on-board clearance | off (on in debug) |
 | `ff_bridge_safe_routing` | Height/weight-aware truck routing model routing (future). Legacy `SafeRouteSelector` deleted (ATNA-92) — production clearance/mass path is MultiStopTourComposer + PathRouter | off |
 | `ff_route_optimize` | Optimize for this vehicle — Fastest / Cheapest among safe PathRouter tours (multi-stop stop-order; Trip stops UI) | off (on in debug) |
@@ -128,7 +129,10 @@ enablement. Catalogs encode the contracts; Gherkin lives under `features/`.
 8. Address autocomplete (`ff_address_autocomplete`) requires a verified suggestion
    (formatted label + lat/lng) when adding stops on the map-home sheet. Default
    provider is Nominatim with Australia `countrycodes=au` bias. Free-text-only
-   unverified addresses are rejected while the flag is on.
+   unverified addresses are rejected while the flag is on. With `ff_stop_crud`
+   (ATNA-130), Plan Trip Add / Edit stop also use the same verified G-NAF path;
+   map-home list gains view/delete; View + Edit destinations open from the list.
+   Demo structural CRUD stays blocked (`ReadOnlyActiveTour`).
 9. Location puck (`ff_map_location_puck`) shows a blue MapLibre LocationComponent with a subtle pulse
    indicator at the driver's Fused Location fix and centres the camera on that same
    fix. Hidden when permission is denied or a fix is unavailable. With `ff_map_home` +

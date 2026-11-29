@@ -54,6 +54,8 @@ object PrimaryNavigation {
         return when (TruckieRoutes.baseRoute(startRoute)) {
             TruckieRoutes.PLAN_TRIP,
             TruckieRoutes.ADD_STOP,
+            TruckieRoutes.VIEW_STOP,
+            TruckieRoutes.EDIT_STOP,
             TruckieRoutes.BLOCKED_ROUTE,
             -> TruckieRoutes.PLAN_TRIP
             TruckieRoutes.VEHICLES,

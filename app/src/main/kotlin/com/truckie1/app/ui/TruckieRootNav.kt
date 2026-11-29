@@ -175,6 +175,9 @@ fun TruckieRootApp(
                         app = app,
                         demoRevision = demoRevision,
                         onNavigatePrimary = { destination -> goPrimary(destination) },
+                        onViewStop = { stopId ->
+                            navController.navigate(TruckieRoutes.viewStop(stopId))
+                        },
                     )
                 } else {
                     RootScrollBody {
@@ -193,6 +196,9 @@ fun TruckieRootApp(
                         app = app,
                         demoRevision = demoRevision,
                         onAddStop = { navController.navigate(TruckieRoutes.ADD_STOP) },
+                        onViewStop = { stopId ->
+                            navController.navigate(TruckieRoutes.viewStop(stopId))
+                        },
                         onBlocked = { reason ->
                             navController.navigate(TruckieRoutes.blockedRoute(reason))
                         },
@@ -248,6 +254,37 @@ fun TruckieRootApp(
                 RootScrollBody {
                     AddStopRoute(
                         app = app,
+                        onSaved = { navController.popBackStack() },
+                    )
+                }
+            }
+            composable(
+                route = TruckieRoutes.VIEW_STOP_WITH_ID,
+                arguments = listOf(
+                    navArgument(TruckieRoutes.ARG_STOP_ID) { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val stopId = entry.arguments?.getString(TruckieRoutes.ARG_STOP_ID).orEmpty()
+                RootScrollBody {
+                    ViewStopRoute(
+                        app = app,
+                        stopId = stopId,
+                        onEdit = { id -> navController.navigate(TruckieRoutes.editStop(id)) },
+                        onDeleted = { navController.popBackStack() },
+                    )
+                }
+            }
+            composable(
+                route = TruckieRoutes.EDIT_STOP_WITH_ID,
+                arguments = listOf(
+                    navArgument(TruckieRoutes.ARG_STOP_ID) { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val stopId = entry.arguments?.getString(TruckieRoutes.ARG_STOP_ID).orEmpty()
+                RootScrollBody {
+                    EditStopRoute(
+                        app = app,
+                        stopId = stopId,
                         onSaved = { navController.popBackStack() },
                     )
                 }
@@ -323,6 +360,8 @@ private fun rootTitle(baseRoute: String): String = when (baseRoute) {
     TruckieRoutes.SETTINGS -> stringResource(R.string.settings)
     TruckieRoutes.LICENSES -> stringResource(R.string.licenses_title)
     TruckieRoutes.ADD_STOP -> stringResource(R.string.add_stop_title)
+    TruckieRoutes.VIEW_STOP -> stringResource(R.string.view_stop_title)
+    TruckieRoutes.EDIT_STOP -> stringResource(R.string.edit_stop_title)
     TruckieRoutes.VEHICLE_EDIT -> stringResource(R.string.edit_profile)
     TruckieRoutes.BLOCKED_ROUTE -> stringResource(R.string.blocked_route_title)
     else -> stringResource(R.string.app_name)
@@ -394,6 +433,8 @@ private fun openStartRoute(
     }
     val parent = when (base) {
         TruckieRoutes.ADD_STOP,
+        TruckieRoutes.VIEW_STOP,
+        TruckieRoutes.EDIT_STOP,
         TruckieRoutes.BLOCKED_ROUTE,
         -> TruckieRoutes.PLAN_TRIP
         TruckieRoutes.VEHICLE_EDIT -> TruckieRoutes.VEHICLES
@@ -467,10 +508,12 @@ private fun MapHomeRoute(
     app: TruckieApp,
     demoRevision: Int = 0,
     onNavigatePrimary: (TruckiePrimaryDestination) -> Unit,
+    onViewStop: (String) -> Unit = {},
 ) {
     MapHomeRouteContent(
         app = app,
         demoRevision = demoRevision,
         onNavigatePrimary = onNavigatePrimary,
+        onViewStop = onViewStop,
     )
 }

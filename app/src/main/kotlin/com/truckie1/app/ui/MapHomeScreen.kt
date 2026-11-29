@@ -132,6 +132,9 @@ fun MapHomeScreen(
     requireVerifiedAddress: Boolean = false,
     requireStartEnd: Boolean = false,
     showNavigateAction: Boolean = false,
+    stopCrudEnabled: Boolean = false,
+    onViewStop: (com.truckie1.trips.RouteStop) -> Unit = {},
+    onDeleteStop: (com.truckie1.trips.RouteStop) -> Unit = {},
     showLocationPuck: Boolean = false,
     locationFollowEnabled: Boolean = false,
     /** Course-up while following (`ff_map_heading_up`). */
@@ -350,6 +353,9 @@ fun MapHomeScreen(
                         requireVerifiedAddress = requireVerifiedAddress,
                         requireStartEnd = requireStartEnd,
                         showNavigateAction = showNavigateAction,
+                        stopCrudEnabled = stopCrudEnabled,
+                        onViewStop = onViewStop,
+                        onDeleteStop = onDeleteStop,
                         routingGeometryNotice = state.routingGeometryNotice,
                         modifier = Modifier
                             .weight(1f, fill = true)

@@ -21,6 +21,13 @@ interface RouteRepository {
 
     fun addStop(stop: RouteStop)
     fun removeStop(id: String)
+
+    /**
+     * Updates an existing stop by id (address, coords, kind, cargo).
+     * Preserves list position ([RouteStop.order] from the previous row).
+     */
+    fun updateStop(stop: RouteStop)
+
     fun clear()
 
     /** Replaces the active route in one shot. Pass null to clear. */

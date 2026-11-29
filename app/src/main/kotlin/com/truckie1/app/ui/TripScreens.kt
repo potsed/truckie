@@ -39,6 +39,8 @@ fun ColumnScope.TripStopsScreen(
     onMoveUp: (Int) -> Unit,
     onMoveDown: (Int) -> Unit,
     onDelete: (TripStop) -> Unit,
+    onViewStop: (TripStop) -> Unit = {},
+    showStopCrud: Boolean = false,
     onOptimize: () -> Unit,
     /** Fastest + Cost Effective checkboxes (both on by default = AND). */
     optimizeGoals: TourOptimizeGoals = TourOptimizeGoals.DEFAULT,
@@ -64,6 +66,11 @@ fun ColumnScope.TripStopsScreen(
                     onMoveUp = { onMoveUp(index) },
                     onMoveDown = { onMoveDown(index) },
                     onDelete = { onDelete(stop) },
+                    onView = if (showStopCrud) {
+                        { onViewStop(stop) }
+                    } else {
+                        null
+                    },
                 )
             }
         }
@@ -173,6 +180,7 @@ private fun StopRow(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onDelete: () -> Unit,
+    onView: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
@@ -182,6 +190,9 @@ private fun StopRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(text = title, modifier = Modifier.weight(1f), color = TruckiePalette.Navy)
+        if (onView != null) {
+            TruckieTextButton(text = stringResource(R.string.view), onClick = onView)
+        }
         TruckieTextButton(text = stringResource(R.string.move_up), onClick = onMoveUp)
         TruckieTextButton(text = stringResource(R.string.move_down), onClick = onMoveDown)
         TruckieTextButton(text = stringResource(R.string.delete), onClick = onDelete)

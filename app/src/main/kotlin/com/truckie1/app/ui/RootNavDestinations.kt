@@ -73,6 +73,7 @@ internal fun ColumnScope.TripStopsRoute(
     app: TruckieApp,
     demoRevision: Int = 0,
     onAddStop: () -> Unit,
+    onViewStop: (String) -> Unit = {},
     onBlocked: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -101,6 +102,8 @@ internal fun ColumnScope.TripStopsRoute(
         optimizeGoals = optimizeGoals,
         optimizeStatus = optimizeStatus,
         onAddStop = onAddStop,
+        showStopCrud = StopCrudCatalog.allowsViewAndEdit(app.featureFlags),
+        onViewStop = { stop -> onViewStop(stop.id) },
         onMoveUp = { index ->
             if (index > 0) {
                 app.tripSession.moveStop(index, index - 1)
@@ -237,7 +240,7 @@ internal fun ColumnScope.VehicleListRoute(
 }
 
 @Composable
-internal fun AddStopRoute(
+internal fun ColumnScope.AddStopRoute(
     app: TruckieApp,
     onSaved: () -> Unit,
 ) {
@@ -249,6 +252,49 @@ internal fun AddStopRoute(
         )
     }
     val cargoEnabled = form.cargoEnabled
+    val stopCrud = StopCrudCatalog.isEnabled(app.featureFlags)
+    val requireVerified = stopCrud &&
+        com.truckie1.app.trips.VerifiedAddressCatalog.requiresVerifiedSuggestion(app.featureFlags)
+
+    if (stopCrud) {
+        val autocomplete = remember(app.featureFlags) {
+            com.truckie1.app.trips.AddressAutocompleteFactory.create(context, app.featureFlags)
+        }
+        var editForm by remember {
+            mutableStateOf(EditStopFormState(kind = com.truckie1.trips.StopKind.PICKUP_LOAD))
+        }
+        EditStopScreen(
+            state = editForm,
+            onChange = { editForm = it },
+            onSave = {
+                when (
+                    val built = com.truckie1.app.trips.VerifiedRouteStopBuilder.build(
+                        id = java.util.UUID.randomUUID().toString(),
+                        kind = editForm.kind,
+                        suggestion = editForm.selectedSuggestion,
+                        freeTextLabel = editForm.address,
+                        requireVerified = requireVerified,
+                    )
+                ) {
+                    is com.truckie1.app.trips.VerifiedRouteStopBuilder.Result.Err ->
+                        Toast.makeText(context, built.message, Toast.LENGTH_SHORT).show()
+                    is com.truckie1.app.trips.VerifiedRouteStopBuilder.Result.Ok -> {
+                        app.routeSession.addStop(built.stop)
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.saved_stop, built.stop.addressLabel),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        onSaved()
+                    }
+                }
+            },
+            autocomplete = autocomplete,
+            requireVerifiedAddress = requireVerified,
+            creating = true,
+        )
+        return
+    }
 
     AddStopScreen(
         state = form,
@@ -296,6 +342,97 @@ internal fun AddStopRoute(
                 }
             }
         },
+    )
+}
+
+@Composable
+internal fun ColumnScope.ViewStopRoute(
+    app: TruckieApp,
+    stopId: String,
+    onEdit: (String) -> Unit,
+    onDeleted: () -> Unit,
+) {
+    val stop = app.routeSession.activeRoute()?.stops?.firstOrNull { it.id == stopId }
+    if (stop == null) {
+        TruckieBody(text = androidx.compose.ui.res.stringResource(R.string.stop_not_found))
+        return
+    }
+    val demoReadOnly = DemoModeCatalog.isEnabled(app.featureFlags)
+    ViewStopScreen(
+        stop = stop,
+        showActions = StopCrudCatalog.isEnabled(app.featureFlags) && !demoReadOnly,
+        onEdit = { onEdit(stop.id) },
+        onDelete = {
+            app.routeSession.removeStop(stop.id)
+            onDeleted()
+        },
+    )
+}
+
+@Composable
+internal fun ColumnScope.EditStopRoute(
+    app: TruckieApp,
+    stopId: String,
+    onSaved: () -> Unit,
+) {
+    val context = LocalContext.current
+    val existing = app.routeSession.activeRoute()?.stops?.firstOrNull { it.id == stopId }
+    if (existing == null) {
+        TruckieBody(text = androidx.compose.ui.res.stringResource(R.string.stop_not_found))
+        return
+    }
+    val requireVerified =
+        com.truckie1.app.trips.VerifiedAddressCatalog.requiresVerifiedSuggestion(app.featureFlags)
+    val autocomplete = remember(app.featureFlags) {
+        com.truckie1.app.trips.AddressAutocompleteFactory.create(context, app.featureFlags)
+    }
+    val seededSuggestion = if (existing.latitude != null && existing.longitude != null) {
+        com.truckie1.app.trips.AddressSuggestion(
+            label = existing.addressLabel,
+            latitude = existing.latitude,
+            longitude = existing.longitude,
+        )
+    } else {
+        null
+    }
+    var form by remember(existing.id) {
+        mutableStateOf(
+            EditStopFormState(
+                address = existing.addressLabel,
+                kind = existing.kind,
+                selectedSuggestion = seededSuggestion,
+            ),
+        )
+    }
+
+    EditStopScreen(
+        state = form,
+        onChange = { form = it },
+        onSave = {
+            when (
+                val built = com.truckie1.app.trips.VerifiedRouteStopBuilder.build(
+                    id = existing.id,
+                    kind = form.kind,
+                    suggestion = form.selectedSuggestion,
+                    freeTextLabel = form.address,
+                    requireVerified = requireVerified,
+                )
+            ) {
+                is com.truckie1.app.trips.VerifiedRouteStopBuilder.Result.Err ->
+                    Toast.makeText(context, built.message, Toast.LENGTH_SHORT).show()
+                is com.truckie1.app.trips.VerifiedRouteStopBuilder.Result.Ok -> {
+                    app.routeSession.updateStop(built.stop.copy(cargo = existing.cargo))
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.saved_stop, built.stop.addressLabel),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    onSaved()
+                }
+            }
+        },
+        autocomplete = autocomplete,
+        requireVerifiedAddress = requireVerified,
     )
 }
 

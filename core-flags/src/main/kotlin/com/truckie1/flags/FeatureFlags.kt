@@ -10,6 +10,12 @@ interface FeatureFlags {
 object FlagKeys {
     const val VEHICLE_PROFILES = "ff_vehicle_profiles"
     const val MULTI_STOP = "ff_multi_stop"
+    /**
+     * Stop CRUD UX (ATNA-130): add / list / view / edit / delete stops on the
+     * active route (map-home sheet + Plan Trip). Verified G-NAF autocomplete
+     * for addresses; demo stays read-only for structural writes. Defaults on.
+     */
+    const val STOP_CRUD = "ff_stop_crud"
     const val STOP_CARGO = "ff_stop_cargo"
     const val BRIDGE_SAFE_ROUTING = "ff_bridge_safe_routing"
     /** Fastest / Cheapest among height- and weight-safe tours. */

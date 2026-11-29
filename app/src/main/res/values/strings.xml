@@ -57,7 +57,15 @@
     <string name="trip_stops">Trip stops</string>
     <string name="add_stop">+ Add stop</string>
     <string name="add_stop_title">Add stop</string>
+    <string name="view_stop_title">Stop</string>
+    <string name="edit_stop_title">Edit stop</string>
+    <string name="edit_stop">Edit stop</string>
+    <string name="delete_stop">Delete stop</string>
+    <string name="stop_kind_label">Stop type</string>
+    <string name="stop_coords_label">Coords %1$s, %2$s</string>
+    <string name="view">View</string>
     <string name="no_stops_yet">No stops yet. Tap + Add stop.</string>
+    <string name="stop_not_found">Stop not found</string>
     <!-- Verified autocomplete (ff_address_autocomplete); Nominatim AU default. -->
     <string name="hint_address">Search address…</string>
     <string name="verified_address_hint">Choose a verified suggestion — free-text addresses are not allowed.</string>
