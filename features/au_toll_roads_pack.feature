@@ -12,8 +12,9 @@ Feature: Australia toll-roads pack (national)
   # including Toowoomba Bypass) with clear upgrade path to a published Release.
   # Pack includes fee types + amounts + provenance per road/operator.
   # Fees are public on operator sites (Linkt); Wikipedia is national inventory
-  # + cited price tables. Vehicle may optionally declare an electronic toll tag
-  # so tagged travel omits video-matching extras.
+  # + cited price tables. Vehicle optional electronicTollTagSerial (ATNA-132):
+  # empty = video-matching rates; non-empty = tagged rates (omit video matching).
+  # See features/vehicle_electronic_toll_tag.feature.
 
   @ff_au_toll_roads_pack
   Scenario: Toll pack is feature-flagged and defaults on
@@ -58,12 +59,12 @@ Feature: Australia toll-roads pack (national)
     Then the catalog returns stable road ids and display names from the pack
     And Valhalla soft use_tolls MVP remains until per-road allowlist UX lands
 
-  @ff_au_toll_roads_pack
-  Scenario: Vehicle electronic toll tag changes fee extras
-    Given a vehicle with hasElectronicTollTag false
+  @ff_au_toll_roads_pack @ff_vehicle_electronic_toll_tag
+  Scenario: Vehicle electronic toll tag serial changes fee extras
+    Given a vehicle with electronicTollTagSerial empty
     And the pack has a Gateway Murarrie class_4_hcv toll plus operator video_matching
     When Truckie estimates the passage cost for that toll point
     Then the breakdown includes the toll amount and the video_matching extra
-    When the vehicle hasElectronicTollTag is true
+    When the vehicle electronicTollTagSerial is "ABCD123456"
     Then the breakdown includes the toll amount only
     And video_matching is omitted

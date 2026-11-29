@@ -31,6 +31,7 @@ import com.truckie1.app.ui.DemoAppDataSource
 import com.truckie1.app.ui.DemoModeCatalog
 import com.truckie1.app.ui.DemoModeController
 import com.truckie1.app.ui.DualModeAppDataSource
+import com.truckie1.app.ui.ElectronicTollTagCatalog
 import com.truckie1.app.ui.MapRoutePolylineSession
 import com.truckie1.app.ui.NavigateMultiStopCatalog
 import com.truckie1.app.ui.RealAppDataSource
@@ -240,6 +241,11 @@ class TruckieApp : Application() {
         featureFlags.seedIfAbsent(
             FlagKeys.AU_TOLL_ROADS_PACK,
             TollRoadCatalog.DEFAULT_ENABLED,
+        )
+        // ATNA-132: vehicle e-TAG serial field — defaults on.
+        featureFlags.seedIfAbsent(
+            FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,
+            ElectronicTollTagCatalog.DEFAULT_ENABLED,
         )
         // ATNA-96: Settings safety disclaimer — defaults on for Play / select-user.
         featureFlags.setEnabled(

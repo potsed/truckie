@@ -23,6 +23,8 @@ object VehicleFormParser {
         val gcmT: String,
         val axles: String,
         val networkClass: String,
+        /** Optional e-TAG serial; blank → null (no tag). */
+        val electronicTollTagSerial: String = "",
     )
 
     sealed class Result {
@@ -59,6 +61,7 @@ object VehicleFormParser {
         val axles = input.axles.toIntOrNull()
             ?: return Result.Err("Axles must be a number")
         val network = input.networkClass.trim().ifEmpty { null }
+        val tollTagSerial = input.electronicTollTagSerial.trim().ifEmpty { null }
 
         return try {
             Result.Ok(
@@ -78,6 +81,7 @@ object VehicleFormParser {
                     gcmT = gcmT,
                     axleCount = axles,
                     networkClass = network,
+                    electronicTollTagSerial = tollTagSerial,
                 ),
             )
         } catch (e: IllegalArgumentException) {

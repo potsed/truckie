@@ -1,14 +1,15 @@
 package com.truckie1.app.ui
 
 /**
- * Estimates toll + admin extras for a pack toll point (ATNA-131).
+ * Estimates toll + admin extras for a pack toll point (ATNA-131 / ATNA-132).
  *
  * Public operator fee schedules (e.g. Linkt) are the amount SoT in the pack.
- * When [hasElectronicTollTag] is true, video-matching extras are omitted
- * (tag detected). When false, video matching is included per operator rules
- * (`per_toll_point`, or `per_trip` for AirportlinkM7 exceptions).
+ * When [electronicTollTagSerial] is non-blank, video-matching extras are
+ * omitted (tagged travel). When null / blank, video matching is included per
+ * operator rules (`per_toll_point`, or `per_trip` for AirportlinkM7 exceptions).
  *
- * Gherkin: features/au_toll_roads_pack.feature
+ * Gherkin: features/au_toll_roads_pack.feature,
+ * features/vehicle_electronic_toll_tag.feature
  */
 object TollRoadFeePolicy {
     const val VIDEO_MATCHING: String = "video_matching"
@@ -30,10 +31,14 @@ object TollRoadFeePolicy {
         val tollPointId: String,
         val vehicleClass: String,
         val period: String,
-        val hasElectronicTollTag: Boolean,
+        val electronicTollTagSerial: String?,
         val items: List<LineItem>,
         val totalAud: Double,
-    )
+    ) {
+        /** True when a non-blank serial was supplied (tagged rates). */
+        val hasLinkedElectronicTollTag: Boolean
+            get() = ElectronicTollTagCatalog.isTagged(electronicTollTagSerial)
+    }
 
     fun estimatePassage(
         pack: TollRoadPack,
@@ -41,7 +46,7 @@ object TollRoadFeePolicy {
         tollPointId: String,
         vehicleClass: String = VEHICLE_CLASS_HCV,
         period: String = PERIOD_ALL_DAY,
-        hasElectronicTollTag: Boolean = false,
+        electronicTollTagSerial: String? = null,
     ): PassageEstimate {
         val road = pack.roads.firstOrNull { it.id == roadId }
             ?: error("Unknown toll road id: $roadId")
@@ -59,7 +64,7 @@ object TollRoadFeePolicy {
                 source = tollFee.source,
             ),
         )
-        if (!hasElectronicTollTag) {
+        if (!ElectronicTollTagCatalog.isTagged(electronicTollTagSerial)) {
             videoMatchingExtra(pack, road)?.let { items += it }
         }
         val total = items.sumOf { it.amountAud }
@@ -68,7 +73,7 @@ object TollRoadFeePolicy {
             tollPointId = tollPointId,
             vehicleClass = vehicleClass,
             period = tollFee.period,
-            hasElectronicTollTag = hasElectronicTollTag,
+            electronicTollTagSerial = electronicTollTagSerial?.trim()?.ifEmpty { null },
             items = items,
             totalAud = total,
         )

@@ -45,6 +45,14 @@ object FlagKeys {
      */
     const val AU_TOLL_ROADS_PACK = "ff_au_toll_roads_pack"
     /**
+     * Vehicle electronic toll tag serial (ATNA-132): optional string on the
+     * vehicle profile. Empty / blank → video-matching rates; non-empty →
+     * tagged rates (omit video matching). Replaces boolean
+     * hasElectronicTollTag. Defaults on (prod + debug). Vehicles edit field
+     * is gated by this flag.
+     */
+    const val VEHICLE_ELECTRONIC_TOLL_TAG = "ff_vehicle_electronic_toll_tag"
+    /**
      * Offline MapLibre pack manager (ATNA-95 contracts). Defaults off in
      * production **and** debug until OfflineManager + pack UX + offline style.
      * See features/offline_maps.feature.

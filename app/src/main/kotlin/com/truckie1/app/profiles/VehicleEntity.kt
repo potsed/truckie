@@ -22,8 +22,8 @@ data class VehicleEntity(
     val axleCount: Int,
     val networkClass: String?,
     val notes: String?,
-    /** Optional electronic toll tag linked to this vehicle (ATNA-131). */
-    val hasElectronicTollTag: Boolean = false,
+    /** Optional e-TAG serial; null/blank = no tag (ATNA-132). */
+    val electronicTollTagSerial: String? = null,
 )
 
 @Entity(tableName = "active_vehicle")
@@ -50,7 +50,7 @@ fun VehicleEntity.toDomain(): Vehicle =
         axleCount = axleCount,
         networkClass = networkClass,
         notes = notes,
-        hasElectronicTollTag = hasElectronicTollTag,
+        electronicTollTagSerial = electronicTollTagSerial?.trim()?.ifEmpty { null },
     )
 
 fun Vehicle.toEntity(): VehicleEntity =
@@ -71,5 +71,5 @@ fun Vehicle.toEntity(): VehicleEntity =
         axleCount = axleCount,
         networkClass = networkClass,
         notes = notes,
-        hasElectronicTollTag = hasElectronicTollTag,
+        electronicTollTagSerial = electronicTollTagSerial?.trim()?.ifEmpty { null },
     )

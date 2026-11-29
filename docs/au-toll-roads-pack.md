@@ -21,7 +21,7 @@ but has no per-road allowlist or AUD fee breakdown. This pack supplies:
 - Road identity + map positions (OSM gantries / corridors)
 - Published toll amounts by vehicle class (+ peak/off-peak where Linkt publishes)
 - Operator admin/extras (video matching, invoice, demand notice, …) with provenance
-- Hooks for optional **vehicle electronic toll tag** (tagged travel omits video matching)
+- Hooks for optional **vehicle electronic toll tag serial** (non-empty = tagged rates; empty = video matching)
 
 ## Coverage (v0.1.0 seed)
 
@@ -56,12 +56,14 @@ Every fee / admin fee carries `source{name,url,retrievedAt}` (required). Prefer
 Video matching `appliesWhen`: `electronic_tag_not_detected`. AirportlinkM7 uses
 `unit: per_trip` via operator fee `exceptions`.
 
-### Vehicle electronic toll tag
+### Vehicle electronic toll tag serial (ATNA-132)
 
-Domain: `Vehicle.hasElectronicTollTag` (default `false`). Room v3 column.
-When estimating passage cost, tagged vehicles omit video-matching extras.
-Settings UI for the toggle can land in a small follow-on PR if needed; the model
-path is in this PR so costing is correct.
+Domain: `Vehicle.electronicTollTagSerial` only (nullable; blank → null). **No
+separate boolean** — presence of a non-blank serial = has tag (tagged rates);
+empty / absent = no tag (video-matching rates). Room v4 migrates away from the
+v3 `hasElectronicTollTag` boolean. Vehicles edit collects the serial behind
+`ff_vehicle_electronic_toll_tag` (defaults ON). See
+`features/vehicle_electronic_toll_tag.feature`.
 
 ## Local-first lifecycle
 

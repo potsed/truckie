@@ -28,18 +28,21 @@ data class Vehicle(
     val networkClass: String? = null,
     val notes: String? = null,
     /**
-     * Optional electronic toll tag (e-TAG) linked to this vehicle (ATNA-131).
-     * When true, passage cost estimates omit video-matching extras (tag
-     * detected). When false, operator video-matching fees from the toll pack
-     * apply. Settings UI for the toggle may land in a small follow-on PR.
+     * Optional electronic toll tag (e-TAG) serial linked to this vehicle
+     * (ATNA-132). Null / blank = no tag → video-matching rates from the toll
+     * pack. Non-blank = tagged rates (video matching omitted).
      */
-    val hasElectronicTollTag: Boolean = false,
+    val electronicTollTagSerial: String? = null,
 ) {
     /** Alias used by older call sites / Home labels. */
     val displayName: String get() = nickname
 
     /** Alias for height-focused Home summary. */
     val grossMassT: Double get() = massT
+
+    /** True when a non-blank e-TAG serial is linked (tagged rates). */
+    val hasLinkedElectronicTollTag: Boolean
+        get() = !electronicTollTagSerial.isNullOrBlank()
 
     init {
         require(rego.isNotBlank()) { "rego must not be blank" }

@@ -36,6 +36,24 @@ class VehicleFormParserTest {
         assertEquals(26.0, vehicle.gvmT, 0.0)
         assertEquals(42.5, vehicle.gcmT, 0.0)
         assertEquals("GML", vehicle.networkClass)
+        assertEquals(null, vehicle.electronicTollTagSerial)
+    }
+
+    @Test
+    fun parsesElectronicTollTagSerialAndTrimsBlankToNull() {
+        val withSerial = VehicleFormParser.parse(
+            valid.copy(electronicTollTagSerial = "  ABCD123456  "),
+        )
+        assertTrue(withSerial is VehicleFormParser.Result.Ok)
+        assertEquals(
+            "ABCD123456",
+            (withSerial as VehicleFormParser.Result.Ok).vehicle.electronicTollTagSerial,
+        )
+        assertTrue(withSerial.vehicle.hasLinkedElectronicTollTag)
+
+        val blank = VehicleFormParser.parse(valid.copy(electronicTollTagSerial = "   "))
+        assertTrue(blank is VehicleFormParser.Result.Ok)
+        assertEquals(null, (blank as VehicleFormParser.Result.Ok).vehicle.electronicTollTagSerial)
     }
 
     @Test

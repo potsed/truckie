@@ -258,6 +258,15 @@ class LocalFeatureFlagsTest {
     }
 
     @Test
+    fun vehicleElectronicTollTagFlagKey() {
+        assertTrue(FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG == "ff_vehicle_electronic_toll_tag")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG))
+        flags.setEnabled(FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG, true)
+        assertTrue(flags.isEnabled(FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG))
+    }
+
+    @Test
     fun mapHeadingUpFlagKey() {
         assertTrue(FlagKeys.MAP_HEADING_UP == "ff_map_heading_up")
         val flags = LocalFeatureFlags()
