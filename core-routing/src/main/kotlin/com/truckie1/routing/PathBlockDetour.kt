@@ -104,14 +104,12 @@ object PathBlockDetour {
         allowedNearPoints: List<LatLngPoint> = emptyList(),
     ): List<RoutingBridgeConstraint> {
         if (points.isEmpty()) return emptyList()
-        return BridgePassagePolicy.bridgesRestrictingUnder(bridges).filter { bridge ->
-            BridgePassagePolicy.heightConflictBlocksPath(
-                clearanceHeightM = bridge.clearanceHeightM,
-                structurePassage = bridge.passage,
-                vehicleHeightM = vehicleHeightM,
-                bufferM = bufferM,
-                pathRelation = BridgePassageRelation.UNDER,
-            ) && points.any { point ->
+        return BridgePassagePolicy.unclearedUnderBridges(
+            bridges = bridges,
+            vehicleHeightM = vehicleHeightM,
+            bufferM = bufferM,
+        ).filter { bridge ->
+            points.any { point ->
                 !isNearAllowed(point, allowedNearPoints) &&
                     nearBridge(point, bridge)
             }

@@ -92,6 +92,27 @@ object BridgePassagePolicy {
         bridges.filter { restrictsUnder(it.passage) }
 
     /**
+     * Pack under-bridges (and BOTH) the vehicle cannot clear with height +
+     * system buffer. Used for Valhalla `exclude_polygons` on `/route` and
+     * `/optimized_route`, and by [PathBlockDetour] conflict filtering.
+     * Over-deck and clear under-spans are omitted.
+     */
+    fun unclearedUnderBridges(
+        bridges: List<RoutingBridgeConstraint>,
+        vehicleHeightM: Double,
+        bufferM: Double,
+    ): List<RoutingBridgeConstraint> =
+        bridgesRestrictingUnder(bridges).filter { bridge ->
+            heightConflictBlocksPath(
+                clearanceHeightM = bridge.clearanceHeightM,
+                structurePassage = bridge.passage,
+                vehicleHeightM = vehicleHeightM,
+                bufferM = bufferM,
+                pathRelation = BridgePassageRelation.UNDER,
+            )
+        }
+
+    /**
      * Metres — path vertices within this of an intentional stop are treated as
      * the stop (delivery), not as through under-passage.
      */

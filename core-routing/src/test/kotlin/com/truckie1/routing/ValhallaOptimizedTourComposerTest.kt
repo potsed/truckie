@@ -194,4 +194,130 @@ class ValhallaOptimizedTourComposerTest {
         assertTrue(result is OptimizeResult.Ok)
         assertEquals(0, optimizedCalls)
     }
+
+    @Test
+    fun optimizedTourPassesOnlyUnclearedUnderBridgesAsAvoids() = runBlocking {
+        val underLow = RoutingBridgeConstraint(
+            id = "low-under",
+            latitude = -27.425,
+            longitude = 153.105,
+            clearanceHeightM = 1.9,
+            passage = BridgePassageRelation.UNDER,
+        )
+        val underHigh = RoutingBridgeConstraint(
+            id = "high-under",
+            latitude = -27.48,
+            longitude = 153.14,
+            clearanceHeightM = 5.0,
+            passage = BridgePassageRelation.UNDER,
+        )
+        val overDeck = RoutingBridgeConstraint(
+            id = "over-deck",
+            latitude = -27.476,
+            longitude = 153.029,
+            clearanceHeightM = 1.9,
+            passage = BridgePassageRelation.OVER,
+        )
+        var capturedAvoids: List<RoutingBridgeConstraint> = emptyList()
+        val optimized = object : OptimizedTourRouter {
+            override suspend fun optimizedTour(
+                locations: List<RouteEndpoint>,
+                preferences: TruckRoutingPreferences,
+                customModel: TruckRoutingModel?,
+                avoidUnderBridges: List<RoutingBridgeConstraint>,
+            ): OptimizedTourResult {
+                capturedAvoids = avoidUnderBridges
+                return OptimizedTourResult.Ok(
+                    orderedOriginalIndices = listOf(0, 1, 2, 3),
+                    path = RoutePath(
+                        id = "opt-safe",
+                        points = listOf(
+                            LatLngPoint(-27.42, 153.10),
+                            LatLngPoint(-27.50, 153.15),
+                            LatLngPoint(-27.70, 153.25),
+                            LatLngPoint(-27.42, 153.10),
+                        ),
+                        durationSeconds = 800L,
+                        source = RoutePath.SOURCE_VALHALLA,
+                        preferences = preferences,
+                    ),
+                )
+            }
+        }
+        val composer = MultiStopTourComposer(
+            pathRouter = StubPathRouter(),
+            bridges = listOf(underLow, underHigh, overDeck),
+            bridgePassageEnabled = true,
+            geographicTourOrder = true,
+            valhallaOptimized = true,
+            optimizedTourRouter = optimized,
+        )
+        val result = composer.optimize(
+            stops = listOf(start, far, mid, end),
+            vehicle = vehicle,
+            bufferM = 0.15,
+            mode = OptimizeMode.FASTEST,
+        )
+        assertTrue(result is OptimizeResult.Ok)
+        assertEquals(listOf("low-under"), capturedAvoids.map { it.id })
+    }
+
+    @Test
+    fun fallsBackWhenOptimizedPathStillUnderUnclearedBridge() = runBlocking {
+        val underLow = RoutingBridgeConstraint(
+            id = "mid-under",
+            latitude = -27.425,
+            longitude = 153.105,
+            clearanceHeightM = 1.9,
+            passage = BridgePassageRelation.UNDER,
+        )
+        var optimizedCalls = 0
+        val optimized = object : OptimizedTourRouter {
+            override suspend fun optimizedTour(
+                locations: List<RouteEndpoint>,
+                preferences: TruckRoutingPreferences,
+                customModel: TruckRoutingModel?,
+                avoidUnderBridges: List<RoutingBridgeConstraint>,
+            ): OptimizedTourResult {
+                optimizedCalls++
+                // Shape deliberately threads the low under-bridge mid-path.
+                return OptimizedTourResult.Ok(
+                    orderedOriginalIndices = listOf(0, 1, 2, 3),
+                    path = RoutePath(
+                        id = "opt-unsafe",
+                        points = listOf(
+                            LatLngPoint(-27.42, 153.10),
+                            LatLngPoint(-27.425, 153.105),
+                            LatLngPoint(-27.70, 153.25),
+                            LatLngPoint(-27.42, 153.10),
+                        ),
+                        durationSeconds = 700L,
+                        source = RoutePath.SOURCE_VALHALLA,
+                        preferences = preferences,
+                    ),
+                )
+            }
+        }
+        val composer = MultiStopTourComposer(
+            pathRouter = StubPathRouter(intermediatePoints = 8),
+            bridges = listOf(underLow),
+            bridgePassageEnabled = true,
+            pathBlockDetourEnabled = true,
+            geographicTourOrder = true,
+            valhallaOptimized = true,
+            optimizedTourRouter = optimized,
+        )
+        val result = composer.optimize(
+            stops = listOf(start, far, mid, end),
+            vehicle = vehicle,
+            bufferM = 0.15,
+            mode = OptimizeMode.FASTEST,
+        )
+        assertEquals(1, optimizedCalls)
+        assertTrue(result is OptimizeResult.Ok)
+        val path = requireNotNull((result as OptimizeResult.Ok).path)
+        // Fallback PathRouter + PathBlockDetour must not keep the unsafe opt id.
+        assertTrue(path.id != "opt-unsafe")
+        assertTrue(path.points.size >= 2)
+    }
 }

@@ -95,6 +95,66 @@ class LiveValhallaOptimizedTourTest {
     }
 
     @Test
+    fun optimizedRequestIncludesExcludePolygonsForAvoidBridges() = runBlocking {
+        val shape = encodePolyline6(
+            listOf(
+                LatLngPoint(-27.42, 153.10),
+                LatLngPoint(-27.43, 153.11),
+                LatLngPoint(-27.45, 153.12),
+                LatLngPoint(-27.42, 153.10),
+            ),
+        )
+        var capturedBody = ""
+        val json = """
+            {
+              "trip": {
+                "locations": [
+                  {"lat": -27.42, "lon": 153.10, "original_index": 0},
+                  {"lat": -27.43, "lon": 153.11, "original_index": 1},
+                  {"lat": -27.45, "lon": 153.12, "original_index": 2},
+                  {"lat": -27.42, "lon": 153.10, "original_index": 3}
+                ],
+                "legs": [
+                  {"summary": {"time": 100.0}, "shape": "$shape"},
+                  {"summary": {"time": 100.0}, "shape": "$shape"},
+                  {"summary": {"time": 100.0}, "shape": "$shape"}
+                ],
+                "summary": {"time": 300.0, "length": 8.0}
+              }
+            }
+        """.trimIndent()
+        val underLow = RoutingBridgeConstraint(
+            id = "low-under",
+            latitude = -27.425,
+            longitude = 153.105,
+            clearanceHeightM = 1.9,
+            passage = BridgePassageRelation.UNDER,
+        )
+        val router = LiveValhallaPathRouter(
+            baseUrl = "https://valhalla1.openstreetmap.de",
+            httpClient = { _, body, _ ->
+                capturedBody = body
+                json
+            },
+        )
+        val result = router.optimizedTour(
+            locations = listOf(
+                RouteEndpoint("a", -27.42, 153.10),
+                RouteEndpoint("b", -27.43, 153.11),
+                RouteEndpoint("c", -27.45, 153.12),
+                RouteEndpoint("d", -27.42, 153.10),
+            ),
+            avoidUnderBridges = listOf(underLow),
+        )
+        assertTrue(result is OptimizedTourResult.Ok)
+        assertTrue(capturedBody.contains("\"exclude_polygons\""))
+        assertTrue(capturedBody.contains("153.105"))
+        assertTrue(capturedBody.contains("-27.425"))
+        assertTrue(capturedBody.contains("\"costing\": \"truck\""))
+        assertTrue(capturedBody.contains("\"height\""))
+    }
+
+    @Test
     fun blocksWhenFewerThanFourLocations() = runBlocking {
         val router = LiveValhallaPathRouter(
             baseUrl = "https://vh.example",

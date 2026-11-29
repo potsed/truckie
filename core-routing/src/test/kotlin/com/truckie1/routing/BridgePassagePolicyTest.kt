@@ -224,6 +224,33 @@ class BridgePassagePolicyTest {
     }
 
     @Test
+    fun unclearedUnderBridgesFiltersByHeightAndPassage() {
+        val underHigh = RoutingBridgeConstraint(
+            id = "under-high",
+            latitude = -27.45,
+            longitude = 153.12,
+            clearanceHeightM = 5.0,
+            passage = BridgePassageRelation.UNDER,
+        )
+        val bothLow = bothStory.copy(id = "story-low", clearanceHeightM = 3.4)
+        val uncleared = BridgePassagePolicy.unclearedUnderBridges(
+            bridges = listOf(underLow, overDeck, underHigh, bothLow, bothStory),
+            vehicleHeightM = 3.5,
+            bufferM = 0.15,
+        )
+        // underLow (1.9) + bothLow (3.4) conflict; over deck / high under / bothStory(3.8) do not
+        assertEquals(listOf("qr-colina", "story-low"), uncleared.map { it.id })
+        assertEquals(
+            uncleared.map { it.id },
+            BridgePassageConstraint.unclearedUnderBridges(
+                bridges = listOf(underLow, overDeck, underHigh, bothLow, bothStory),
+                vehicleHeightM = 3.5,
+                bufferM = 0.15,
+            ).map { it.id },
+        )
+    }
+
+    @Test
     fun routingBridgePassageIsAliasOfSharedRelation() {
         // Twin enum deleted: RoutingBridgePassage is the shared relation type.
         assertTrue(RoutingBridgePassage.UNDER === BridgePassageRelation.UNDER)

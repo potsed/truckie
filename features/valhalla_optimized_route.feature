@@ -36,3 +36,18 @@ Feature: Valhalla native optimized route for Optimise
     Given feature flag "ff_valhalla_optimized" is disabled
     Then MultiStopTourComposer does not call /optimized_route
     And when the flag is enabled in debug dogfood the native Optimise path is preferred
+
+  # ATNA-125. Same clearance rules as Navigate: height + system buffer /
+  # pack under-passage avoids → Valhalla exclude_polygons. Over-deck OK.
+  @ff_route_optimize @ff_valhalla_optimized @ff_bridge_passage
+  Scenario: Optimized tour excludes uncleared low under-bridges
+    Given feature flag "ff_valhalla_optimized" is enabled
+    And feature flag "ff_bridge_passage" is enabled
+    And pack under-bridges include one the active vehicle cannot clear
+    And pack over-deck bridges the vehicle may drive across
+    When I optimise via Valhalla /optimized_route
+    Then the request includes exclude_polygons for uncleared under-bridges only
+    And truck costing still carries vehicle height / clearance
+    And over-deck bridges are not excluded
+    And if the returned shape still under-passes an uncleared bridge
+    Then MultiStopTourComposer falls back to the PathRouter tour with PathBlockDetour
