@@ -10,6 +10,8 @@ import com.truckie1.app.settings.FeatureFlagStore
 import com.truckie1.app.settings.NavigationAppStore
 import com.truckie1.app.settings.PackageManagerNavigationAppQuery
 import com.truckie1.app.settings.SharedNavigationAppStore
+import com.truckie1.app.settings.SharedTollPreferenceStore
+import com.truckie1.app.settings.TollPreferenceRepository
 import com.truckie1.app.routing.AsyncRoutingIoCatalog
 import com.truckie1.app.routing.GeographicTourOrderCatalog
 import com.truckie1.app.routing.PathBlockDetourCatalog
@@ -34,6 +36,7 @@ import com.truckie1.app.ui.LicensesCatalog
 import com.truckie1.app.ui.MapOverlayZOrderCatalog
 import com.truckie1.app.ui.SettingsDisclaimerCatalog
 import com.truckie1.app.ui.StopCrudCatalog
+import com.truckie1.app.ui.TollsCatalog
 import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
 import com.truckie1.maps.MapLibreNativeEngine
@@ -41,6 +44,8 @@ import com.truckie1.profiles.VehicleProfileRepository
 import com.truckie1.routing.MultiStopTourComposer
 import com.truckie1.routing.PathRouter
 import com.truckie1.routing.StubPathRouter
+import com.truckie1.routing.TollPreferencePolicy
+import com.truckie1.routing.TruckRoutingPreferences
 import com.truckie1.routing.ValhallaPathRouterFactory
 import com.truckie1.trips.ActiveTourFacade
 import com.truckie1.trips.ActiveTourSession
@@ -65,6 +70,9 @@ class TruckieApp : Application() {
     lateinit var navigationAppStore: NavigationAppStore
         private set
     lateinit var navigationAppQuery: PackageManagerNavigationAppQuery
+        private set
+    /** Settings toll mode (ATNA-7) — SharedPreferences in truckie_settings. */
+    lateinit var tollPreferenceStore: TollPreferenceRepository
         private set
     lateinit var bridgePackRepository: BridgePackRepository
         private set
@@ -136,6 +144,7 @@ class TruckieApp : Application() {
                 emptyList()
             }
             val router = pathRouter()
+            val tollMode = effectiveTollPreference()
             return MultiStopTourComposer(
                 pathRouter = router,
                 bridges = RoutingBridgePackMapper.bridgesForComposer(
@@ -144,6 +153,8 @@ class TruckieApp : Application() {
                 ),
                 bridgePassageEnabled = passageOn,
                 pathBlockDetourEnabled = PathBlockDetourCatalog.isEnabled(featureFlags),
+                tollPreference = tollMode,
+                preferences = TruckRoutingPreferences.DEFAULT.copy(tollPreference = tollMode),
                 geographicTourOrder = GeographicTourOrderCatalog.isEnabled(featureFlags),
                 valhallaOptimized = ValhallaOptimizedCatalog.isEnabled(featureFlags),
                 optimizedTourRouter = ValhallaOptimizedCatalog.optimizedTourRouter(
@@ -152,6 +163,19 @@ class TruckieApp : Application() {
                 ),
             )
         }
+
+    /**
+     * Stored Settings mode when `ff_tolls` is on; allow-all passthrough when off
+     * ([TollPreferencePolicy.effectivePreference]).
+     */
+    fun effectiveTollPreference() = TollPreferencePolicy.effectivePreference(
+        flagEnabled = TollsCatalog.isEnabled(featureFlags),
+        stored = if (::tollPreferenceStore.isInitialized) {
+            tollPreferenceStore.mode()
+        } else {
+            TollPreferencePolicy.DEFAULT_MODE
+        },
+    )
 
     /** System clearance buffer (Settings only). Clamped 0.15–1.0 m. */
     var clearanceBufferM: Double = ClearanceBuffer.DEFAULT_M
@@ -200,6 +224,11 @@ class TruckieApp : Application() {
             FlagKeys.STOP_CRUD,
             StopCrudCatalog.DEFAULT_ENABLED,
         )
+        // ATNA-7: Toll preferences Settings + Valhalla costing — defaults on.
+        featureFlags.seedIfAbsent(
+            FlagKeys.TOLLS,
+            TollsCatalog.DEFAULT_ENABLED,
+        )
         // ATNA-96: Settings safety disclaimer — defaults on for Play / select-user.
         featureFlags.setEnabled(
             FlagKeys.SETTINGS_DISCLAIMER,
@@ -223,6 +252,7 @@ class TruckieApp : Application() {
         demoModeController = DemoModeController(flags = featureFlags)
         navigationAppStore = SharedNavigationAppStore(this)
         navigationAppQuery = PackageManagerNavigationAppQuery(packageManager)
+        tollPreferenceStore = SharedTollPreferenceStore(this)
         // Dogfood: enable shipped capabilities in debug builds only.
         // seedIfAbsent — never clobber persisted Demo / heading-up overrides.
         if (BuildConfig.DEBUG) {

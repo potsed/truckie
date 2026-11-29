@@ -28,7 +28,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_valhalla_live` | Live Valhalla PathRouter (ATNA-113 / ATNA-9 / ATNA-123): road-network polylines with **truck costing**. **Interim dogfood (default):** FOSSGIS public Valhalla (AU, no key). **Optional:** Simple Routing via `VALHALLA_API_KEY` (NA/EU free tier — not AU). **Self-host:** `VALHALLA_BASE_URL` → OCI Free Tier / compose ([`infra/oci-valhalla/`](../infra/oci-valhalla/), [`oci-valhalla-runbook.md`](./oci-valhalla-runbook.md)); clear API key. See `docs/valhalla-live.md` | off (on in debug) |
 | `ff_valhalla_optimized` | Valhalla native Optimise (ATNA-124): one `/optimized_route` (truck costing; start/end fixed; intermediates reordered on the road network; polyline6) instead of geographicTourOrder + N× `/route`. Requires live Valhalla; falls back to PathRouter tour when unavailable. See `docs/valhalla-live.md`, `features/valhalla_optimized_route.feature` | off (on in debug) |
 | `ff_path_block_detour` | Alternate around geographic path blocks via PathRouter (ATNA-102): live Valhalla truck costing / exclude polygons; never erase the tour polyline; stub only for tests / missing credentials | **on** (defaults on) |
-| `ff_tolls` | Toll preference stub / avoid-allow settings | off |
+| `ff_tolls` | Toll preferences Settings (ATNA-7): Avoid all / Allow some / Allow all; Valhalla truck `use_tolls` (+ booth penalty / cash-only) on Navigate + Optimise when live. Flag kept for later configs | **on** (defaults on; on in debug) |
 | `ff_offline_maps` | Offline MapLibre pack manager (ATNA-95): OfflineManager + pack download UX + offline-capable style. **Off in production and debug** until that path ships — see `features/offline_maps.feature`, `OfflineMapsCatalog` | **off** (including debug) |
 | `ff_android_auto` | Android Auto surfaces (ATNA-10 / ATNA-95): API 23+ gate via `AndroidAutoGate`; scaffold MessageTemplate today; **NavigationTemplate** + clear next destination required before production enable — see `features/android_auto.feature`, `AndroidAutoCatalog`, `docs/play-console.md` | **off** (including debug) |
 | `ff_nhvr_overlay` | NHVR / state restriction overlays (ATNA-11 / ATNA-43 / ATNA-95): National Network Map authority; cite sources; never invent geometries; roadside signs/permits override; not a substitute for bridge packs — see `features/nhvr_overlay.feature`, `NhvrOverlayCatalog` | **off** (including debug) |
@@ -114,9 +114,11 @@ enablement. Catalogs encode the contracts; Gherkin lives under `features/`.
    never called from Compose `remember` (ATNA-88). See `docs/valhalla-live.md`. With `ff_room_route_persist`
    (defaults on, ATNA-89), Real ActiveTour persists routes/stops via Room (`RoomActiveTour`);
    demo stays read-only in-memory; Migration 1→2 + `exportSchema`; production Room builder
-   does not `allowMainThreadQueries`. Toll preference stays stubbed as allow-all passthrough
-   until `ff_tolls` is implemented. **Fastest** and **Cost Effective** are checkboxes (not
-   radio), both on by default — AND selection via `TourOptimizeGoals` / `TourPathSelector`
+   does not `allowMainThreadQueries`. With `ff_tolls` (defaults on, ATNA-7), Settings
+   toll mode (Avoid all / Allow some / Allow all) drives Valhalla truck
+   `use_tolls` via `TollPreferencePolicy`; flag-off stays allow-all passthrough.
+   **Fastest** and **Cost Effective** are checkboxes (not radio), both on by
+   default — AND selection via `TourOptimizeGoals` / `TourPathSelector`
    (prefer fast and cost-effective together).
 6. Nav chrome (`ff_nav_chrome`) hosts Material3 `CenterAlignedTopAppBar` + bottom
    `NavigationBar` **once** on `MainActivity` around a Compose NavHost (global fixed

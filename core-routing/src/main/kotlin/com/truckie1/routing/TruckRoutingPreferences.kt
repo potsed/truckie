@@ -20,7 +20,11 @@ data class TruckRoutingPreferences(
     val avoidLowBridges: Boolean = true,
     /** Reject edges below required operating mass (road weight limits). */
     val avoidWeightRestrictedRoads: Boolean = true,
-    /** Toll road preference (full cost UX lands with ff_tolls / Phase E). */
+    /**
+     * Toll road preference (ATNA-7 / `ff_tolls`). Unconstrained default is
+     * [TollPreference.ALLOW_ALL]; Settings store defaults to Allow some when
+     * the flag is on via [TollPreferencePolicy].
+     */
     val tollPreference: TollPreference = TollPreference.ALLOW_ALL,
     /**
      * Soft preference: prefer non-residential through-routes; when a residential
