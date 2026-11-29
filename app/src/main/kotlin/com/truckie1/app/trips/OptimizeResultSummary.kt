@@ -16,9 +16,9 @@ object OptimizeResultSummary {
     fun pathSourceLabel(result: OptimizeResult.Ok): String {
         val source = result.path?.source ?: RoutePath.SOURCE_STUB
         return when (source) {
-            RoutePath.SOURCE_VALHALLA -> "Valhalla live"
+            RoutePath.SOURCE_VALHALLA -> "Valhalla live (/optimized_route)"
             else ->
-                "Stub (degraded — not road network; set VALHALLA_API_KEY or VALHALLA_BASE_URL)"
+                "Stub (degraded — not road network; enable ff_valhalla_live)"
         }
     }
 

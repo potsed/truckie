@@ -46,21 +46,26 @@ When `ff_valhalla_optimized` is on and live Valhalla is active, Optimise issues
 - `costing: truck` + vehicle dims in `costing_options.truck` (height = effective
   clearance including system buffer)
 - `exclude_polygons` for pack **under-passage** bridges the active vehicle cannot
-  clear (height + buffer) when `ff_bridge_passage` is on — same
-  [BridgePassagePolicy.unclearedUnderBridges] / PathBlockDetour rules as Navigate
-  `/route`. Over-deck structures are never excluded.
+  clear (height + buffer) when `ff_bridge_passage` is on — **budgeted** via
+  [ValhallaExcludePolygons] (corridor + circumference ≤ 10 km total; FOSSGIS
+  error 167 otherwise). Over-deck and stop-access bridges are never excluded.
 - shape = polyline **precision 6** (same decoder as `/route`)
 
 Response `trip.locations[].original_index` maps back to input stop order.
 Requires **≥ 4** locations (Valhalla API). Soft dogfood cap: **25** locations
 (`OptimizedTourRouter.PRACTICAL_MAX_LOCATIONS`).
 
-**Fallback:** if the flag is off, live Valhalla is unavailable, the call is
-blocked, on-board mass exceeds GVM after reorder, or the returned shape still
-under-passes an uncleared pack bridge, Optimise uses the existing PathRouter
-geographic tour (`ff_geographic_tour_order` + per-leg `/route` + PathBlockDetour).
+**Live path (ATNA-127):** when `ff_valhalla_optimized` + live OptimizedTourRouter
+are set, Optimise uses **only** `/optimized_route` — no client geographic /
+N× `/route` dual. Valhalla visit order is persisted (demo pins renumber). If the
+returned shape still under-passes an uncleared bridge, order is kept and
+geometry is recomposed with PathRouter + PathBlockDetour. If `/optimized_route`
+is blocked (after one no-exclude retry), Optimise returns Blocked.
 
-Gherkin: `features/valhalla_optimized_route.feature` (ATNA-124 / ATNA-125).
+**Degraded path:** PathRouter geographic tour (`ff_geographic_tour_order` +
+per-leg `/route`) only when the live optimized client is absent (stub / flag off).
+
+Gherkin: `features/valhalla_optimized_route.feature` (ATNA-124 / ATNA-125 / ATNA-127).
 
 **Residual risks (FOSSGIS public interim):** community fair-use / rate limits;
 optimized matrix cost grows with location count; prefer OCI self-host for
