@@ -15,6 +15,7 @@ import com.truckie1.app.routing.GeographicTourOrderCatalog
 import com.truckie1.app.routing.PathBlockDetourCatalog
 import com.truckie1.app.routing.RoutingBridgePackMapper
 import com.truckie1.app.routing.ValhallaLiveCatalog
+import com.truckie1.app.routing.ValhallaOptimizedCatalog
 import com.truckie1.app.trips.RouteNavigateSession
 import com.truckie1.app.ui.ActiveTourCatalog
 import com.truckie1.app.ui.AuLowBridgesPack
@@ -133,8 +134,9 @@ class TruckieApp : Application() {
             } else {
                 emptyList()
             }
+            val router = pathRouter()
             return MultiStopTourComposer(
-                pathRouter = pathRouter(),
+                pathRouter = router,
                 bridges = RoutingBridgePackMapper.bridgesForComposer(
                     packBridges = packBridges,
                     bridgePassageEnabled = passageOn,
@@ -142,6 +144,11 @@ class TruckieApp : Application() {
                 bridgePassageEnabled = passageOn,
                 pathBlockDetourEnabled = PathBlockDetourCatalog.isEnabled(featureFlags),
                 geographicTourOrder = GeographicTourOrderCatalog.isEnabled(featureFlags),
+                valhallaOptimized = ValhallaOptimizedCatalog.isEnabled(featureFlags),
+                optimizedTourRouter = ValhallaOptimizedCatalog.optimizedTourRouter(
+                    flags = featureFlags,
+                    pathRouter = router,
+                ),
             )
         }
 
@@ -241,6 +248,10 @@ class TruckieApp : Application() {
             featureFlags.seedIfAbsent(
                 FlagKeys.VALHALLA_LIVE,
                 ValhallaLiveCatalog.ENABLED_BY_DEFAULT_IN_DEBUG,
+            )
+            featureFlags.seedIfAbsent(
+                FlagKeys.VALHALLA_OPTIMIZED,
+                ValhallaOptimizedCatalog.ENABLED_BY_DEFAULT_IN_DEBUG,
             )
             featureFlags.seedIfAbsent(FlagKeys.PATH_BLOCK_DETOUR, true)
             featureFlags.seedIfAbsent(FlagKeys.NEXT_DESTINATION_DISPLAY, true)

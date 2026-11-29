@@ -3,10 +3,12 @@ Feature: Multi-stop route optimisation with PathRouter
   I want Truckie to optimise stop order with truck-aware PathRouter routing
   So that I get a clearance-safe, cost-effective tour without driving under low bridges
 
-  # ATNA-68 / ATNA-71 / ATNA-114. Optimisation + Navigate share one app-owned
-  # PathRouter (ValhallaPathRouterFactory). Bridge passage: hard-block under when
-  # clearance < height+buffer; over deck OK. Live HTTP behind ff_valhalla_live;
-  # stub otherwise. UI on Trip stops only (ff_route_optimize).
+  # ATNA-68 / ATNA-71 / ATNA-114 / ATNA-124. Optimisation + Navigate share one
+  # app-owned PathRouter (ValhallaPathRouterFactory). When ff_valhalla_optimized
+  # + live Valhalla: Optimise prefers one /optimized_route (see
+  # features/valhalla_optimized_route.feature); else PathRouter tour legs.
+  # Bridge passage: hard-block under when clearance < height+buffer; over deck OK.
+  # Live HTTP behind ff_valhalla_live; stub otherwise. UI on Trip stops only.
 
   @ff_route_optimize @ff_multi_stop
   Scenario: Optimise stop order using PathRouter legs

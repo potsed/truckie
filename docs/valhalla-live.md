@@ -12,7 +12,8 @@ Road-following Navigate / Optimise / Create-route polylines use **Valhalla truck
 | **Optional key interim** | [Simple Routing](https://www.simplerouting.io/hosted-valhalla/) | `VALHALLA_API_KEY` (Bearer). Free tier is **NA/EU** — not AU |
 | **Long-term / offline** | Self-hosted Valhalla — [`infra/oci-valhalla/`](../infra/oci-valhalla/) (OCI Free Tier) or local compose; on-device tiles later | `VALHALLA_BASE_URL` only; clear API key |
 
-Same Valhalla HTTP `/route` body either way — swap base URL, drop Bearer when self-hosting.
+Same Valhalla HTTP `/route` (and Optimise `/optimized_route`) body either way —
+swap base URL, drop Bearer when self-hosting.
 
 > **AU coverage:** FOSSGIS public interim works for Brisbane dogfood today (community
 > host — no SLA). Simple Routing free tier returns *no suitable edges* for AU.
@@ -24,19 +25,46 @@ Same Valhalla HTTP `/route` body either way — swap base URL, drop Bearer when 
 | Piece | Requirement |
 | --- | --- |
 | Flag | `ff_valhalla_live` **on** (debug dogfood enables it) |
+| Optimise | `ff_valhalla_optimized` **on** in debug — native `/optimized_route` |
 | Async I/O | `ff_async_routing_io` **on** (defaults on) |
 | Default interim | No secrets → FOSSGIS `https://valhalla1.openstreetmap.de` |
 | Optional key | Non-blank `VALHALLA_API_KEY` → Simple Routing base (NA/EU) |
-| Long-term | Non-blank `VALHALLA_BASE_URL` serving `/route`; clear API key |
+| Long-term | Non-blank `VALHALLA_BASE_URL` serving `/route` (+ `/optimized_route`); clear API key |
 | Costing | `costing: truck` + height/width/length/weight from vehicle Custom Model |
 
 Factory: `ValhallaPathRouterFactory.create(liveEnabled, baseUrl, apiKey)`.
 App wiring: `TruckieApp.pathRouter()` uses Valhalla live or stub only.
+`TruckieApp.routeOptimizer` prefers `/optimized_route` when
+`ff_valhalla_optimized` + live Valhalla (ATNA-124).
+
+## Optimise: native `/optimized_route` (ATNA-124)
+
+When `ff_valhalla_optimized` is on and live Valhalla is active, Optimise issues
+**one** `POST {base}/optimized_route` with:
+
+- `locations` = start + intermediate stops + end (start/end fixed; middles reorder)
+- `costing: truck` + vehicle dims in `costing_options.truck`
+- shape = polyline **precision 6** (same decoder as `/route`)
+
+Response `trip.locations[].original_index` maps back to input stop order.
+Requires **≥ 4** locations (Valhalla API). Soft dogfood cap: **25** locations
+(`OptimizedTourRouter.PRACTICAL_MAX_LOCATIONS`).
+
+**Fallback:** if the flag is off, live Valhalla is unavailable, the call is
+blocked, or on-board mass exceeds GVM after reorder, Optimise uses the existing
+PathRouter geographic tour (`ff_geographic_tour_order` + per-leg `/route`).
+
+Gherkin: `features/valhalla_optimized_route.feature`.
+
+**Residual risks (FOSSGIS public interim):** community fair-use / rate limits;
+optimized matrix cost grows with location count; prefer OCI self-host for
+permanent select-user.
 
 ## Configure FOSSGIS interim (default dogfood)
 
 Nothing required beyond `ff_valhalla_live` on (debug seeds it). Rebuild/install
 debug APK — Create / Optimise / Navigate share one PathRouter against FOSSGIS.
+Debug also seeds `ff_valhalla_optimized` so Optimise uses `/optimized_route`.
 
 ## Configure hosted Simple Routing (optional)
 
@@ -81,8 +109,9 @@ network). Settings, Optimise summary, and the home route sheet label this as
 ## Related
 
 - `features/route_follow_roads.feature`
+- `features/valhalla_optimized_route.feature`
 - `features/oci_valhalla_host.feature`
-- `docs/feature-flags.md` (`ff_valhalla_live`)
+- `docs/feature-flags.md` (`ff_valhalla_live`, `ff_valhalla_optimized`)
 - `docs/oci-valhalla-runbook.md` (create/apply/destroy + dogfood curl)
 - `docs/valhalla-self-host-notes.md`
 - `infra/oci-valhalla/`

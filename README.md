@@ -70,6 +70,7 @@ debug dogfood uses `seedIfAbsent` so persisted toggles are not overwritten.
 Road-following Navigate / Optimise use **Valhalla truck costing** (`ff_valhalla_live`):
 
 - Interim dogfood: FOSSGIS public Valhalla (AU, no key); optional Simple Routing API key; OCI self-host via `VALHALLA_BASE_URL` — [`docs/valhalla-live.md`](docs/valhalla-live.md)
+- Optimise stop order: native `/optimized_route` when `ff_valhalla_optimized` (debug on) — one call, start/end fixed; PathRouter tour fallback otherwise
 - Self-hosted OCI Free Tier / compose (QLD-first SEQ tiles): [`infra/oci-valhalla/`](infra/oci-valhalla/), [`docs/oci-valhalla-runbook.md`](docs/oci-valhalla-runbook.md) — set `VALHALLA_BASE_URL`, clear API key
 - Secrets template: [`secrets.properties.example`](secrets.properties.example)
 
