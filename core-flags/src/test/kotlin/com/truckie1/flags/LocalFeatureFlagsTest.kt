@@ -382,4 +382,13 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.MAP_OVERLAY_Z_ORDER, true)
         assertTrue(flags.isEnabled(FlagKeys.MAP_OVERLAY_Z_ORDER))
     }
+
+    @Test
+    fun mapFlat2dFlagKey() {
+        assertTrue(FlagKeys.MAP_FLAT_2D == "ff_map_flat_2d")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.MAP_FLAT_2D))
+        flags.setEnabled(FlagKeys.MAP_FLAT_2D, true)
+        assertTrue(flags.isEnabled(FlagKeys.MAP_FLAT_2D))
+    }
 }

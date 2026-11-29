@@ -32,4 +32,9 @@ class MapCameraDefaultsTest {
             MapCameraDefaults.STYLE_URI.contains("demotiles", ignoreCase = true),
         )
     }
+
+    @Test
+    fun flatCameraPitchIsZeroDegrees() {
+        assertEquals(0.0, MapCameraDefaults.PITCH, 0.0)
+    }
 }

@@ -1,8 +1,5 @@
 package com.truckie1.app.ui
 
-import android.graphics.Color
-import android.location.Location
-import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -28,22 +25,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.truckie1.app.TruckieApp
 import com.truckie1.flags.LocalFeatureFlags
-import com.truckie1.maps.MapCameraDefaults
 import com.truckie1.maps.MapCameraTarget
 import com.truckie1.routing.LatLngPoint
 import com.truckie1.trips.RouteStop
 import org.maplibre.android.MapLibre
-import org.maplibre.android.camera.CameraPosition
-import org.maplibre.android.camera.CameraUpdateFactory
-import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.location.LocationComponentActivationOptions
-import org.maplibre.android.location.LocationComponentOptions
-import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.CameraMode
-import org.maplibre.android.location.modes.RenderMode
-import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapView
-import org.maplibre.android.maps.Style
 
 /**
  * Full-bleed MapLibre map. Camera prefers the driver's **current location** via
@@ -73,6 +59,10 @@ import org.maplibre.android.maps.Style
  *
  * When [prioritiseStreetLabels] is true (`ff_map_street_labels`), runtime
  * OpenFreeMap Liberty layer tweaks prefer highway names over bus-stop / POI clutter.
+ *
+ * When `ff_map_flat_2d` is on (ATNA-133), [MapLibreMapViewFactory] uses TextureView,
+ * camera pitch stays 0, and Liberty `building-3d` is hidden so Settings → Home
+ * remount / Navigate never stack a brief 3D MapView under the flat one.
  *
  * When the native MapView cannot be created (e.g. Robolectric unit tests),
  * a high-contrast placeholder keeps the Compose tree testable.
@@ -274,16 +264,22 @@ fun MapLibreMap(
         onDispose { provider.stopUpdates() }
     }
 
-    val mapHost = remember {
+    val appFlagsForMap = (context.applicationContext as? TruckieApp)
+        ?.featureFlags
+        ?: LocalFeatureFlags()
+    val enforceFlat2d = MapFlatPresentationCatalog.shouldApply(
+        flags = appFlagsForMap,
+        mapHomeEnabled = true,
+    )
+    // Sole MapView path (ATNA-133): TextureView when flat so Settings/Navigate
+    // remounts do not stack a SurfaceView under the new map.
+    val mapHost = remember(enforceFlat2d) {
         runCatching {
             MapLibre.getInstance(context.applicationContext)
-            val view = MapView(context).apply {
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                )
-                onCreate(null)
-            }
+            val view = MapLibreMapViewFactory.create(
+                context = context,
+                flatPresentation = enforceFlat2d,
+            )
             MapLibreHost(mapView = view, context = context)
         }.getOrNull()
     }
@@ -361,10 +357,10 @@ fun MapLibreMap(
                 // (root cause of invisible bridge markers after location updates).
                 mapHost.ensureStyle(map) { style ->
                     if (!mapHost.hasAppliedInitialCamera) {
-                        map.cameraPosition = CameraPosition.Builder()
-                            .target(LatLng(cameraTarget.latitude, cameraTarget.longitude))
-                            .zoom(cameraTarget.zoom)
-                            .build()
+                        map.cameraPosition = mapHost.buildCameraPosition(
+                            target = cameraTarget,
+                            enforceFlat2d = enforceFlat2d,
+                        )
                         mapHost.hasAppliedInitialCamera = true
                     }
                     // Compose builds the snapshot (incl. pre-labelled bridges) —
@@ -381,6 +377,7 @@ fun MapLibreMap(
                             emptyList()
                         },
                         prioritiseStreetLabels = prioritiseStreetLabels,
+                        enforceFlat2d = enforceFlat2d,
                         showLocationPuck = showLocationPuck,
                         locationFollowEnabled = locationFollowEnabled,
                         headingUpEnabled = headingUpEnabled,

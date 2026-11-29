@@ -22,6 +22,8 @@ Feature: Settings Home returns to map home
     And map home remounts fresh without restoreState
     And global TopAppBar and bottom NavigationBar stay hidden on map home
     And Settings is no longer the visible destination
+    # ATNA-133: ff_map_flat_2d keeps one TextureView map (pitch 0, no building-3d /
+    # NavHost crossfade) so remount does not flash a second 3D MapView underneath.
 
   Scenario: Other primary tabs still preserve state
     Given ff_map_home is enabled

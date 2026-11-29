@@ -16,7 +16,11 @@ data class PrimaryNavCommand(
     val restoreState: Boolean,
     val launchSingleTop: Boolean = true,
 ) {
-    /** MapLibre AndroidView must remount; restoreState left a dead map under hidden chrome. */
+    /**
+     * MapLibre AndroidView must remount; restoreState left a dead map under hidden chrome.
+     * Pair with [MapFlatPresentationCatalog] (ATNA-133) so remount is one TextureView
+     * flat map — not a SurfaceView / building-3d flash stacked under the new instance.
+     */
     val remountsDestinationFresh: Boolean
         get() = popUpToInclusive && !saveState && !restoreState
 }
