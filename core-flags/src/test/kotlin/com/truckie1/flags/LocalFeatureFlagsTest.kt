@@ -249,6 +249,15 @@ class LocalFeatureFlagsTest {
     }
 
     @Test
+    fun auTollRoadsPackFlagKey() {
+        assertTrue(FlagKeys.AU_TOLL_ROADS_PACK == "ff_au_toll_roads_pack")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.AU_TOLL_ROADS_PACK))
+        flags.setEnabled(FlagKeys.AU_TOLL_ROADS_PACK, true)
+        assertTrue(flags.isEnabled(FlagKeys.AU_TOLL_ROADS_PACK))
+    }
+
+    @Test
     fun mapHeadingUpFlagKey() {
         assertTrue(FlagKeys.MAP_HEADING_UP == "ff_map_heading_up")
         val flags = LocalFeatureFlags()
