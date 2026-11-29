@@ -9,13 +9,17 @@ import com.truckie1.trips.TourOptimizeGoals
 import com.truckie1.trips.TripStop
 
 /**
- * Multi-stop PathRouter tour optimiser (ATNA-68 / ATNA-82 / ATNA-102 / ATNA-120).
+ * Multi-stop tour optimiser (ATNA-68 / ATNA-82 / ATNA-102 / ATNA-120 / ATNA-124).
  *
- * Origin (first stop) stays fixed. With [geographicTourOrder] (`ff_geographic_tour_order`),
- * destination (last stop) is also fixed and only intermediate stops permute —
- * closer-first / shortest feasible under bridge/weight/toll constraints via
- * [PathRouter] legs (Valhalla live or stub). Without the flag, remaining stops
- * including a synthetic end may permute (legacy).
+ * **Preferred path** when [valhallaOptimized] and [optimizedTourRouter] are set:
+ * one Valhalla `/optimized_route` call (road-network stop order + shape).
+ * Falls back to PathRouter permutation tours when native optimized is off,
+ * unavailable, or blocked.
+ *
+ * Origin (first stop) stays fixed. With [geographicTourOrder]
+ * (`ff_geographic_tour_order`), destination (last stop) is also fixed and only
+ * intermediate stops permute on the PathRouter fallback. Without the flag,
+ * remaining stops including a synthetic end may permute (legacy).
  *
  * Under-passage conflicts trigger [PathBlockDetour] when [pathBlockDetourEnabled]
  * — never erase a drawable tour line. Over-deck OK.
@@ -39,6 +43,16 @@ class MultiStopTourComposer(
      * only middle stops for a geographic tour (ATNA-120).
      */
     private val geographicTourOrder: Boolean = false,
+    /**
+     * When true (`ff_valhalla_optimized`), prefer native Valhalla
+     * `/optimized_route` via [optimizedTourRouter] (ATNA-124).
+     */
+    private val valhallaOptimized: Boolean = false,
+    /**
+     * Live Valhalla optimized client. Usually the same [LiveValhallaPathRouter]
+     * instance as [pathRouter]. Null → PathRouter tour only.
+     */
+    private val optimizedTourRouter: OptimizedTourRouter? = null,
 ) {
     suspend fun optimize(
         stops: List<TripStop>,
@@ -68,6 +82,8 @@ class MultiStopTourComposer(
                 reason = "All stops need verified coordinates before PathRouter optimisation",
             )
         }
+
+        tryNativeOptimized(stops, vehicle, bufferM, legacyMode)?.let { return it }
 
         var best: OptimizeResult.Ok? = null
         val blockers = mutableListOf<String>()
@@ -295,6 +311,77 @@ class MultiStopTourComposer(
             allowedNearPoints = allowedNearPoints,
             bridgePassageEnabled = bridgePassageEnabled,
         )
+    }
+
+    /**
+     * One Valhalla `/optimized_route` when flag + live client + enough stops.
+     * Returns null to fall back to PathRouter permutation tours.
+     */
+    private suspend fun tryNativeOptimized(
+        stops: List<TripStop>,
+        vehicle: Vehicle,
+        bufferM: Double,
+        legacyMode: OptimizeMode,
+    ): OptimizeResult? {
+        val native = optimizedTourRouter ?: return null
+        if (!valhallaOptimized) return null
+        if (stops.size < OptimizedTourRouter.MIN_LOCATIONS) return null
+
+        // Peak clearance/mass for costing dims use the input tour; visit-order
+        // GVM is rechecked after Valhalla reorders (PathRouter fallback if unsafe).
+        val requiredClearance = ClearanceCalculator.maxEffectiveHeightAlongTripM(
+            vehicleHeightM = vehicle.heightM,
+            stops = stops,
+            bufferM = bufferM,
+        )
+        val requiredMass = OnBoardMass.peakOperatingMassT(vehicle.tareT, stops)
+        val modelPrefs = preferences.copy(
+            tollPreference = tollPreference,
+            optimizeMode = legacyMode,
+        )
+        val model = TruckRoutingModel.from(
+            vehicle = vehicle,
+            requiredClearanceHeightM = requiredClearance,
+            requiredMassT = requiredMass,
+            tollPreference = tollPreference,
+            preferences = modelPrefs,
+        )
+        val locations = stops.map { it.asEndpoint() }
+        val avoid = if (bridgePassageEnabled) bridges else emptyList()
+        return when (
+            val optimized = native.optimizedTour(
+                locations = locations,
+                preferences = modelPrefs,
+                customModel = model,
+                avoidUnderBridges = avoid,
+            )
+        ) {
+            is OptimizedTourResult.Blocked -> null
+            is OptimizedTourResult.Ok -> {
+                val ordered = optimized.orderedOriginalIndices.map { stops[it] }
+                if (OnBoardMass.exceedsGvm(
+                        tareT = vehicle.tareT,
+                        gvmT = vehicle.gvmT,
+                        stops = ordered,
+                    )
+                ) {
+                    return null
+                }
+                OptimizeResult.Ok(
+                    orderedStops = ordered,
+                    route = RouteCandidate(
+                        id = optimized.path.id,
+                        durationSeconds = optimized.path.durationSeconds,
+                        costCents = estimateCostCents(optimized.path.durationSeconds),
+                        maxHeightM = 50.0,
+                        maxWeightT = 50.0,
+                    ),
+                    mode = legacyMode,
+                    customModel = model,
+                    path = optimized.path,
+                )
+            }
+        }
     }
 
     private fun estimateCostCents(durationSeconds: Long): Long =

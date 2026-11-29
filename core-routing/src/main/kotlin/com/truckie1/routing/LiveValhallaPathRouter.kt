@@ -12,7 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Live Valhalla HTTP PathRouter (ATNA-113).
+ * Live Valhalla HTTP PathRouter (ATNA-113) + native optimized tour (ATNA-124).
  *
  * Interim dogfood: FOSSGIS public Valhalla (`https://valhalla1.openstreetmap.de`,
  * no key, AU tiles) or Simple Routing with optional Bearer [apiKey].
@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
  *
  * Truck costing from [TruckRoutingModel] / vehicle profile.
  * Shape is Valhalla encoded polyline **precision 6**.
+ * Optimise prefers [optimizedTour] (`/optimized_route`) over N× `/route`.
  */
 class LiveValhallaPathRouter(
     private val baseUrl: String,
@@ -28,7 +29,7 @@ class LiveValhallaPathRouter(
     private val httpClient: (url: String, body: String, bearerToken: String?) -> String =
         ::defaultHttpClient,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : PathRouter {
+) : PathRouter, OptimizedTourRouter {
 
     override suspend fun path(
         start: RouteEndpoint,
@@ -38,19 +39,77 @@ class LiveValhallaPathRouter(
         avoidUnderBridges: List<RoutingBridgeConstraint>,
     ): PathResult = withContext(ioDispatcher) {
         val model = customModel ?: TruckRoutingModel.default(preferences = preferences)
-        val body = buildRequestBody(start, end, model, avoidUnderBridges)
+        val body = buildRouteRequestBody(start, end, model, avoidUnderBridges)
         val url = baseUrl.trimEnd('/') + "/route"
         val raw = try {
             httpClient(url, body, apiKey?.trim()?.ifEmpty { null })
         } catch (e: Exception) {
             return@withContext PathResult.Blocked(reason = "Valhalla request failed: ${e.message}")
         }
-        parseResponse(raw, preferences, model.toRequestSnippet())
+        when (val parsed = parseTripResponse(raw, preferences, model.toRequestSnippet())) {
+            is PathResult.Ok -> parsed
+            is PathResult.Blocked -> parsed
+        }
     }
 
-    private fun buildRequestBody(
+    override suspend fun optimizedTour(
+        locations: List<RouteEndpoint>,
+        preferences: TruckRoutingPreferences,
+        customModel: TruckRoutingModel?,
+        avoidUnderBridges: List<RoutingBridgeConstraint>,
+    ): OptimizedTourResult = withContext(ioDispatcher) {
+        if (locations.size < OptimizedTourRouter.MIN_LOCATIONS) {
+            return@withContext OptimizedTourResult.Blocked(
+                reason = "Valhalla /optimized_route needs at least " +
+                    "${OptimizedTourRouter.MIN_LOCATIONS} locations",
+            )
+        }
+        if (locations.size > OptimizedTourRouter.PRACTICAL_MAX_LOCATIONS) {
+            return@withContext OptimizedTourResult.Blocked(
+                reason = "Tour has ${locations.size} locations; " +
+                    "cap is ${OptimizedTourRouter.PRACTICAL_MAX_LOCATIONS} for dogfood hosts",
+            )
+        }
+        val model = customModel ?: TruckRoutingModel.default(preferences = preferences)
+        val body = buildOptimizedRequestBody(locations, model, avoidUnderBridges)
+        val url = baseUrl.trimEnd('/') + "/optimized_route"
+        val raw = try {
+            httpClient(url, body, apiKey?.trim()?.ifEmpty { null })
+        } catch (e: Exception) {
+            return@withContext OptimizedTourResult.Blocked(
+                reason = "Valhalla optimized_route failed: ${e.message}",
+            )
+        }
+        parseOptimizedResponse(raw, preferences, model.toRequestSnippet(), locations.size)
+    }
+
+    private fun buildRouteRequestBody(
         start: RouteEndpoint,
         end: RouteEndpoint,
+        model: TruckRoutingModel,
+        avoidUnderBridges: List<RoutingBridgeConstraint>,
+    ): String = buildLocationsRequestBody(
+        locationsJson = """
+            {"lat": ${start.latitude}, "lon": ${start.longitude}},
+            {"lat": ${end.latitude}, "lon": ${end.longitude}}
+        """.trimIndent(),
+        model = model,
+        avoidUnderBridges = avoidUnderBridges,
+    )
+
+    private fun buildOptimizedRequestBody(
+        locations: List<RouteEndpoint>,
+        model: TruckRoutingModel,
+        avoidUnderBridges: List<RoutingBridgeConstraint>,
+    ): String {
+        val locationsJson = locations.joinToString(",\n") { loc ->
+            """{"lat": ${loc.latitude}, "lon": ${loc.longitude}}"""
+        }
+        return buildLocationsRequestBody(locationsJson, model, avoidUnderBridges)
+    }
+
+    private fun buildLocationsRequestBody(
+        locationsJson: String,
         model: TruckRoutingModel,
         avoidUnderBridges: List<RoutingBridgeConstraint>,
     ): String {
@@ -64,8 +123,7 @@ class LiveValhallaPathRouter(
         return """
         {
           "locations": [
-            {"lat": ${start.latitude}, "lon": ${start.longitude}},
-            {"lat": ${end.latitude}, "lon": ${end.longitude}}
+            $locationsJson
           ],
           "costing": "${ValhallaTruckCosting.COSTING}",
           "directions_options": { "units": "kilometers" },
@@ -90,10 +148,11 @@ class LiveValhallaPathRouter(
         return "[ $polys ]"
     }
 
-    private fun parseResponse(
+    private fun parseTripResponse(
         raw: String,
         preferences: TruckRoutingPreferences,
         customModelSnippet: String,
+        idPrefix: String = "valhalla",
     ): PathResult {
         if (raw.contains("\"error\"") && !raw.contains("\"trip\"")) {
             val msg = Regex(""""error"\s*:\s*"([^"]+)"""").find(raw)?.groupValues?.get(1)
@@ -114,7 +173,7 @@ class LiveValhallaPathRouter(
         }
         return PathResult.Ok(
             RoutePath(
-                id = "valhalla-${points.first().latitude},${points.first().longitude}" +
+                id = "$idPrefix-${points.first().latitude},${points.first().longitude}" +
                     "->${points.last().latitude},${points.last().longitude}",
                 points = points,
                 durationSeconds = durationSeconds,
@@ -123,6 +182,59 @@ class LiveValhallaPathRouter(
                 customModelSnippet = customModelSnippet,
             ),
         )
+    }
+
+    private fun parseOptimizedResponse(
+        raw: String,
+        preferences: TruckRoutingPreferences,
+        customModelSnippet: String,
+        locationCount: Int,
+    ): OptimizedTourResult {
+        when (
+            val pathResult = parseTripResponse(
+                raw = raw,
+                preferences = preferences,
+                customModelSnippet = customModelSnippet,
+                idPrefix = "valhalla-opt",
+            )
+        ) {
+            is PathResult.Blocked -> return OptimizedTourResult.Blocked(pathResult.reason)
+            is PathResult.Ok -> {
+                val indices = extractOriginalIndices(raw)
+                if (indices.size != locationCount) {
+                    return OptimizedTourResult.Blocked(
+                        reason = "Valhalla optimized_route returned ${indices.size} " +
+                            "location indices; expected $locationCount",
+                    )
+                }
+                if (indices.first() != 0 || indices.last() != locationCount - 1) {
+                    return OptimizedTourResult.Blocked(
+                        reason = "Valhalla optimized_route must keep start and end fixed",
+                    )
+                }
+                if (indices.toSet().size != locationCount || indices.any { it !in 0 until locationCount }) {
+                    return OptimizedTourResult.Blocked(
+                        reason = "Valhalla optimized_route returned invalid original_index set",
+                    )
+                }
+                return OptimizedTourResult.Ok(
+                    orderedOriginalIndices = indices,
+                    path = pathResult.path,
+                )
+            }
+        }
+    }
+
+    internal fun extractOriginalIndices(raw: String): List<Int> {
+        val locationsBlock = Regex(""""locations"\s*:\s*\[(.*?)\]\s*,\s*"legs"""", RegexOption.DOT_MATCHES_ALL)
+            .find(raw)
+            ?.groupValues
+            ?.get(1)
+            ?: return emptyList()
+        return Regex(""""original_index"\s*:\s*(\d+)""")
+            .findAll(locationsBlock)
+            .map { it.groupValues[1].toInt() }
+            .toList()
     }
 
     internal fun extractShapePoints(raw: String): List<LatLngPoint> {
@@ -158,7 +270,8 @@ class LiveValhallaPathRouter(
             val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15_000
-                readTimeout = 30_000
+                // Optimized tours (matrix + TSP) can exceed a single /route.
+                readTimeout = 60_000
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("Accept", "application/json")

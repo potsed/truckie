@@ -267,6 +267,15 @@ class LocalFeatureFlagsTest {
     }
 
     @Test
+    fun valhallaOptimizedFlagKey() {
+        assertTrue(FlagKeys.VALHALLA_OPTIMIZED == "ff_valhalla_optimized")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.VALHALLA_OPTIMIZED))
+        flags.setEnabled(FlagKeys.VALHALLA_OPTIMIZED, true)
+        assertTrue(flags.isEnabled(FlagKeys.VALHALLA_OPTIMIZED))
+    }
+
+    @Test
     fun activeTourFlagKey() {
         assertTrue(FlagKeys.ACTIVE_TOUR == "ff_active_tour")
         val flags = LocalFeatureFlags()

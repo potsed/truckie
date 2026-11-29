@@ -145,6 +145,14 @@ object FlagKeys {
      */
     const val VALHALLA_LIVE = "ff_valhalla_live"
     /**
+     * Valhalla native optimized route for Optimise (ATNA-124): one
+     * `/optimized_route` call (truck costing, start/end fixed, intermediates
+     * reordered on the road network) instead of geographicTourOrder + N×
+     * `/route`. Requires [VALHALLA_LIVE] + live endpoint; falls back to
+     * PathRouter tour when unavailable. On in debug dogfood.
+     */
+    const val VALHALLA_OPTIMIZED = "ff_valhalla_optimized"
+    /**
      * While navigating, always show the next destination address (upcoming stop)
      * on map-home (ATNA-83) — not turn-only chrome. Drivers may know a better way.
      * Does not touch style route overlays / MapRoutePathStyle.
