@@ -1,5 +1,6 @@
 package com.truckie1.app.ui
 
+import com.truckie1.app.settings.NavigationAppSelection
 import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.app.trips.RouteNavigateSession
 import com.truckie1.flags.FlagKeys
@@ -10,6 +11,7 @@ import com.truckie1.routing.StubPathRouter
 import com.truckie1.trips.ActiveTourSession
 import com.truckie1.trips.RouteDateChoice
 import com.truckie1.trips.StopKind
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -268,5 +270,39 @@ class MapHomeControllerTest {
         assertEquals(c.sheetValue, state.sheetValue)
         assertEquals(path, state.navigatePathPoints)
         assertTrue(state.summaryStrip.isNotBlank())
+    }
+
+    @Test
+    fun navigateBlockedSurfacesNoticeNotSilent() = runBlocking {
+        val flags = LocalFeatureFlags(
+            mapOf(
+                FlagKeys.MAP_HOME to true,
+                FlagKeys.ROUTE_START_END to true,
+                FlagKeys.ADDRESS_AUTOCOMPLETE to true,
+                FlagKeys.NAVIGATE to true,
+                FlagKeys.NAVIGATE_MULTI_STOP to true,
+            ),
+        )
+        val c = controller(flags = flags)
+        assertTrue(
+            c.createRoute(
+                CreateRouteInput(
+                    name = "Run",
+                    dateChoice = RouteDateChoice.TODAY,
+                    customDate = null,
+                    start = verified("Depot", -27.4, 153.0),
+                    end = verified("Yard", -27.5, 153.1),
+                ),
+            ),
+        )
+        val result = c.navigate(
+            vehicle = null,
+            selection = NavigationAppSelection.InAppTruckie,
+        )
+        assertTrue(result is RouteNavigateSession.Result.Blocked)
+        assertEquals(
+            "Active vehicle required for constrained Navigate",
+            c.navigateNotice,
+        )
     }
 }

@@ -39,6 +39,7 @@ Feature: Navigate uses multi-stop tour path
     And no active vehicle
     When the driver taps Navigate
     Then Navigate is blocked until an active vehicle is selected
+    And the route sheet shows the block reason (no silent failure)
 
   Scenario: Shared ActiveTourPath with map polyline
     Given ff_navigate_multi_stop and ff_map_route_polyline are enabled

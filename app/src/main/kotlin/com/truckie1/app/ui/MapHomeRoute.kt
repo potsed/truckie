@@ -116,8 +116,14 @@ internal fun MapHomeRouteContent(
         controller.nextDestinationAddress()
     }
 
-    val routingGeometryNotice = remember(app.featureFlags, uiTick) {
-        ValhallaLiveCatalog.homeSheetDegradedNotice(app.featureFlags).ifBlank { null }
+    val routingGeometryNotice = remember(
+        app.featureFlags,
+        controller.navigateNotice,
+        uiTick,
+    ) {
+        // Prefer Navigate block reason over Valhalla degraded stub notice.
+        controller.navigateNotice
+            ?: ValhallaLiveCatalog.homeSheetDegradedNotice(app.featureFlags).ifBlank { null }
     }
     MapHomeScreen(
         state = controller.uiState(displayPathPoints = displayPathPoints).copy(
@@ -158,7 +164,7 @@ internal fun MapHomeRouteContent(
                             runCatching { context.startActivity(intent) }
                         }
                     }
-                    else -> Unit
+                    else -> bump() // Surface Blocked / MissingEndpoints via navigateNotice
                 }
             }
         },
