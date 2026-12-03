@@ -9,6 +9,7 @@ import com.truckie1.app.trips.VerifiedRouteEndpointBuilder
 import com.truckie1.app.trips.VerifiedRouteStopBuilder
 import com.truckie1.app.settings.NavigationAppSelection
 import com.truckie1.flags.FeatureFlags
+import com.truckie1.flags.FlagKeys
 import com.truckie1.profiles.Vehicle
 import com.truckie1.routing.LatLngPoint
 import com.truckie1.trips.Route
@@ -187,18 +188,46 @@ class MapHomeController(
         vehicle: Vehicle?,
         selection: NavigationAppSelection,
     ): RouteNavigateSession.Result {
+        val bufferM = clearanceBufferM()
+        val reuse = NavigateReuseComputedRouteCatalog.isEnabled(flags)
+        val previewKey = polylineSession.previewCacheKey(
+            route = route,
+            vehicle = vehicle,
+            bufferM = bufferM,
+            bridgePassage = flags.isEnabled(FlagKeys.BRIDGE_PASSAGE),
+            valhallaLive = flags.isEnabled(FlagKeys.VALHALLA_LIVE),
+            currentLocation = RoutePathFromLocationCatalog.approachFix(
+                flags = flags,
+                currentLocation = currentLocation,
+            ),
+            routePathFromLocation = flags.isEnabled(FlagKeys.ROUTE_PATH_FROM_LOCATION),
+        )
+        val computed = if (reuse) {
+            polylineSession.lastConstrainedPath(previewKey)
+        } else {
+            polylineSession.lastOptimisedPath()
+        }
         val result = navigateSession.start(
             flags = flags,
             route = route,
             vehicle = vehicle,
-            bufferM = clearanceBufferM(),
+            bufferM = bufferM,
             selection = selection,
-            optimisedPath = polylineSession.lastOptimisedPath(),
+            optimisedPath = computed,
             currentLocation = currentLocation,
         )
         if (result is RouteNavigateSession.Result.Ready) {
-            navigatePathPoints = result.path.points
-            polylineRevision += 1
+            val points = result.path.points
+            // Home polyline already shows session preview/Optimise; skip revision
+            // bump when reuse hits that cache (empty or identical navigate points).
+            val skipRedraw = reuse &&
+                computed != null &&
+                NavigateReuseComputedRouteCatalog.skipsIdenticalPolylineRedraw &&
+                (navigatePathPoints.isEmpty() || points == navigatePathPoints)
+            navigatePathPoints = points
+            if (!skipRedraw) {
+                polylineRevision += 1
+            }
         }
         return result
     }

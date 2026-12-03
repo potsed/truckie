@@ -199,6 +199,13 @@ object FlagKeys {
      */
     const val NAVIGATE_MULTI_STOP = "ff_navigate_multi_stop"
     /**
+     * Navigate reuses already-computed constrained route (ATNA-135): prefer
+     * MapRoutePolylineSession Optimise / home-preview geometry via ActiveTourPath
+     * instead of recalculating / redrawing the tour from scratch. Defaults on.
+     * No new navigation stack.
+     */
+    const val NAVIGATE_REUSE_COMPUTED_ROUTE = "ff_navigate_reuse_computed_route"
+    /**
      * Route path approach from current location (ATNA-99): ActiveTourPath
      * prepends a PathRouter leg from the fused fix to route start, then
      * ordered stops → end. When no fix, falls back to start → stops → end.

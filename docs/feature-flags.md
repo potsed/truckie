@@ -42,6 +42,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_route_start_end` | Create route requires verified start + end (same place = round trip) on the map-home sheet | off (on in debug) |
 | `ff_navigate` | Navigate: PathRouter path always in-app on MapLibre; Settings may pick installed app for post-route handoff only | off (on in debug) |
 | `ff_navigate_multi_stop` | Navigate multi-stop tour (ATNA-87): same ordered PathRouter / MultiStopTourComposer geometry as Optimise + map polyline via ActiveTourPath; start→end-only Navigate deleted | **on** (defaults on) |
+| `ff_navigate_reuse_computed_route` | Navigate reuses already-computed constrained route (ATNA-135): prefer MapRoutePolylineSession Optimise / home-preview geometry via ActiveTourPath instead of full PathRouter recalculation / identical-point redraw. No new navigation stack. See `features/navigate_reuse_computed_route.feature` | **on** (defaults on; on in debug) |
 | `ff_route_path_from_location` | Route path approach (ATNA-99): ActiveTourPath prepends PathRouter leg from fused current location → route start → ordered stops → end; without a fix falls back to start→stops→end | **on** (defaults on) |
 | `ff_async_routing_io` | Async Valhalla + Nominatim I/O (ATNA-88 / P1-3): live PathRouter + Nominatim are suspend and hop off Compose main; sync-on-main live HTTP deleted. Does **not** enable `ff_valhalla_live` | **on** (defaults on) |
 | `ff_room_route_persist` | Room-persist active route + stops (ATNA-89 / P1-4): Real AppDataSource ActiveTour read/write through Room; demo stays isolated read-only in-memory; `exportSchema` + Migration 1→2; no main-thread Room allow | **on** (defaults on) |
@@ -152,7 +153,10 @@ enablement. Catalogs encode the contracts; Gherkin lives under `features/`.
    TRACKING enter paths).
 10. Route start/end (`ff_route_start_end`) requires verified autocomplete suggestions for
     Create route start and end. Same place (or round-trip checkbox) is a valid round trip.
-11. Navigate (`ff_navigate`) always calculates a PathRouter path in-app (stub until live Valhalla)
+11. Navigate (`ff_navigate`) always calculates a PathRouter path in-app (stub until live Valhalla).
+    With `ff_navigate_reuse_computed_route` (ATNA-135, defaults on), Navigate prefers the
+    already-computed MapRoutePolylineSession Optimise / home-preview geometry via
+    ActiveTourPath — no full tour recalculation or identical-point polyline redraw.
     with truck preferences (bridges, weight, tolls, soft non-residential through-routes with
     minimised residential penetration, Fastest/Cheapest among safe). Draws on the same
     MapLibre map. Settings key `navigation_app_package` defaults to `com.truckie1.in_app`;

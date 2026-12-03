@@ -7,8 +7,10 @@ import com.truckie1.trips.Route
 
 /**
  * Caches MultiStopTourComposer geometry for map home polyline reuse
- * (`ff_map_route_polyline`, ATNA-88). Holds last Optimise path and a keyed
- * preview compose so Compose never re-enters PathRouter from `remember`.
+ * (`ff_map_route_polyline`, ATNA-88) and Navigate reuse (ATNA-135).
+ * Holds last Optimise path and a keyed preview compose so Compose never
+ * re-enters PathRouter from `remember`, and Navigate can prefer that
+ * constrained geometry instead of recalculating from scratch.
  */
 class MapRoutePolylineSession {
     private var optimisedPath: RoutePath? = null
@@ -20,6 +22,15 @@ class MapRoutePolylineSession {
     fun rememberOptimised(path: RoutePath?) {
         optimisedPath = path
     }
+
+    /**
+     * Constrained geometry already computed for this route (ATNA-135).
+     * Prefer Optimise cache; else matching home-preview compose.
+     * Used by Navigate so guidance does not recalculate from scratch.
+     */
+    fun lastConstrainedPath(previewKey: String): RoutePath? =
+        optimisedPath?.takeIf { it.points.size >= 2 }
+            ?: cachedPreview(previewKey)?.takeIf { it.points.size >= 2 }
 
     fun previewCacheKey(
         route: Route?,
