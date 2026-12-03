@@ -1,20 +1,24 @@
-Feature: Map overlay z-order — stops above route above others
+Feature: Map overlay z-order — puck above stops above route above others
   As a single-owner-operator driver
-  I want stop markers drawn above the route line, with bridges and other overlays below
-  So that pickup/drop-off pins stay readable over the polyline and W5-8 markers
+  I want the blue location puck drawn above stop markers, with the route line
+  next and bridges / other overlays below
+  So that my position stays visible over pins and the polyline
 
-  # ATNA-122. Daniel: stop points top layer, route lines next, other layers below.
-  # Use MapLibre native Style.addLayerAbove / addLayerBelow (not Annotation zIndex).
-  # Existing product flags still gate each overlay; this flag gates the stack order.
+  # ATNA-122 + Daniel 2026-12-03: location blue puck/dot topmost, then stop
+  # points, route lines, other layers below. MapLibre native Style.addLayerAbove
+  # / addLayerBelow (not Annotation zIndex). LocationComponent layer ids
+  # (mapbox-location-*-layer). Same ff_map_overlay_z_order — layer-order fix
+  # only; no new control path / Annotation revival.
 
-  @ff_map_overlay_z_order @ff_stop_markers @ff_map_route_polyline @ff_bridge_markers
-  Scenario: Truckie overlays stack stops above route above bridges
+  @ff_map_overlay_z_order @ff_stop_markers @ff_map_route_polyline @ff_bridge_markers @ff_map_location_puck
+  Scenario: Truckie overlays stack with location puck topmost
     Given feature flag "ff_map_overlay_z_order" is enabled
-    And bridge, stop, and route style layers are bound on the live MapLibre style
+    And bridge, stop, route, and LocationComponent layers are bound on the live MapLibre style
     When MapStyleOverlayBind reconciles overlay z-order
     Then style layer order bottom-to-top places bridges below the route line
     And the route line is below the stop symbol layer
-    And stop points are the topmost Truckie overlay layer
+    And LocationComponent puck layers sit above the stop symbol layer
+    And the blue location puck is the topmost map overlay
 
   @ff_map_overlay_z_order
   Scenario: Layer placement uses MapLibre native addLayerAbove
@@ -28,3 +32,4 @@ Feature: Map overlay z-order — stops above route above others
     Given feature flag "ff_map_overlay_z_order" is disabled
     Then MapOverlayZOrderCatalog reports disabled
     And when the flag is enabled the catalog reports enabled with native layer ordering
+    And locationPuckTopmost is true

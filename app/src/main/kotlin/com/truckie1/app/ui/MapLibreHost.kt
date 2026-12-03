@@ -205,7 +205,7 @@ internal class MapLibreHost(
      *
      * Bind order: bridges → optional mid (LocationComponent puck) → route →
      * stops, then [MapStyleOverlayBind.reconcileOverlayZOrder] so MapLibre
-     * native layer order is **stops top, route next, others below**.
+     * native layer order is **puck topmost**, then stops → route → bridges.
      * Callers must not also invoke bindStops/bindRoute/bindBridges in parallel.
      */
     fun applyOverlays(
@@ -223,8 +223,8 @@ internal class MapLibreHost(
             style = style,
             bridges = snapshot.bridges,
         )
-        // LocationComponent inserts its own layers; reconcile lifts Truckie
-        // overlays above them while keeping stops > route > bridges.
+        // LocationComponent inserts its own layers mid-bind; reconcile restacks
+        // Truckie overlays then lifts puck layers above stops.
         afterBridgesBeforeRoute?.invoke()
         bindRoutePath(
             mapView = mapView,

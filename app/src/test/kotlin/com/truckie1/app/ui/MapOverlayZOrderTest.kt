@@ -2,14 +2,15 @@ package com.truckie1.app.ui
 
 import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
+import org.maplibre.android.location.LocationComponentConstants
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Overlay stack order (ATNA-122): stops top, route next, others below —
- * via MapLibre native [org.maplibre.android.maps.Style.addLayerAbove].
+ * Overlay stack order (ATNA-122 + puck topmost): LocationComponent above
+ * stops above route above bridges — via MapLibre native addLayerAbove.
  *
  * Gherkin: features/map_overlay_z_order.feature
  */
@@ -23,6 +24,7 @@ class MapOverlayZOrderTest {
         assertTrue(MapOverlayZOrderCatalog.ENABLED_BY_DEFAULT_IN_DEBUG)
         assertTrue(MapOverlayZOrderCatalog.usesNativeAddLayerAbove)
         assertFalse(MapOverlayZOrderCatalog.usesAnnotationZIndex)
+        assertTrue(MapOverlayZOrderCatalog.locationPuckTopmost)
         val flags = LocalFeatureFlags()
         assertFalse(MapOverlayZOrderCatalog.isEnabled(flags))
         MapOverlayZOrderCatalog.setEnabled(flags, true)
@@ -44,14 +46,26 @@ class MapOverlayZOrderTest {
     }
 
     @Test
+    fun locationLayerIdsMatchMapLibreConstants() {
+        assertTrue(
+            MapOverlayZOrder.locationLayerIdsBottomToTop.contains(
+                LocationComponentConstants.FOREGROUND_LAYER,
+            ),
+        )
+        assertTrue(MapOverlayZOrder.isLocationLayerId(LocationComponentConstants.FOREGROUND_LAYER))
+        assertFalse(MapOverlayZOrder.isLocationLayerId(MapStyleOverlayIds.STOP_LAYER))
+        assertFalse(MapOverlayZOrder.isLocationLayerId("mapbox-location-source"))
+    }
+
+    @Test
     fun relativeOrderFiltersAndPreservesStackAmongOverlays() {
         val styleBottomToTop = listOf(
             "background",
             "road",
             MapStyleOverlayIds.BRIDGE_LAYER,
-            "mapbox-location-layer",
             MapStyleOverlayIds.ROUTE_LAYER,
             MapStyleOverlayIds.STOP_LAYER,
+            LocationComponentConstants.FOREGROUND_LAYER,
             "poi-label",
         )
         assertEquals(
@@ -63,6 +77,8 @@ class MapOverlayZOrderTest {
             MapOverlayZOrder.overlayIdsInStackOrder(styleBottomToTop),
         )
         assertTrue(MapOverlayZOrder.isCorrectRelativeOrder(styleBottomToTop))
+        assertTrue(MapOverlayZOrder.isLocationPuckAboveOverlays(styleBottomToTop))
+        assertFalse(MapOverlayZOrder.needsReconcile(styleBottomToTop))
     }
 
     @Test
@@ -86,6 +102,19 @@ class MapOverlayZOrderTest {
             MapStyleOverlayIds.ROUTE_LAYER,
         )
         assertFalse(MapOverlayZOrder.isCorrectRelativeOrder(wrong))
+        assertTrue(MapOverlayZOrder.needsReconcile(wrong))
+    }
+
+    @Test
+    fun detectsWhenPuckSitsBelowStops() {
+        val wrong = listOf(
+            MapStyleOverlayIds.BRIDGE_LAYER,
+            MapStyleOverlayIds.ROUTE_LAYER,
+            LocationComponentConstants.FOREGROUND_LAYER,
+            MapStyleOverlayIds.STOP_LAYER,
+        )
+        assertTrue(MapOverlayZOrder.isCorrectRelativeOrder(wrong))
+        assertFalse(MapOverlayZOrder.isLocationPuckAboveOverlays(wrong))
         assertTrue(MapOverlayZOrder.needsReconcile(wrong))
     }
 

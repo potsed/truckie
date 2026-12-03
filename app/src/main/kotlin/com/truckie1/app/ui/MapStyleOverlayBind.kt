@@ -24,7 +24,7 @@ object MapStyleOverlayBind {
     /** Stop pins: iconImage only (number baked into style image sprite). */
     const val stopSymbolLayerUsesIconOnly: Boolean = true
     const val stopSymbolLayerUsesTextField: Boolean = false
-    /** Stops top, route next, bridges below — MapLibre Style layer APIs. */
+    /** Puck topmost, then stops → route → bridges — MapLibre Style layer APIs. */
     const val usesNativeOverlayZOrder: Boolean = true
     const val reconcilesOverlayZOrderAfterBind: Boolean = true
     const val usesAnnotationZIndex: Boolean = false
@@ -127,7 +127,7 @@ object MapStyleOverlayBind {
         ensureRouteLineLayer(style)
     }
 
-    /** Lift Truckie overlays into stops → route → bridges stack order. */
+    /** Restack Truckie overlays then lift LocationComponent puck above stops. */
     fun reconcileOverlayZOrder(style: Style) {
         MapOverlayZOrder.reconcile(style)
     }
