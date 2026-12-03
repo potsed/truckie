@@ -386,7 +386,7 @@ fun MapLibreMap(
                         isFollowing = followStateRef.value.isFollowing,
                     )
                     // One applyOverlays path: bridges → puck mid → route → stops,
-                    // then native z-order reconcile (stops top, route next)
+                    // then native z-order reconcile (puck topmost, then stops)
                     // (ATNA-121 / ATNA-122). No parallel inline binds.
                     mapHost.applyOverlays(
                         mapView = view,
