@@ -50,6 +50,13 @@ class MapHomeController(
         private set
     var headingUpEnabled: Boolean = MapHeadingUpCatalog.isEnabled(flags)
         private set
+    /**
+     * Non-blank when the last Navigate attempt was blocked / missing endpoints.
+     * Surfaced on the route sheet via [MapHomeUiState.routingGeometryNotice]
+     * (same strip Optimise / Valhalla degraded already uses) — no silent failure.
+     */
+    var navigateNotice: String? = null
+        private set
 
     fun setSheetValue(value: RouteSheetValue) {
         sheetValue = value
@@ -62,6 +69,7 @@ class MapHomeController(
             navigateSession.clear()
             polylineSession.clear()
             navigatePathPoints = emptyList()
+            navigateNotice = null
             polylineRevision += 1
             if (route != null && route!!.stops.isNotEmpty()) {
                 sheetValue = RouteSheetValue.Half
@@ -101,6 +109,7 @@ class MapHomeController(
         navigateSession.clear()
         polylineSession.clear()
         navigatePathPoints = emptyList()
+        navigateNotice = null
         polylineRevision += 1
         sheetValue = RouteSheetValue.Half
         return true
@@ -216,17 +225,30 @@ class MapHomeController(
             optimisedPath = computed,
             currentLocation = currentLocation,
         )
-        if (result is RouteNavigateSession.Result.Ready) {
-            val points = result.path.points
-            // Home polyline already shows session preview/Optimise; skip revision
-            // bump when reuse hits that cache (empty or identical navigate points).
-            val skipRedraw = reuse &&
-                computed != null &&
-                NavigateReuseComputedRouteCatalog.skipsIdenticalPolylineRedraw &&
-                (navigatePathPoints.isEmpty() || points == navigatePathPoints)
-            navigatePathPoints = points
-            if (!skipRedraw) {
-                polylineRevision += 1
+        when (result) {
+            is RouteNavigateSession.Result.Ready -> {
+                val points = result.path.points
+                // Home polyline already shows session preview/Optimise; skip revision
+                // bump when reuse hits that cache (empty or identical navigate points).
+                val skipRedraw = reuse &&
+                    computed != null &&
+                    NavigateReuseComputedRouteCatalog.skipsIdenticalPolylineRedraw &&
+                    (navigatePathPoints.isEmpty() || points == navigatePathPoints)
+                navigatePathPoints = points
+                navigateNotice = null
+                if (!skipRedraw) {
+                    polylineRevision += 1
+                }
+            }
+            is RouteNavigateSession.Result.Blocked -> {
+                navigateNotice = result.reason
+            }
+            RouteNavigateSession.Result.MissingEndpoints -> {
+                navigateNotice = "Add verified start and end before Navigate"
+            }
+            RouteNavigateSession.Result.FlagOff -> {
+                // Capability gated off — no sheet spam.
+                navigateNotice = null
             }
         }
         return result
