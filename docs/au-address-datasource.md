@@ -175,17 +175,17 @@ Keeping ETL single-source is part of the performance plan — no merge tax.
 
 ---
 
-## Scaffold (#70) + QLD ETL (ATNA-111)
+## Scaffold (#70) + QLD ETL (ATNA-111) + national slices (ATNA-115)
 
-- Flag `ff_owned_address_pack` (off by default; on in debug)
-- QLD Kallangur dogfood bootstrap + schema types + `CachedAddressPackRepository`
+- Flag `ff_owned_address_pack` (**defaults on**)
+- AU national dogfood bootstrap (Kallangur QLD cluster + tiny per-state G-NAF samples)
+- `CachedAddressPackRepository` + state-slice merge (`AddressPackMerge`) — one search path
 - `OwnedAddressAutocomplete` when flag on (Nominatim typeahead until pack hit)
-- ETL: `tools/gnaf-etl/gnaf_to_owned_pack.py` — see [`docs/owned-address-pack.md`](owned-address-pack.md)
-- Unit tests + Gherkin — **no** national G-NAF dump; full QLD via Release download
+- ETL: `tools/gnaf-etl/gnaf_to_owned_pack.py --all-states` — see [`docs/owned-address-pack.md`](owned-address-pack.md)
+- Unit tests + Gherkin — **no** full national G-NAF dump in APK/git; state packs via Release
 
 ## Next build steps
 
-1. Publish full QLD Release asset + bump `REMOTE_VERSION` when ready
+1. Publish full state Release assets (`act|nsw|…|wa-gnaf-<semver>.json`) + bump `REMOTE_VERSION` when ready
 2. Optional on-device FTS / Room derived index for larger packs
-3. State slices beyond QLD
-4. Attribution in Licenses screen (pack `source` + `docs/licenses.md` already cite G-NAF)
+3. Attribution in Licenses screen (pack `source` + `docs/licenses.md` already cite G-NAF)

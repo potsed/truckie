@@ -30,7 +30,7 @@ class AddressPackRepositoryTest {
     }
 
     @Test
-    fun emptyCacheSeedsFromBundledQldSlice() {
+    fun emptyCacheSeedsFromBundledAuNationalSample() {
         val repo = freshRepo()
         assertNull(repo.cachedVersion())
 
@@ -39,6 +39,10 @@ class AddressPackRepositoryTest {
         assertEquals(OwnedAddressPack.REGION, first.manifest.region)
         assertEquals(OwnedAddressPack.BOOTSTRAP_VERSION, first.manifest.version)
         assertTrue(first.addresses.any { it.id == "GAQLD163067541" })
+        assertEquals(
+            OwnedAddressPack.AU_STATES.toSet(),
+            first.addresses.map { it.state.uppercase() }.toSet(),
+        )
         assertEquals(OwnedAddressPack.BOOTSTRAP_VERSION, repo.cachedVersion())
 
         val second = repo.loadActive()
@@ -51,15 +55,15 @@ class AddressPackRepositoryTest {
         val remoteJson = """
             {
               "manifest": {
-                "region": "QLD",
-                "version": "0.2.0",
-                "generatedAt": "2026-11-28",
+                "region": "AU",
+                "version": "0.3.0",
+                "generatedAt": "2026-12-04",
                 "schemaVersion": 1,
                 "recordCount": 1,
                 "source": {
                   "name": "Geoscape G-NAF",
                   "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-                  "retrievedAt": "2026-11-28"
+                  "retrievedAt": "2026-12-04"
                 }
               },
               "addresses": [
@@ -77,7 +81,7 @@ class AddressPackRepositoryTest {
                   "source": {
                     "name": "Geoscape G-NAF",
                     "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-                    "retrievedAt": "2026-11-28"
+                    "retrievedAt": "2026-12-04"
                   }
                 }
               ]
@@ -86,16 +90,17 @@ class AddressPackRepositoryTest {
         val repo = freshRepo(FixedPayloadAddressPackDownloader(remoteJson))
         repo.loadActive()
 
-        val result = repo.refresh(OwnedAddressPack.remoteManifest().copy(version = "0.2.0"))
+        val result = repo.refresh(OwnedAddressPack.remoteManifest().copy(version = "0.3.0"))
         assertTrue(result is AddressPackRefreshResult.Updated)
         val updated = (result as AddressPackRefreshResult.Updated).pack
-        assertEquals("0.2.0", updated.manifest.version)
+        assertEquals("0.3.0", updated.manifest.version)
+        assertEquals("AU", updated.manifest.region)
         assertEquals(AddressPackSource.CACHE, updated.source)
         assertTrue(updated.addresses.any { it.id == "GAQLD999999999" })
-        assertEquals("0.2.0", repo.cachedVersion())
+        assertEquals("0.3.0", repo.cachedVersion())
 
         val reloaded = repo.loadActive()
-        assertEquals("0.2.0", reloaded.manifest.version)
+        assertEquals("0.3.0", reloaded.manifest.version)
         assertEquals(AddressPackSource.CACHE, reloaded.source)
     }
 

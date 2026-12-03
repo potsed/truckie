@@ -5,10 +5,12 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Local-first G-NAF address pack lifecycle (ATNA-111).
+ * Local-first G-NAF address pack lifecycle (ATNA-111 / ATNA-115).
  *
- * - [loadActive] never networks: bundled QLD slice → disk cache.
+ * - [loadActive] never networks: bundled AU national sample → disk cache.
  * - [refresh] downloads only when remote version is newer (bridges pattern).
+ * - AU whole-pack replace **or** G-NAF state-slice merge into the AU cache
+ *   (same dataset only — never multi-source blends).
  *
  * Gherkin: features/owned_au_address_pack.feature
  */
@@ -125,14 +127,31 @@ class CachedAddressPackRepository(
 
     override fun refresh(remote: AddressPackManifest): AddressPackRefreshResult {
         val current = loadActive()
-        if (remote.region != region) {
+        val remoteRegion = remote.region.trim().uppercase()
+        if (!OwnedAddressPack.isValidPackRegion(remoteRegion)) {
+            return AddressPackRefreshResult.Failed(
+                reason = "Unsupported address pack region: ${remote.region}",
+                fallback = current,
+            )
+        }
+        val isStateSlice = remoteRegion != OwnedAddressPack.REGION
+        if (!isStateSlice && remoteRegion != region.uppercase()) {
             return AddressPackRefreshResult.Failed(
                 reason = "Region mismatch: expected $region, got ${remote.region}",
                 fallback = current,
             )
         }
         val currentVersion = cachedVersion() ?: current.manifest.version
-        if (!AddressPackVersions.isNewer(remote.version, currentVersion)) {
+        // State slices may still refresh when their payload is newer than the
+        // bootstrap sample stamp even if the AU envelope version string matches.
+        if (!isStateSlice && !AddressPackVersions.isNewer(remote.version, currentVersion)) {
+            val fromCache = readCache() ?: current.copy(source = AddressPackSource.CACHE)
+            return AddressPackRefreshResult.Unchanged(fromCache)
+        }
+        if (isStateSlice &&
+            !AddressPackVersions.isNewer(remote.version, currentVersion) &&
+            !currentVersion.endsWith("-sample")
+        ) {
             val fromCache = readCache() ?: current.copy(source = AddressPackSource.CACHE)
             return AddressPackRefreshResult.Unchanged(fromCache)
         }
@@ -143,11 +162,19 @@ class CachedAddressPackRepository(
             )
         }
         val remotePack = AddressPackJson.parse(bytes.toString(Charsets.UTF_8)).copy(
-            manifest = remote,
+            manifest = remote.copy(region = remoteRegion),
             source = AddressPackSource.CACHE,
         )
-        writeCache(remotePack)
-        return AddressPackRefreshResult.Updated(remotePack)
+        val toStore = if (isStateSlice) {
+            AddressPackMerge.mergeStateSlice(current, remotePack)
+        } else {
+            remotePack.copy(
+                manifest = remote.copy(region = OwnedAddressPack.REGION),
+                source = AddressPackSource.CACHE,
+            )
+        }
+        writeCache(toStore)
+        return AddressPackRefreshResult.Updated(toStore)
     }
 
     private fun readCache(): AddressPack? {

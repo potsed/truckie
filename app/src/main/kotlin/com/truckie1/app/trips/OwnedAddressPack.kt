@@ -4,7 +4,8 @@ import com.truckie1.flags.FeatureFlags
 import com.truckie1.flags.FlagKeys
 
 /**
- * Owned AU address pack — Truckie's stop-geocode **source of truth** (ATNA-109 / ATNA-111).
+ * Owned AU address pack — Truckie's stop-geocode **source of truth**
+ * (ATNA-109 / ATNA-111 / ATNA-115).
  *
  * Gherkin: features/owned_au_address_pack.feature
  * Plan: docs/au-address-datasource.md
@@ -14,38 +15,88 @@ import com.truckie1.flags.FlagKeys
  * other address datasets. Nominatim = typeahead UI at most until G-NAF resolves
  * the hit (not SoT).
  *
- * National G-NAF is **not** APK-bundled. Bootstrap is a QLD Kallangur dogfood
- * slice; versioned region packs download like bridges.
+ * National coverage uses **G-NAF state slices** (ACT…WA). QLD Kallangur was the
+ * dogfood-first bootstrap; APK still ships a tiny multi-state sample only —
+ * never a full national dump. Downloadable state packs refresh/merge into the
+ * on-device AU cache like bridges.
  */
 object OwnedAddressPack {
     const val FLAG_KEY: String = FlagKeys.OWNED_ADDRESS_PACK
 
-    /** Bootstrap / QLD Kallangur dogfood stamp (ATNA-111). */
-    const val BOOTSTRAP_VERSION: String = "0.1.0-kallangur-sample"
+    /** Ship / select-user default after ATNA-115. */
+    const val DEFAULT_ENABLED: Boolean = true
+    const val ENABLED_BY_DEFAULT_IN_DEBUG: Boolean = true
 
-    /** First published remote QLD pack semver (attach Release asset when publishing). */
-    const val REMOTE_VERSION: String = "0.1.0"
+    /** Bootstrap / AU national dogfood stamp (tiny multi-state sample). */
+    const val BOOTSTRAP_VERSION: String = "0.2.0-national-sample"
 
-    const val REGION: String = "QLD"
+    /** First published remote state-pack semver (attach Release assets when publishing). */
+    const val REMOTE_VERSION: String = "0.2.0"
+
+    /** Active on-device pack region after national expansion (ATNA-115). */
+    const val REGION: String = "AU"
+
+    val AU_STATES: List<String> = listOf(
+        "ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA",
+    )
 
     const val ASSET_PATH: String = "addresses/au_sample_addresses.json"
 
     const val REPO_URL: String = "https://github.com/potsed/truckie"
 
     /**
-     * GitHub Release asset URL for the QLD G-NAF pack envelope (JSON).
-     * Publish via `tools/gnaf-etl` then attach as
-     * `qld-gnaf-$REMOTE_VERSION.json` on tag `address-pack-v$REMOTE_VERSION`.
+     * GitHub Release asset URL for a combined AU G-NAF pack envelope (JSON).
+     * Prefer per-state slices via [statePackSpecs] for size; this remains the
+     * optional whole-AU download path.
      */
     const val DOWNLOAD_URL: String =
         "$REPO_URL/releases/download/address-pack-v$REMOTE_VERSION/" +
-            "qld-gnaf-$REMOTE_VERSION.json"
+            "au-gnaf-$REMOTE_VERSION.json"
 
     const val SCHEMA_NOTE: String =
         "JSON primary: manifest + addresses[]. Required per row: id, lat, lon, " +
             "formatted, number, street, locality, state, postcode, precision, " +
             "source{name,url,retrievedAt}. Prefer null over inventing. " +
-            "SoT rows use unit/house/building precision. QLD-first G-NAF only."
+            "SoT rows use unit/house/building precision. G-NAF-only national " +
+            "state slices (ACT–WA); one pack/search path."
+
+    data class StatePackSpec(
+        val state: String,
+        val remoteVersion: String = REMOTE_VERSION,
+        val downloadUrl: String,
+    ) {
+        fun toManifest(
+            generatedAt: String = "2026-12-04",
+            retrievedAt: String = "2026-12-04",
+        ): AddressPackManifest = AddressPackManifest(
+            region = state,
+            version = remoteVersion,
+            generatedAt = generatedAt,
+            source = AddressSource(
+                name = "Geoscape G-NAF",
+                url = "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+                retrievedAt = retrievedAt,
+            ),
+            recordCount = 0,
+            schemaVersion = AddressPackManifest.SCHEMA_VERSION,
+            downloadUrl = downloadUrl,
+        )
+    }
+
+    fun statePackSpecs(version: String = REMOTE_VERSION): List<StatePackSpec> =
+        AU_STATES.map { state ->
+            StatePackSpec(
+                state = state,
+                remoteVersion = version,
+                downloadUrl = "$REPO_URL/releases/download/address-pack-v$version/" +
+                    "${state.lowercase()}-gnaf-$version.json",
+            )
+        }
+
+    fun isValidPackRegion(region: String): Boolean {
+        val normalized = region.trim().uppercase()
+        return normalized == REGION || normalized in AU_STATES
+    }
 
     fun isEnabled(flags: FeatureFlags): Boolean =
         flags.isEnabled(FlagKeys.OWNED_ADDRESS_PACK)
@@ -58,11 +109,11 @@ object OwnedAddressPack {
     fun bootstrapManifest(): AddressPackManifest = AddressPackManifest(
         region = REGION,
         version = BOOTSTRAP_VERSION,
-        generatedAt = "2026-11-28",
+        generatedAt = "2026-12-04",
         source = AddressSource(
             name = "Geoscape G-NAF",
             url = "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-            retrievedAt = "2026-11-28",
+            retrievedAt = "2026-12-04",
         ),
         recordCount = 0,
         schemaVersion = AddressPackManifest.SCHEMA_VERSION,
@@ -72,11 +123,11 @@ object OwnedAddressPack {
     fun remoteManifest(): AddressPackManifest = AddressPackManifest(
         region = REGION,
         version = REMOTE_VERSION,
-        generatedAt = "2026-11-28",
+        generatedAt = "2026-12-04",
         source = AddressSource(
             name = "Geoscape G-NAF",
             url = "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-            retrievedAt = "2026-11-28",
+            retrievedAt = "2026-12-04",
         ),
         recordCount = 0,
         schemaVersion = AddressPackManifest.SCHEMA_VERSION,

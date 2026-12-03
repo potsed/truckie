@@ -18,6 +18,7 @@ import com.truckie1.app.routing.PathBlockDetourCatalog
 import com.truckie1.app.routing.RoutingBridgePackMapper
 import com.truckie1.app.routing.ValhallaLiveCatalog
 import com.truckie1.app.routing.ValhallaOptimizedCatalog
+import com.truckie1.app.trips.OwnedAddressPack
 import com.truckie1.app.trips.RouteNavigateSession
 import com.truckie1.app.ui.ActiveTourCatalog
 import com.truckie1.app.ui.AuLowBridgesPack
@@ -253,6 +254,11 @@ class TruckieApp : Application() {
             FlagKeys.AU_TOLL_ROADS_PACK,
             TollRoadCatalog.DEFAULT_ENABLED,
         )
+        // ATNA-115: owned G-NAF address packs (national state slices) — defaults on.
+        featureFlags.seedIfAbsent(
+            FlagKeys.OWNED_ADDRESS_PACK,
+            OwnedAddressPack.DEFAULT_ENABLED,
+        )
         // ATNA-132: vehicle e-TAG serial field — defaults on.
         featureFlags.seedIfAbsent(
             FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,
@@ -335,7 +341,6 @@ class TruckieApp : Application() {
             featureFlags.seedIfAbsent(FlagKeys.VEHICLE_HEIGHT_BRIDGE_FILTER, true)
             featureFlags.seedIfAbsent(FlagKeys.BRIDGE_PASSAGE, true)
             featureFlags.seedIfAbsent(FlagKeys.AU_LOW_BRIDGES_PACK, true)
-            featureFlags.seedIfAbsent(FlagKeys.OWNED_ADDRESS_PACK, true)
             // Demo mode stays off unless persisted / Settings opt-in.
             if (DemoModeCatalog.ENABLED_BY_DEFAULT_IN_DEBUG) {
                 featureFlags.seedIfAbsent(FlagKeys.DEMO_MODE, true)
