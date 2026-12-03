@@ -34,6 +34,7 @@ import com.truckie1.app.ui.DualModeAppDataSource
 import com.truckie1.app.ui.ElectronicTollTagCatalog
 import com.truckie1.app.ui.MapRoutePolylineSession
 import com.truckie1.app.ui.NavigateMultiStopCatalog
+import com.truckie1.app.ui.NavigateReuseComputedRouteCatalog
 import com.truckie1.app.ui.RealAppDataSource
 import com.truckie1.app.ui.RoomRoutePersistCatalog
 import com.truckie1.app.ui.RoutePathFromLocationCatalog
@@ -206,6 +207,10 @@ class TruckieApp : Application() {
             NavigateMultiStopCatalog.DEFAULT_ENABLED,
         )
         featureFlags.seedIfAbsent(
+            FlagKeys.NAVIGATE_REUSE_COMPUTED_ROUTE,
+            NavigateReuseComputedRouteCatalog.DEFAULT_ENABLED,
+        )
+        featureFlags.seedIfAbsent(
             FlagKeys.ROUTE_PATH_FROM_LOCATION,
             RoutePathFromLocationCatalog.DEFAULT_ENABLED,
         )
@@ -297,6 +302,10 @@ class TruckieApp : Application() {
             featureFlags.seedIfAbsent(FlagKeys.MAP_STREET_LABELS, true)
             featureFlags.seedIfAbsent(FlagKeys.ROUTE_START_END, true)
             featureFlags.seedIfAbsent(FlagKeys.NAVIGATE, true)
+            featureFlags.seedIfAbsent(
+                FlagKeys.NAVIGATE_REUSE_COMPUTED_ROUTE,
+                NavigateReuseComputedRouteCatalog.ENABLED_BY_DEFAULT_IN_DEBUG,
+            )
             featureFlags.seedIfAbsent(FlagKeys.BRIDGE_MARKERS, true)
             featureFlags.seedIfAbsent(FlagKeys.STOP_MARKERS, true)
             featureFlags.seedIfAbsent(FlagKeys.MAP_ROUTE_POLYLINE, true)

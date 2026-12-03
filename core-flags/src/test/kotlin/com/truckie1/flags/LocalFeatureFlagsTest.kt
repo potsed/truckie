@@ -384,6 +384,15 @@ class LocalFeatureFlagsTest {
     }
 
     @Test
+    fun navigateReuseComputedRouteFlagKey() {
+        assertTrue(FlagKeys.NAVIGATE_REUSE_COMPUTED_ROUTE == "ff_navigate_reuse_computed_route")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.NAVIGATE_REUSE_COMPUTED_ROUTE))
+        flags.setEnabled(FlagKeys.NAVIGATE_REUSE_COMPUTED_ROUTE, true)
+        assertTrue(flags.isEnabled(FlagKeys.NAVIGATE_REUSE_COMPUTED_ROUTE))
+    }
+
+    @Test
     fun mapFlat2dFlagKey() {
         assertTrue(FlagKeys.MAP_FLAT_2D == "ff_map_flat_2d")
         val flags = LocalFeatureFlags()

@@ -80,4 +80,39 @@ class MapRoutePolylineSessionTest {
         assertNull(session.lastOptimisedPath())
         assertNull(session.cachedPreview(key))
     }
+
+    @Test
+    fun lastConstrainedPathPrefersOptimisedThenMatchingPreview() {
+        val session = MapRoutePolylineSession()
+        val preview = RoutePath(
+            id = "preview",
+            points = listOf(
+                LatLngPoint(-27.4, 153.0),
+                LatLngPoint(-27.45, 153.05),
+            ),
+        )
+        val optimised = RoutePath(
+            id = "optimised",
+            points = listOf(
+                LatLngPoint(-27.4, 153.0),
+                LatLngPoint(-27.5, 153.1),
+            ),
+        )
+        val key = session.previewCacheKey(
+            route = route,
+            vehicle = vehicle,
+            bufferM = 0.15,
+            bridgePassage = true,
+            valhallaLive = false,
+        )
+        assertNull(session.lastConstrainedPath(key))
+
+        session.rememberPreview(key, preview)
+        assertEquals(preview, session.lastConstrainedPath(key))
+        assertNull(session.lastConstrainedPath(key + "-stale"))
+
+        session.rememberOptimised(optimised)
+        assertEquals(optimised, session.lastConstrainedPath(key))
+        assertEquals(optimised, session.lastConstrainedPath("any-key"))
+    }
 }

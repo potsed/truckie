@@ -30,6 +30,8 @@ Feature: Navigate uses multi-stop tour path
     And Optimise has cached a multi-stop tour path for the active route
     When the driver taps Navigate
     Then Navigate uses that same optimised tour geometry
+    # ATNA-135 also reuses home preview when Optimise cache is empty —
+    # see features/navigate_reuse_computed_route.feature.
 
   Scenario: Navigate requires active vehicle for constrained tour
     Given ff_navigate and ff_navigate_multi_stop are enabled
