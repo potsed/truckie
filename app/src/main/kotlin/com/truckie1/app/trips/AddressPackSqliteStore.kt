@@ -1,0 +1,339 @@
+package com.truckie1.app.trips
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.util.JsonReader
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.nio.charset.StandardCharsets
+
+/**
+ * Derived on-device index for **full** G-NAF state packs (ATNA-146).
+ *
+ * JSON Release assets remain the wire SoT; this SQLite file is a local search
+ * index built by streaming import so multi-million-row packs never sit as one
+ * in-memory [AddressPack] list (phones OOM on NSW/VIC/QLD merges).
+ *
+ * One G-NAF path only — same rows, same ids.
+ */
+class AddressPackSqliteStore(
+    context: Context,
+    dbName: String = DB_NAME,
+) {
+    private val db: SQLiteDatabase =
+        context.applicationContext.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null)
+
+    init {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS state_meta (
+              state TEXT PRIMARY KEY NOT NULL,
+              version TEXT NOT NULL,
+              record_count INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS addresses (
+              id TEXT PRIMARY KEY NOT NULL,
+              state TEXT NOT NULL,
+              formatted TEXT NOT NULL,
+              number TEXT NOT NULL,
+              street TEXT NOT NULL,
+              locality TEXT NOT NULL,
+              postcode TEXT NOT NULL,
+              unit TEXT,
+              lat REAL NOT NULL,
+              lon REAL NOT NULL,
+              precision TEXT NOT NULL,
+              search TEXT NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS idx_addresses_search ON addresses(search)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS idx_addresses_state_locality ON addresses(state, locality)",
+        )
+    }
+
+    fun importedStates(): Set<String> {
+        val out = linkedSetOf<String>()
+        db.rawQuery("SELECT state FROM state_meta", null).use { c ->
+            while (c.moveToNext()) out += c.getString(0)
+        }
+        return out
+    }
+
+    fun hasFullCoverage(): Boolean =
+        importedStates().containsAll(OwnedAddressPack.AU_STATES)
+
+    fun stateVersion(state: String): String? {
+        db.rawQuery(
+            "SELECT version FROM state_meta WHERE state = ? LIMIT 1",
+            arrayOf(state.uppercase()),
+        ).use { c ->
+            return if (c.moveToFirst()) c.getString(0) else null
+        }
+    }
+
+    /**
+     * Replace one state's rows from a G-NAF pack JSON envelope (streamed).
+     */
+    fun importStateJson(state: String, version: String, json: ByteArray): Int =
+        importStateJson(state, version, ByteArrayInputStream(json))
+
+    fun importStateJson(state: String, version: String, input: InputStream): Int {
+        val stateU = state.trim().uppercase()
+        var count = 0
+        db.beginTransaction()
+        try {
+            db.execSQL("DELETE FROM addresses WHERE state = ?", arrayOf(stateU))
+            db.execSQL("DELETE FROM state_meta WHERE state = ?", arrayOf(stateU))
+            JsonReader(InputStreamReader(input, StandardCharsets.UTF_8)).use { reader ->
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    when (reader.nextName()) {
+                        "addresses" -> {
+                            reader.beginArray()
+                            val batch = ArrayList<Array<Any?>>(BATCH)
+                            while (reader.hasNext()) {
+                                val row = readAddressObject(reader) ?: continue
+                                if (!row.state.equals(stateU, ignoreCase = true)) continue
+                                batch += row.toBindArgs()
+                                if (batch.size >= BATCH) {
+                                    insertBatch(batch)
+                                    count += batch.size
+                                    batch.clear()
+                                }
+                            }
+                            if (batch.isNotEmpty()) {
+                                insertBatch(batch)
+                                count += batch.size
+                            }
+                            reader.endArray()
+                        }
+                        else -> reader.skipValue()
+                    }
+                }
+                reader.endObject()
+            }
+            db.execSQL(
+                "INSERT OR REPLACE INTO state_meta(state, version, record_count) VALUES(?,?,?)",
+                arrayOf<Any?>(stateU, version, count),
+            )
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return count
+    }
+
+    fun suggest(query: String, limit: Int = AddressPackIndex.DEFAULT_LIMIT): List<AddressSuggestion> {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val premise = AddressPremiseParser.parse(trimmed)
+        val tokens = trimmed.lowercase()
+            .split(Regex("\\s+"))
+            .filter { it.length >= 2 }
+            .take(6)
+        if (tokens.isEmpty()) return emptyList()
+
+        val like = tokens.joinToString(" ") { "%$it%" }
+        // Prefer locality + street + number when parsed; fall back to search blob.
+        val sql = buildString {
+            append(
+                """
+                SELECT id, formatted, lat, lon, precision, number, street, locality, unit
+                FROM addresses
+                WHERE search LIKE ?
+                """.trimIndent(),
+            )
+            premise.locality?.let { append(" AND locality LIKE ?") }
+            premise.houseNumber?.let { append(" AND number = ?") }
+            append(" LIMIT ${limit.coerceIn(1, 25)}")
+        }
+        val args = buildList {
+            add(like)
+            premise.locality?.let { add("%${it.trim()}%") }
+            premise.houseNumber?.let { add(it.trim()) }
+        }.toTypedArray()
+
+        val scored = ArrayList<Pair<Int, AddressSuggestion>>()
+        db.rawQuery(sql, args).use { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val formattedIdx = c.getColumnIndexOrThrow("formatted")
+            val latIdx = c.getColumnIndexOrThrow("lat")
+            val lonIdx = c.getColumnIndexOrThrow("lon")
+            val precisionIdx = c.getColumnIndexOrThrow("precision")
+            val numberIdx = c.getColumnIndexOrThrow("number")
+            val streetIdx = c.getColumnIndexOrThrow("street")
+            val localityIdx = c.getColumnIndexOrThrow("locality")
+            val unitIdx = c.getColumnIndexOrThrow("unit")
+            while (c.moveToNext()) {
+                val suggestion = AddressSuggestion(
+                    label = c.getString(formattedIdx),
+                    placeId = c.getString(idIdx),
+                    latitude = c.getDouble(latIdx),
+                    longitude = c.getDouble(lonIdx),
+                    precision = when (c.getString(precisionIdx).lowercase()) {
+                        "unit" -> AddressPrecision.UNIT
+                        "building" -> AddressPrecision.BUILDING
+                        "street" -> AddressPrecision.STREET
+                        else -> AddressPrecision.HOUSE
+                    },
+                    source = AddressPackIndex.SOURCE_ID,
+                )
+                var score = 10
+                val street = c.getString(streetIdx).lowercase()
+                val locality = c.getString(localityIdx).lowercase()
+                val number = c.getString(numberIdx)
+                val unit = c.getString(unitIdx)
+                premise.streetName?.let { sn ->
+                    if (street.contains(sn.lowercase().substringBefore(" "))) score += 15
+                }
+                premise.locality?.let { loc ->
+                    if (locality == loc.lowercase()) score += 20
+                }
+                val house = premise.houseNumber
+                if (house != null && !number.equals(house, ignoreCase = true)) {
+                    continue
+                }
+                if (house != null) score += 40
+                premise.unit?.let { u ->
+                    val want = unitDigits(u)
+                    val have = unitDigits(unit.orEmpty())
+                    if (want.isNotEmpty() && want == have) score += 50
+                }
+                scored += score to suggestion
+            }
+        }
+        return scored.sortedByDescending { it.first }.take(limit).map { it.second }
+    }
+
+    fun close() {
+        db.close()
+    }
+
+    private fun insertBatch(batch: List<Array<Any?>>) {
+        val sql =
+            """
+            INSERT OR REPLACE INTO addresses(
+              id, state, formatted, number, street, locality, postcode, unit, lat, lon, precision, search
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+            """.trimIndent()
+        db.compileStatement(sql).use { stmt ->
+            for (args in batch) {
+                stmt.clearBindings()
+                args.forEachIndexed { i, v ->
+                    val idx = i + 1
+                    when (v) {
+                        null -> stmt.bindNull(idx)
+                        is String -> stmt.bindString(idx, v)
+                        is Double -> stmt.bindDouble(idx, v)
+                        is Number -> stmt.bindDouble(idx, v.toDouble())
+                        else -> stmt.bindString(idx, v.toString())
+                    }
+                }
+                stmt.executeInsert()
+            }
+        }
+    }
+
+    private data class Row(
+        val id: String,
+        val state: String,
+        val formatted: String,
+        val number: String,
+        val street: String,
+        val locality: String,
+        val postcode: String,
+        val unit: String?,
+        val lat: Double,
+        val lon: Double,
+        val precision: String,
+    ) {
+        fun toBindArgs(): Array<Any?> {
+            val search = listOfNotNull(unit, number, street, locality, state, postcode, formatted)
+                .joinToString(" ")
+                .lowercase()
+            return arrayOf(
+                id, state, formatted, number, street, locality, postcode, unit, lat, lon, precision, search,
+            )
+        }
+    }
+
+    private fun readAddressObject(reader: JsonReader): Row? {
+        var id = ""
+        var state = ""
+        var formatted = ""
+        var number = ""
+        var street = ""
+        var locality = ""
+        var postcode = ""
+        var unit: String? = null
+        var lat = Double.NaN
+        var lon = Double.NaN
+        var precision = "house"
+        reader.beginObject()
+        while (reader.hasNext()) {
+            when (reader.nextName()) {
+                "id" -> id = reader.nextString()
+                "state" -> state = reader.nextString()
+                "formatted" -> formatted = reader.nextString()
+                "number" -> number = reader.nextString()
+                "street" -> street = reader.nextString()
+                "locality" -> locality = reader.nextString()
+                "postcode" -> postcode = reader.nextString()
+                "unit" -> unit = reader.nextString()
+                "lat" -> lat = reader.nextDouble()
+                "lon" -> lon = reader.nextDouble()
+                "precision" -> precision = reader.nextString()
+                else -> reader.skipValue()
+            }
+        }
+        reader.endObject()
+        if (id.isBlank() || street.isBlank() || locality.isBlank() || state.isBlank()) return null
+        if (lat.isNaN() || lon.isNaN()) return null
+        return Row(
+            id = id,
+            state = state.uppercase(),
+            formatted = formatted.ifBlank {
+                listOfNotNull(unit?.let { "U$it" }, number, street, locality, state, postcode)
+                    .joinToString(" ")
+            },
+            number = number,
+            street = street,
+            locality = locality,
+            postcode = postcode,
+            unit = unit,
+            lat = lat,
+            lon = lon,
+            precision = precision,
+        )
+    }
+
+    private fun unitDigits(raw: String): String =
+        Regex("""(?i)(?:unit\s*|u)?(\d+[A-Za-z]?)""").find(raw)?.groupValues?.get(1).orEmpty()
+
+    companion object {
+        const val DB_NAME: String = "gnaf_address_packs.db"
+        const val BATCH: Int = 500
+
+        /** Above this inflated JSON size, prefer SQLite import over in-memory merge. */
+        const val IN_MEMORY_MERGE_LIMIT_BYTES: Int = 2 * 1024 * 1024
+
+        fun open(context: Context): AddressPackSqliteStore = AddressPackSqliteStore(context)
+    }
+}
+
+/** Write raw (already inflated) state JSON beside the AU cache for inspection. */
+fun writeStateSliceBytes(cacheDir: File, state: String, jsonUtf8: ByteArray) {
+    val stateDir = File(cacheDir, CachedAddressPackRepository.STATES_DIR_NAME)
+    if (!stateDir.exists()) stateDir.mkdirs()
+    File(stateDir, "${state.lowercase()}.json").writeBytes(jsonUtf8)
+}

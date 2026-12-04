@@ -2,15 +2,18 @@ package com.truckie1.app.trips
 
 import android.content.Context
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.util.zip.GZIPInputStream
 
 /**
- * Local-first G-NAF address pack lifecycle (ATNA-111 / ATNA-115).
+ * Local-first G-NAF address pack lifecycle (ATNA-111 / ATNA-115 / ATNA-146).
  *
  * - [loadActive] never networks: bundled AU national sample → disk cache.
  * - [refresh] downloads only when remote version is newer (bridges pattern).
  * - AU whole-pack replace **or** G-NAF state-slice merge into the AU cache
  *   (same dataset only — never multi-source blends).
+ * - [refreshAllStatePacks] cold-starts every AU full state Release asset.
  *
  * Gherkin: features/owned_au_address_pack.feature
  */
@@ -18,6 +21,9 @@ interface AddressPackRepository {
     fun loadActive(): AddressPack
     fun cachedVersion(): String?
     fun refresh(remote: AddressPackManifest): AddressPackRefreshResult
+    fun refreshAllStatePacks(
+        specs: List<OwnedAddressPack.StatePackSpec> = OwnedAddressPack.statePackSpecs(),
+    ): List<AddressPackRefreshResult>
 }
 
 sealed class AddressPackRefreshResult {
@@ -48,7 +54,25 @@ class UrlAddressPackDownloader(
         if (!url.startsWith("https://")) {
             return Result.failure(IllegalStateException("Address pack URL must be HTTPS"))
         }
-        return runCatching { openStream(url) }
+        return runCatching {
+            val raw = openStream(url)
+            maybeGunzip(raw, url)
+        }
+    }
+
+    companion object {
+        /**
+         * Inflate gzip payloads (ATNA-146 `.json.gz` Release assets).
+         * Uses gzip magic bytes only so already-inflated JSON is never
+         * double-decompressed when the catalog URL ends in `.gz`.
+         */
+        fun maybeGunzip(raw: ByteArray, url: String = ""): ByteArray {
+            val magicGzip = raw.size >= 2 &&
+                raw[0] == 0x1f.toByte() &&
+                raw[1] == 0x8b.toByte()
+            if (!magicGzip) return raw
+            return GZIPInputStream(ByteArrayInputStream(raw)).use { it.readBytes() }
+        }
     }
 }
 
@@ -93,7 +117,12 @@ class CachedAddressPackRepository(
     private val bootstrapVersion: String = OwnedAddressPack.BOOTSTRAP_VERSION,
     private val assetPath: String = OwnedAddressPack.ASSET_PATH,
     private val cacheDir: File = File(context.filesDir, CACHE_DIR_NAME),
+    private val sqliteStoreFactory: () -> AddressPackSqliteStore = {
+        AddressPackSqliteStore.open(context)
+    },
 ) : AddressPackRepository {
+
+    private fun sqliteStore(): AddressPackSqliteStore = sqliteStoreFactory()
 
     override fun loadActive(): AddressPack {
         val cached = readCache()
@@ -142,18 +171,23 @@ class CachedAddressPackRepository(
             )
         }
         val currentVersion = cachedVersion() ?: current.manifest.version
-        // State slices may still refresh when their payload is newer than the
-        // bootstrap sample stamp even if the AU envelope version string matches.
+        // Whole-AU replace: skip when remote is not newer than the AU envelope.
         if (!isStateSlice && !AddressPackVersions.isNewer(remote.version, currentVersion)) {
             val fromCache = readCache() ?: current.copy(source = AddressPackSource.CACHE)
             return AddressPackRefreshResult.Unchanged(fromCache)
         }
-        if (isStateSlice &&
-            !AddressPackVersions.isNewer(remote.version, currentVersion) &&
-            !currentVersion.endsWith("-sample")
-        ) {
-            val fromCache = readCache() ?: current.copy(source = AddressPackSource.CACHE)
-            return AddressPackRefreshResult.Unchanged(fromCache)
+        // State slices: compare against that state's on-disk snapshot version
+        // (ATNA-146 refreshAllStatePacks). Do not gate on the AU envelope —
+        // after the first state merges to 1.0.0, other states must still fetch.
+        if (isStateSlice) {
+            val stateVersion = readStateSliceVersion(remoteRegion)
+            if (stateVersion != null &&
+                !AddressPackVersions.isNewer(remote.version, stateVersion) &&
+                !stateVersion.endsWith("-sample")
+            ) {
+                val fromCache = readCache() ?: current.copy(source = AddressPackSource.CACHE)
+                return AddressPackRefreshResult.Unchanged(fromCache)
+            }
         }
         val bytes = downloader.download(remote).getOrElse { err ->
             return AddressPackRefreshResult.Failed(
@@ -161,10 +195,45 @@ class CachedAddressPackRepository(
                 fallback = current,
             )
         }
-        val remotePack = AddressPackJson.parse(bytes.toString(Charsets.UTF_8)).copy(
+        val inflated = UrlAddressPackDownloader.maybeGunzip(
+            bytes,
+            remote.downloadUrl.orEmpty(),
+        )
+        // Full state packs are huge — stream into SQLite instead of merging
+        // millions of rows into one in-memory AU AddressPack (ATNA-146).
+        if (isStateSlice && inflated.size > AddressPackSqliteStore.IN_MEMORY_MERGE_LIMIT_BYTES) {
+            writeStateSliceBytes(cacheDir, remoteRegion, inflated)
+            val imported = runCatching {
+                sqliteStore().importStateJson(remoteRegion, remote.version, inflated)
+            }.getOrElse { err ->
+                return AddressPackRefreshResult.Failed(
+                    reason = err.message ?: "SQLite import failed",
+                    fallback = current,
+                )
+            }
+            val bumped = current.copy(
+                manifest = current.manifest.copy(
+                    region = OwnedAddressPack.REGION,
+                    version = remote.version,
+                    recordCount = current.addresses.size,
+                    downloadUrl = remote.downloadUrl ?: current.manifest.downloadUrl,
+                    source = remote.source,
+                    generatedAt = remote.generatedAt,
+                ),
+                source = AddressPackSource.CACHE,
+            )
+            writeCache(bumped)
+            writeStateSliceVersion(remoteRegion, remote.version, imported)
+            return AddressPackRefreshResult.Updated(bumped)
+        }
+        val remotePack = AddressPackJson.parse(inflated.toString(Charsets.UTF_8)).copy(
             manifest = remote.copy(region = remoteRegion),
             source = AddressPackSource.CACHE,
         )
+        // Keep a per-state snapshot for dogfood / size inspection (ATNA-146).
+        if (isStateSlice) {
+            writeStateSlice(remotePack)
+        }
         val toStore = if (isStateSlice) {
             AddressPackMerge.mergeStateSlice(current, remotePack)
         } else {
@@ -176,6 +245,15 @@ class CachedAddressPackRepository(
         writeCache(toStore)
         return AddressPackRefreshResult.Updated(toStore)
     }
+
+    /**
+     * Cold-start refresh of every AU full G-NAF state Release asset (ATNA-146).
+     * One G-NAF path only — merges each state slice into the AU cache.
+     */
+    override fun refreshAllStatePacks(
+        specs: List<OwnedAddressPack.StatePackSpec>,
+    ): List<AddressPackRefreshResult> =
+        specs.map { refresh(it.toManifest()) }
 
     private fun readCache(): AddressPack? {
         val manifestObj = readManifestFile() ?: return null
@@ -204,6 +282,44 @@ class CachedAddressPackRepository(
         File(cacheDir, ADDRESSES_FILE).writeText(AddressPackJson.stringify(pack))
     }
 
+    private fun writeStateSlice(pack: AddressPack) {
+        val state = pack.manifest.region.trim().uppercase()
+        val stateDir = File(cacheDir, STATES_DIR_NAME)
+        if (!stateDir.exists()) stateDir.mkdirs()
+        File(stateDir, "${state.lowercase()}.json").writeText(AddressPackJson.stringify(pack))
+    }
+
+    private fun readStateSliceVersion(state: String): String? {
+        runCatching { sqliteStore().stateVersion(state) }.getOrNull()?.let { return it }
+        val meta = File(File(cacheDir, STATES_DIR_NAME), "${state.lowercase()}.meta.json")
+        if (meta.isFile) {
+            return runCatching {
+                JSONObject(meta.readText()).optString("version").trim().takeIf { it.isNotEmpty() }
+            }.getOrNull()
+        }
+        val file = File(File(cacheDir, STATES_DIR_NAME), "${state.lowercase()}.json")
+        if (!file.isFile) return null
+        // Avoid parsing multi-hundred-MiB state JSON just for the version stamp.
+        if (file.length() > AddressPackSqliteStore.IN_MEMORY_MERGE_LIMIT_BYTES) return null
+        return runCatching {
+            JSONObject(file.readText())
+                .getJSONObject("manifest")
+                .optString("version")
+                .trim()
+                .takeIf { it.isNotEmpty() }
+        }.getOrNull()
+    }
+
+    private fun writeStateSliceVersion(state: String, version: String, recordCount: Int) {
+        val stateDir = File(cacheDir, STATES_DIR_NAME)
+        if (!stateDir.exists()) stateDir.mkdirs()
+        val meta = JSONObject()
+            .put("state", state.uppercase())
+            .put("version", version)
+            .put("recordCount", recordCount)
+        File(stateDir, "${state.lowercase()}.meta.json").writeText(meta.toString())
+    }
+
     private fun readManifestFile(): JSONObject? {
         val file = File(cacheDir, MANIFEST_FILE)
         if (!file.isFile) return null
@@ -214,5 +330,6 @@ class CachedAddressPackRepository(
         const val CACHE_DIR_NAME: String = "address_packs"
         const val MANIFEST_FILE: String = "manifest.json"
         const val ADDRESSES_FILE: String = "addresses.json"
+        const val STATES_DIR_NAME: String = "states"
     }
 }

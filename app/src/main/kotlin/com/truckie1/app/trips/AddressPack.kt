@@ -110,6 +110,15 @@ enum class AddressPackSource {
     BUNDLED_SAMPLE,
 }
 
+/**
+ * Whether a remote / catalog pack is the tiny bootstrap sample or full G-NAF.
+ * ATNA-146: remote Release assets are [FULL].
+ */
+enum class AddressPackCoverage {
+    SAMPLE,
+    FULL,
+}
+
 data class AddressPack(
     val manifest: AddressPackManifest,
     val addresses: List<AddressPackRecord>,

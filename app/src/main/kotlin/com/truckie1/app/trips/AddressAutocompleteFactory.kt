@@ -10,6 +10,11 @@ import com.truckie1.flags.FeatureFlags
 object AddressAutocompleteFactory {
 
     fun create(context: Context, flags: FeatureFlags): AddressAutocomplete {
+        val addressPackSqlite = if (OwnedAddressPack.shouldConsultPack(flags)) {
+            runCatching { AddressPackSqliteStore.open(context) }.getOrNull()
+        } else {
+            null
+        }
         val addressPackIndex = if (OwnedAddressPack.shouldConsultPack(flags)) {
             runCatching {
                 AddressPackIndex.fromPack(
@@ -38,6 +43,7 @@ object AddressAutocompleteFactory {
             flags = flags,
             gnafIndex = gnafIndex,
             addressPackIndex = addressPackIndex,
+            addressPackSqlite = addressPackSqlite,
         )
     }
 }

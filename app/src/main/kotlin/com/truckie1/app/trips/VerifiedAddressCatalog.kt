@@ -43,6 +43,7 @@ object VerifiedAddressCatalog {
         flags: FeatureFlags,
         gnafIndex: GnafAddressIndex? = null,
         addressPackIndex: AddressPackIndex? = null,
+        addressPackSqlite: AddressPackSqliteStore? = null,
     ): AddressAutocomplete {
         if (!AsyncRoutingIoCatalog.allowsLiveNominatim(flags)) {
             return NoOpAddressAutocomplete
@@ -52,6 +53,7 @@ object VerifiedAddressCatalog {
             return OwnedAddressAutocomplete(
                 nominatim = nominatim,
                 pack = addressPackIndex,
+                sqlite = addressPackSqlite,
             )
         }
         return if (GnafAddressCatalog.isEnabled(flags) && gnafIndex != null) {
