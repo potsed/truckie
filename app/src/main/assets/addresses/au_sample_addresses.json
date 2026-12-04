@@ -1,15 +1,15 @@
 {
   "manifest": {
-    "region": "QLD",
-    "version": "0.1.0-kallangur-sample",
-    "generatedAt": "2026-11-28",
+    "region": "AU",
+    "version": "0.2.0-national-sample",
+    "generatedAt": "2026-12-04",
     "schemaVersion": 1,
-    "recordCount": 81,
+    "recordCount": 116,
     "source": {
       "name": "Geoscape G-NAF",
       "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-      "retrievedAt": "2026-11-28",
-      "licence": "CC-BY 4.0 (G-NAF EULA \u2014 no bulk mail sending)"
+      "licence": "CC-BY 4.0 (G-NAF EULA \u2014 no bulk mail sending)",
+      "retrievedAt": "2026-12-04"
     }
   },
   "addresses": [
@@ -28,7 +28,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "81"
     },
@@ -47,7 +47,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "10"
     },
@@ -66,7 +66,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "11"
     },
@@ -85,7 +85,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "52"
     },
@@ -104,7 +104,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "56"
     },
@@ -123,7 +123,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "25"
     },
@@ -142,7 +142,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "53"
     },
@@ -161,7 +161,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "6"
     },
@@ -180,7 +180,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "18"
     },
@@ -199,7 +199,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "38"
     },
@@ -218,7 +218,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "51"
     },
@@ -237,7 +237,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "36"
     },
@@ -256,7 +256,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "63"
     },
@@ -275,7 +275,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "66"
     },
@@ -294,7 +294,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "32"
     },
@@ -313,7 +313,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "34"
     },
@@ -332,7 +332,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "9"
     },
@@ -351,7 +351,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "61"
     },
@@ -370,7 +370,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "68"
     },
@@ -389,7 +389,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "26"
     },
@@ -408,7 +408,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "4"
     },
@@ -427,7 +427,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "37"
     },
@@ -446,7 +446,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "13"
     },
@@ -465,7 +465,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "42"
     },
@@ -484,7 +484,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "12"
     },
@@ -503,7 +503,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "72"
     },
@@ -522,7 +522,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       }
     },
     {
@@ -540,7 +540,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "33"
     },
@@ -559,7 +559,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "7"
     },
@@ -578,7 +578,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "67"
     },
@@ -597,7 +597,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "19"
     },
@@ -616,7 +616,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "23"
     },
@@ -635,7 +635,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "41"
     },
@@ -654,7 +654,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "8"
     },
@@ -673,7 +673,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "14"
     },
@@ -692,7 +692,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "24"
     },
@@ -711,7 +711,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "44"
     },
@@ -730,7 +730,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "48"
     },
@@ -749,7 +749,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "50"
     },
@@ -768,7 +768,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "54"
     },
@@ -787,7 +787,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "43"
     },
@@ -806,7 +806,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "17"
     },
@@ -825,7 +825,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "27"
     },
@@ -844,7 +844,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "69"
     },
@@ -863,7 +863,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "57"
     },
@@ -882,7 +882,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "65"
     },
@@ -901,7 +901,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "28"
     },
@@ -920,7 +920,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "60"
     },
@@ -939,7 +939,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "20"
     },
@@ -958,7 +958,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "30"
     },
@@ -977,7 +977,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "21"
     },
@@ -996,7 +996,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "64"
     },
@@ -1015,7 +1015,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "5"
     },
@@ -1034,7 +1034,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "55"
     },
@@ -1053,7 +1053,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "58"
     },
@@ -1072,7 +1072,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "16"
     },
@@ -1091,7 +1091,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "46"
     },
@@ -1110,7 +1110,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "62"
     },
@@ -1129,7 +1129,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "47"
     },
@@ -1148,7 +1148,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "71"
     },
@@ -1167,7 +1167,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "15"
     },
@@ -1186,7 +1186,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "45"
     },
@@ -1205,7 +1205,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "35"
     },
@@ -1224,7 +1224,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "31"
     },
@@ -1243,7 +1243,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "22"
     },
@@ -1262,7 +1262,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "39"
     },
@@ -1281,7 +1281,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "29"
     },
@@ -1300,7 +1300,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "3"
     },
@@ -1319,7 +1319,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "49"
     },
@@ -1338,7 +1338,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "59"
     },
@@ -1357,7 +1357,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "2"
     },
@@ -1376,7 +1376,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "74"
     },
@@ -1395,7 +1395,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "73"
     },
@@ -1414,7 +1414,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "70"
     },
@@ -1433,7 +1433,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "40"
     },
@@ -1452,7 +1452,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       },
       "unit": "1"
     },
@@ -1471,7 +1471,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       }
     },
     {
@@ -1489,7 +1489,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       }
     },
     {
@@ -1507,7 +1507,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       }
     },
     {
@@ -1525,7 +1525,7 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
       }
     },
     {
@@ -1543,7 +1543,644 @@
       "source": {
         "name": "Geoscape G-NAF",
         "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
-        "retrievedAt": "2026-11-28"
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAACT714848679",
+      "lat": -35.19573227,
+      "lon": 149.02416681,
+      "formatted": "19 Westall Place Dunlop ACT 2615",
+      "number": "19",
+      "street": "Westall Place",
+      "locality": "Dunlop",
+      "state": "ACT",
+      "postcode": "2615",
+      "precision": "house",
+      "gnafPid": "GAACT714848679",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAACT714865304",
+      "lat": -35.25331906,
+      "lon": 149.04360013,
+      "formatted": "90 Springvale Drive Hawker ACT 2614",
+      "number": "90",
+      "street": "Springvale Drive",
+      "locality": "Hawker",
+      "state": "ACT",
+      "postcode": "2614",
+      "precision": "house",
+      "gnafPid": "GAACT714865304",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAACT714864390",
+      "lat": -35.23398892,
+      "lon": 149.05381703,
+      "formatted": "144 Ratcliffe Crescent Florey ACT 2615",
+      "number": "144",
+      "street": "Ratcliffe Crescent",
+      "locality": "Florey",
+      "state": "ACT",
+      "postcode": "2615",
+      "precision": "house",
+      "gnafPid": "GAACT714864390",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAACT714861342",
+      "lat": -35.25883867,
+      "lon": 149.05834583,
+      "formatted": "13 Atkinson Street Cook ACT 2614",
+      "number": "13",
+      "street": "Atkinson Street",
+      "locality": "Cook",
+      "state": "ACT",
+      "postcode": "2614",
+      "precision": "house",
+      "gnafPid": "GAACT714861342",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAACT714861472",
+      "lat": -35.22868015,
+      "lon": 149.04949715,
+      "formatted": "25 Ratcliffe Crescent Florey ACT 2615",
+      "number": "25",
+      "street": "Ratcliffe Crescent",
+      "locality": "Florey",
+      "state": "ACT",
+      "postcode": "2615",
+      "precision": "house",
+      "gnafPid": "GAACT714861472",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GANSW720423612",
+      "lat": -33.80607623,
+      "lon": 150.99289066,
+      "formatted": "U220 1 Caroline Street Westmead NSW 2145",
+      "number": "1",
+      "street": "Caroline Street",
+      "locality": "Westmead",
+      "state": "NSW",
+      "postcode": "2145",
+      "precision": "unit",
+      "gnafPid": "GANSW720423612",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      },
+      "unit": "220"
+    },
+    {
+      "id": "GANSW711375098",
+      "lat": -33.91782319,
+      "lon": 151.06755178,
+      "formatted": "U2 42 Mccourt Street Wiley Park NSW 2195",
+      "number": "42",
+      "street": "Mccourt Street",
+      "locality": "Wiley Park",
+      "state": "NSW",
+      "postcode": "2195",
+      "precision": "unit",
+      "gnafPid": "GANSW711375098",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      },
+      "unit": "2"
+    },
+    {
+      "id": "GANSW720778129",
+      "lat": -35.05709892,
+      "lon": 150.67325117,
+      "formatted": "7A Bayswater Street Vincentia NSW 2540",
+      "number": "7A",
+      "street": "Bayswater Street",
+      "locality": "Vincentia",
+      "state": "NSW",
+      "postcode": "2540",
+      "precision": "house",
+      "gnafPid": "GANSW720778129",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GANSW720325601",
+      "lat": -33.83070693,
+      "lon": 151.07256425,
+      "formatted": "U13129 19 Amalfi Drive Wentworth Point NSW 2127",
+      "number": "19",
+      "street": "Amalfi Drive",
+      "locality": "Wentworth Point",
+      "state": "NSW",
+      "postcode": "2127",
+      "precision": "unit",
+      "gnafPid": "GANSW720325601",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      },
+      "unit": "13129"
+    },
+    {
+      "id": "GANSW721438111",
+      "lat": -34.21671323,
+      "lon": 150.6925843,
+      "formatted": "43 Cuttriss Crescent Wilton NSW 2571",
+      "number": "43",
+      "street": "Cuttriss Crescent",
+      "locality": "Wilton",
+      "state": "NSW",
+      "postcode": "2571",
+      "precision": "house",
+      "gnafPid": "GANSW721438111",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GANT_702938987",
+      "lat": -12.45054874,
+      "lon": 130.82628305,
+      "formatted": "U13 16 Marina Boulevard Larrakeyah NT 0820",
+      "number": "16",
+      "street": "Marina Boulevard",
+      "locality": "Larrakeyah",
+      "state": "NT",
+      "postcode": "0820",
+      "precision": "unit",
+      "gnafPid": "GANT_702938987",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      },
+      "unit": "13"
+    },
+    {
+      "id": "GANT_702955829",
+      "lat": -12.45035003,
+      "lon": 130.84376387,
+      "formatted": "U2 13 Duke Street Stuart Park NT 0820",
+      "number": "13",
+      "street": "Duke Street",
+      "locality": "Stuart Park",
+      "state": "NT",
+      "postcode": "0820",
+      "precision": "unit",
+      "gnafPid": "GANT_702955829",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      },
+      "unit": "2"
+    },
+    {
+      "id": "GANT_702959486",
+      "lat": -12.45032436,
+      "lon": 130.84348749,
+      "formatted": "U10 11 Duke Street Stuart Park NT 0820",
+      "number": "11",
+      "street": "Duke Street",
+      "locality": "Stuart Park",
+      "state": "NT",
+      "postcode": "0820",
+      "precision": "unit",
+      "gnafPid": "GANT_702959486",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      },
+      "unit": "10"
+    },
+    {
+      "id": "GANT_702963536",
+      "lat": -12.1867668,
+      "lon": 136.77456033,
+      "formatted": "7 Pera Circuit Nhulunbuy NT 0880",
+      "number": "7",
+      "street": "Pera Circuit",
+      "locality": "Nhulunbuy",
+      "state": "NT",
+      "postcode": "0880",
+      "precision": "house",
+      "gnafPid": "GANT_702963536",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GANT_702977162",
+      "lat": -12.39110771,
+      "lon": 130.84973275,
+      "formatted": "U10 17 Sunset Drive Coconut Grove NT 0810",
+      "number": "17",
+      "street": "Sunset Drive",
+      "locality": "Coconut Grove",
+      "state": "NT",
+      "postcode": "0810",
+      "precision": "unit",
+      "gnafPid": "GANT_702977162",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      },
+      "unit": "10"
+    },
+    {
+      "id": "GASA_719399082",
+      "lat": -35.01550669,
+      "lon": 138.57025225,
+      "formatted": "3 Oak Avenue Tonsley SA 5042",
+      "number": "3",
+      "street": "Oak Avenue",
+      "locality": "Tonsley",
+      "state": "SA",
+      "postcode": "5042",
+      "precision": "house",
+      "gnafPid": "GASA_719399082",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GASA_414949272",
+      "lat": -34.86985921,
+      "lon": 138.67983664,
+      "formatted": "48 George Street Paradise SA 5075",
+      "number": "48",
+      "street": "George Street",
+      "locality": "Paradise",
+      "state": "SA",
+      "postcode": "5075",
+      "precision": "house",
+      "gnafPid": "GASA_414949272",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GASA_415277517",
+      "lat": -34.86999706,
+      "lon": 138.67854577,
+      "formatted": "32 George Street Paradise SA 5075",
+      "number": "32",
+      "street": "George Street",
+      "locality": "Paradise",
+      "state": "SA",
+      "postcode": "5075",
+      "precision": "house",
+      "gnafPid": "GASA_415277517",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GASA_417076495",
+      "lat": -34.7191483,
+      "lon": 135.85488182,
+      "formatted": "32 Hallett Place Port Lincoln SA 5606",
+      "number": "32",
+      "street": "Hallett Place",
+      "locality": "Port Lincoln",
+      "state": "SA",
+      "postcode": "5606",
+      "precision": "house",
+      "gnafPid": "GASA_417076495",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GASA_422051987",
+      "lat": -34.98731107,
+      "lon": 138.55911463,
+      "formatted": "20 Sixth Avenue Ascot Park SA 5043",
+      "number": "20",
+      "street": "Sixth Avenue",
+      "locality": "Ascot Park",
+      "state": "SA",
+      "postcode": "5043",
+      "precision": "house",
+      "gnafPid": "GASA_422051987",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GATAS702203946",
+      "lat": -41.17704708,
+      "lon": 146.35603309,
+      "formatted": "82 Best Street Devonport TAS 7310",
+      "number": "82",
+      "street": "Best Street",
+      "locality": "Devonport",
+      "state": "TAS",
+      "postcode": "7310",
+      "precision": "house",
+      "gnafPid": "GATAS702203946",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GATAS702325005",
+      "lat": -42.79235655,
+      "lon": 147.23174893,
+      "formatted": "25 Russell Road Claremont TAS 7011",
+      "number": "25",
+      "street": "Russell Road",
+      "locality": "Claremont",
+      "state": "TAS",
+      "postcode": "7011",
+      "precision": "house",
+      "gnafPid": "GATAS702325005",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GATAS702181921",
+      "lat": -41.44186272,
+      "lon": 147.15372429,
+      "formatted": "81 Abbott Street East Launceston TAS 7250",
+      "number": "81",
+      "street": "Abbott Street",
+      "locality": "East Launceston",
+      "state": "TAS",
+      "postcode": "7250",
+      "precision": "house",
+      "gnafPid": "GATAS702181921",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GATAS702182511",
+      "lat": -42.87104555,
+      "lon": 147.39382385,
+      "formatted": "58 Alford Street Howrah TAS 7018",
+      "number": "58",
+      "street": "Alford Street",
+      "locality": "Howrah",
+      "state": "TAS",
+      "postcode": "7018",
+      "precision": "house",
+      "gnafPid": "GATAS702182511",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GATAS702186097",
+      "lat": -41.42978669,
+      "lon": 147.13696139,
+      "formatted": "9 Balaclava Street Invermay TAS 7248",
+      "number": "9",
+      "street": "Balaclava Street",
+      "locality": "Invermay",
+      "state": "TAS",
+      "postcode": "7248",
+      "precision": "house",
+      "gnafPid": "GATAS702186097",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAVIC720983630",
+      "lat": -37.89985823,
+      "lon": 147.67693402,
+      "formatted": "2 Morecroft Rise Eagle Point VIC 3878",
+      "number": "2",
+      "street": "Morecroft Rise",
+      "locality": "Eagle Point",
+      "state": "VIC",
+      "postcode": "3878",
+      "precision": "house",
+      "gnafPid": "GAVIC720983630",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAVIC422415097",
+      "lat": -38.37109827,
+      "lon": 144.82047353,
+      "formatted": "20 Nelson Street Rye VIC 3941",
+      "number": "20",
+      "street": "Nelson Street",
+      "locality": "Rye",
+      "state": "VIC",
+      "postcode": "3941",
+      "precision": "house",
+      "gnafPid": "GAVIC422415097",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAVIC421774190",
+      "lat": -38.15202984,
+      "lon": 145.92059312,
+      "formatted": "7 Henrietta Street Warragul VIC 3820",
+      "number": "7",
+      "street": "Henrietta Street",
+      "locality": "Warragul",
+      "state": "VIC",
+      "postcode": "3820",
+      "precision": "house",
+      "gnafPid": "GAVIC421774190",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAVIC421778673",
+      "lat": -38.03173985,
+      "lon": 144.04864923,
+      "formatted": "9 Todd Street Teesdale VIC 3328",
+      "number": "9",
+      "street": "Todd Street",
+      "locality": "Teesdale",
+      "state": "VIC",
+      "postcode": "3328",
+      "precision": "house",
+      "gnafPid": "GAVIC421778673",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAVIC421777505",
+      "lat": -37.903788,
+      "lon": 145.18644,
+      "formatted": "31 Belinda Crescent Wheelers Hill VIC 3150",
+      "number": "31",
+      "street": "Belinda Crescent",
+      "locality": "Wheelers Hill",
+      "state": "VIC",
+      "postcode": "3150",
+      "precision": "house",
+      "gnafPid": "GAVIC421777505",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAWA_162789977",
+      "lat": -30.41090513,
+      "lon": 115.07101926,
+      "formatted": "LOT 112 Homestead Loop Jurien Bay WA 6516",
+      "number": "LOT 112",
+      "street": "Homestead Loop",
+      "locality": "Jurien Bay",
+      "state": "WA",
+      "postcode": "6516",
+      "precision": "house",
+      "gnafPid": "GAWA_162789977",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAWA_163207881",
+      "lat": -31.75125082,
+      "lon": 115.80504784,
+      "formatted": "17 Rocca Way Wanneroo WA 6065",
+      "number": "17",
+      "street": "Rocca Way",
+      "locality": "Wanneroo",
+      "state": "WA",
+      "postcode": "6065",
+      "precision": "house",
+      "gnafPid": "GAWA_163207881",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAWA_147338725",
+      "lat": -31.65243709,
+      "lon": 116.68592306,
+      "formatted": "2 Oliver Street Northam WA 6401",
+      "number": "2",
+      "street": "Oliver Street",
+      "locality": "Northam",
+      "state": "WA",
+      "postcode": "6401",
+      "precision": "house",
+      "gnafPid": "GAWA_147338725",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAWA_162650107",
+      "lat": -29.50906117,
+      "lon": 115.7744179,
+      "formatted": "1933 Wade Road Womarden WA 6519",
+      "number": "1933",
+      "street": "Wade Road",
+      "locality": "Womarden",
+      "state": "WA",
+      "postcode": "6519",
+      "precision": "house",
+      "gnafPid": "GAWA_162650107",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
+      }
+    },
+    {
+      "id": "GAWA_147103504",
+      "lat": -32.04373846,
+      "lon": 115.99143715,
+      "formatted": "75 Kelvin Road Maddington WA 6109",
+      "number": "75",
+      "street": "Kelvin Road",
+      "locality": "Maddington",
+      "state": "WA",
+      "postcode": "6109",
+      "precision": "house",
+      "gnafPid": "GAWA_147103504",
+      "source": {
+        "name": "Geoscape G-NAF",
+        "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+        "retrievedAt": "2026-12-04"
       }
     }
   ]

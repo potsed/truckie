@@ -23,19 +23,20 @@ class OwnedAddressPackTest {
     fun flagKeyAndBootstrapManifest() {
         assertEquals("ff_owned_address_pack", FlagKeys.OWNED_ADDRESS_PACK)
         assertEquals("ff_owned_address_pack", OwnedAddressPack.FLAG_KEY)
-        assertEquals("0.1.0-kallangur-sample", OwnedAddressPack.BOOTSTRAP_VERSION)
-        assertEquals("QLD", OwnedAddressPack.REGION)
+        assertTrue(OwnedAddressPack.DEFAULT_ENABLED)
+        assertEquals("0.2.0-national-sample", OwnedAddressPack.BOOTSTRAP_VERSION)
+        assertEquals("AU", OwnedAddressPack.REGION)
         assertEquals("addresses/au_sample_addresses.json", OwnedAddressPack.ASSET_PATH)
         assertTrue(OwnedAddressPack.DOWNLOAD_URL.startsWith("https://"))
-        assertTrue(OwnedAddressPack.DOWNLOAD_URL.contains("qld-gnaf-"))
+        assertTrue(OwnedAddressPack.DOWNLOAD_URL.contains("au-gnaf-"))
         val manifest = OwnedAddressPack.bootstrapManifest()
-        assertEquals("QLD", manifest.region)
-        assertEquals("0.1.0-kallangur-sample", manifest.version)
+        assertEquals("AU", manifest.region)
+        assertEquals("0.2.0-national-sample", manifest.version)
         assertEquals(AddressPackManifest.SCHEMA_VERSION, manifest.schemaVersion)
         assertNull(manifest.downloadUrl)
         assertTrue(manifest.source.url.contains("data.gov.au"))
         val remote = OwnedAddressPack.remoteManifest()
-        assertEquals("0.1.0", remote.version)
+        assertEquals("0.2.0", remote.version)
         assertEquals(OwnedAddressPack.DOWNLOAD_URL, remote.downloadUrl)
     }
 
@@ -56,12 +57,12 @@ class OwnedAddressPackTest {
     }
 
     @Test
-    fun qldBootstrapAssetIncludesKallangurU21() {
+    fun nationalBootstrapAssetIncludesKallangurU21() {
         val context = RuntimeEnvironment.getApplication()
         val json = context.assets.open(OwnedAddressPack.ASSET_PATH).bufferedReader().use { it.readText() }
         val pack = AddressPackJson.parse(json)
-        assertEquals("QLD", pack.manifest.region)
-        assertEquals("0.1.0-kallangur-sample", pack.manifest.version)
+        assertEquals("AU", pack.manifest.region)
+        assertEquals("0.2.0-national-sample", pack.manifest.version)
         assertTrue(pack.manifest.recordCount > 0)
         assertEquals(pack.addresses.size, pack.manifest.recordCount)
         val u21 = pack.addresses.single { it.id == "GAQLD163067541" }

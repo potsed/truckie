@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
-"""G-NAF → Truckie owned address pack ETL (ATNA-111).
+"""G-NAF → Truckie owned address pack ETL (ATNA-111 / ATNA-115).
 
 G-NAF data first only — no multi-dataset merges.
 Supports:
   1. OpenAddresses-style G-NAF JSON extracts (id = gnafPid / ADDRESS_DETAIL_PID)
   2. Geoscape G-NAF Core PSV directory (ADDRESS_DETAIL + GEOCODE + STREET_LOCALITY + LOCALITY)
 
-QLD-first: filter with --state QLD; optionally --locality / --postcode for dogfood slices.
-Full QLD is large — stream/filter; do not APK-bundle national dumps.
+National: filter with --state NSW (etc.), omit --state / use --all-states for AU
+coverage. QLD was dogfood-first only. Full state dumps are large — stream/filter;
+do not APK-bundle national dumps (bootstrap = tiny multi-state sample only).
 
 Usage:
   python3 tools/gnaf-etl/gnaf_to_owned_pack.py \\
     --input tools/gnaf-etl/testdata/gnaf_openaddresses_mini.json \\
     --state QLD --out /tmp/qld-gnaf.json
+
+  python3 tools/gnaf-etl/gnaf_to_owned_pack.py \\
+    --input tools/gnaf-etl/testdata/gnaf_national_mini.json \\
+    --all-states --version 0.2.0 --out-dir /tmp/gnaf-state-packs
 
   python3 tools/gnaf-etl/gnaf_to_owned_pack.py --self-test
 
@@ -32,8 +37,9 @@ GNAF_DATASET_URL = (
     "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc"
 )
 GNAF_SOURCE_NAME = "Geoscape G-NAF"
-DEFAULT_RETRIEVED = "2026-11-28"
+DEFAULT_RETRIEVED = "2026-12-04"
 SCHEMA_VERSION = 1
+AU_STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"]
 UNIT_RE = re.compile(r"(?i)(?:unit\s*|u\.?\s*)?(\d+[A-Za-z]?)")
 
 
@@ -244,6 +250,11 @@ def build_pack(
     }
 
 
+def write_pack(pack: dict[str, Any], out: Path) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(pack, indent=2) + "\n", encoding="utf-8")
+
+
 def run_self_test() -> None:
     fixture = Path(__file__).resolve().parent / "testdata" / "gnaf_openaddresses_mini.json"
     raw = filter_rows(
@@ -269,6 +280,31 @@ def run_self_test() -> None:
     assert abs(u21["lon"] - 152.99620218) < 1e-8
     assert u21["precision"] == "unit"
     assert "source" in u21 and u21["source"]["url"] == GNAF_DATASET_URL
+
+    national = Path(__file__).resolve().parent / "testdata" / "gnaf_national_mini.json"
+    national_raw = list(iter_openaddresses_json(national))
+    emitted: dict[str, dict[str, Any]] = {}
+    for state in AU_STATES:
+        filtered = filter_rows(
+            national_raw,
+            state=state,
+            locality=None,
+            postcode=None,
+        )
+        state_pack = build_pack(
+            filtered,
+            region=state,
+            version="0.0.0-national-test",
+            generated_at=DEFAULT_RETRIEVED,
+            retrieved_at=DEFAULT_RETRIEVED,
+        )
+        assert state_pack["manifest"]["region"] == state
+        assert state_pack["manifest"]["recordCount"] >= 1
+        assert all(a["state"] == state for a in state_pack["addresses"])
+        assert all(a["id"].startswith("GA") for a in state_pack["addresses"])
+        emitted[state] = state_pack
+    assert set(emitted) == set(AU_STATES)
+    assert any(a["id"] == "GAQLD163067541" for a in emitted["QLD"]["addresses"])
     print("gnaf_to_owned_pack self-test OK")
 
 
@@ -280,13 +316,27 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="Geoscape G-NAF Core extract directory (PSV files)",
     )
-    parser.add_argument("--state", default="QLD", help="State filter (default QLD)")
+    parser.add_argument(
+        "--state",
+        default=None,
+        help="State filter (ACT…WA). Omit with --all-states, or omit for AU pack",
+    )
+    parser.add_argument(
+        "--all-states",
+        action="store_true",
+        help="Emit one G-NAF pack per AU state into --out-dir",
+    )
     parser.add_argument("--locality", default=None, help="Optional locality filter")
     parser.add_argument("--postcode", default=None, help="Optional postcode filter")
-    parser.add_argument("--version", default="0.1.0", help="Pack semver")
+    parser.add_argument("--version", default="0.2.0", help="Pack semver")
     parser.add_argument("--generated-at", default=DEFAULT_RETRIEVED)
     parser.add_argument("--retrieved-at", default=DEFAULT_RETRIEVED)
     parser.add_argument("--out", type=Path, help="Output owned-pack JSON path")
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        help="Directory for --all-states outputs ({state}-gnaf-{version}.json)",
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
 
@@ -294,18 +344,46 @@ def main(argv: list[str] | None = None) -> int:
         run_self_test()
         return 0
 
-    if not args.out:
-        parser.error("--out is required unless --self-test")
     if bool(args.input) == bool(args.gnaf_dir):
         parser.error("Provide exactly one of --input or --gnaf-dir")
+    if args.all_states and args.state:
+        parser.error("Use either --all-states or --state, not both")
+    if args.all_states and not args.out_dir:
+        parser.error("--all-states requires --out-dir")
+    if not args.all_states and not args.out:
+        parser.error("--out is required unless --self-test or --all-states")
 
     if args.input:
-        raw_iter: Iterable[dict[str, Any]] = iter_openaddresses_json(args.input)
+        raw_list: list[dict[str, Any]] = list(iter_openaddresses_json(args.input))
     else:
-        raw_iter = iter_gnaf_core_psv(args.gnaf_dir)
+        raw_list = list(iter_gnaf_core_psv(args.gnaf_dir))
+
+    if args.all_states:
+        args.out_dir.mkdir(parents=True, exist_ok=True)
+        for state in AU_STATES:
+            filtered = filter_rows(
+                raw_list,
+                state=state,
+                locality=args.locality,
+                postcode=args.postcode,
+            )
+            pack = build_pack(
+                filtered,
+                region=state,
+                version=args.version,
+                generated_at=args.generated_at,
+                retrieved_at=args.retrieved_at,
+            )
+            out = args.out_dir / f"{state.lower()}-gnaf-{args.version}.json"
+            write_pack(pack, out)
+            print(
+                f"Wrote {pack['manifest']['recordCount']} G-NAF rows "
+                f"region={state} version={args.version} → {out}"
+            )
+        return 0
 
     filtered = filter_rows(
-        raw_iter,
+        raw_list,
         state=args.state,
         locality=args.locality,
         postcode=args.postcode,
@@ -318,8 +396,7 @@ def main(argv: list[str] | None = None) -> int:
         generated_at=args.generated_at,
         retrieved_at=args.retrieved_at,
     )
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(pack, indent=2) + "\n", encoding="utf-8")
+    write_pack(pack, args.out)
     print(
         f"Wrote {pack['manifest']['recordCount']} G-NAF rows "
         f"region={region} version={args.version} → {args.out}"

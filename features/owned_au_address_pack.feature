@@ -3,12 +3,13 @@ Feature: Owned AU address pack (G-NAF source of truth)
   I want stop geocoding from Truckie's versioned G-NAF address pack
   So that Navigate uses premise-precise G-NAF coords and high-quality formatted addresses
 
-  # ATNA-109 / ATNA-111 — ff_owned_address_pack.
+  # ATNA-109 / ATNA-111 / ATNA-115 — ff_owned_address_pack.
   # G-NAF data first only — one G-NAF-backed pack/search path.
   # Do not merge other address datasets (OpenAddresses, OSM, etc.).
   # Nominatim = typeahead UI at most until G-NAF resolves the hit (not SoT).
-  # JSON primary; optional Room/FTS derived. No national G-NAF in the APK.
-  # QLD-first: downloadable region pack (Kallangur dogfood slice → full QLD).
+  # JSON primary; optional Room/FTS derived. No full national G-NAF dump in the APK.
+  # National: AU bootstrap sample + downloadable G-NAF state slices (QLD was dogfood-first only).
+  # Flag defaults ON (prod + debug) per shipped-feature preference.
 
   Scenario: Owned address pack is feature-flagged
     Given the feature flag ff_owned_address_pack is off
@@ -17,6 +18,11 @@ Feature: Owned AU address pack (G-NAF source of truth)
     And a local G-NAF pack covers the query
     Then autocomplete resolves the hit from the G-NAF pack premise
     And Nominatim must not supply the Navigate coordinate for that hit
+
+  Scenario: Owned address pack defaults on for shipped builds
+    Given a fresh Truckie install with no persisted flag overrides
+    Then ff_owned_address_pack is enabled by default
+    And OwnedAddressPack.DEFAULT_ENABLED is true
 
   Scenario: Pack row carries required G-NAF geocode and provenance fields
     Given an addresses JSON row with id lat lon formatted number street locality state postcode precision and G-NAF source
@@ -55,10 +61,33 @@ Feature: Owned AU address pack (G-NAF source of truth)
     And each row has premise lat lon unit-or-number street locality state postcode precision and G-NAF provenance
     And no non-G-NAF address rows are present
 
-  Scenario: Kallangur U21 resolves from the owned QLD pack
+  Scenario: National G-NAF ETL produces one pack per AU state
+    Given a G-NAF extract covering Australia
+    When the G-NAF ETL runs for all AU states
+    Then it emits a pack for each of ACT NSW NT QLD SA TAS VIC WA
+    And each pack region matches its state filter
+    And every row id is an ADDRESS_DETAIL_PID from that state
+    And no non-G-NAF address rows are present
+
+  Scenario: Kallangur U21 resolves from the owned pack
     Given ff_owned_address_pack is enabled
     And the active pack includes GAQLD163067541 for U21 1-31 Elsie Street Kallangur
     When the driver types U21 1-31 Elsie Street Kallangur
     Then the top verified suggestion uses G-NAF coords -27.25532783 152.99620218
     And placeId is GAQLD163067541
     And Nominatim street centroids are not used for that hit
+
+  Scenario: National bootstrap covers every AU state for dogfood
+    Given ff_owned_address_pack is enabled
+    And the active pack is the AU national bootstrap sample
+    Then the pack region is AU
+    And the pack includes at least one premise-precise G-NAF row for each of ACT NSW NT QLD SA TAS VIC WA
+    And QLD still includes GAQLD163067541
+
+  Scenario: State slice refresh merges into the AU pack without multi-dataset blends
+    Given ff_owned_address_pack is enabled
+    And the active pack is an AU G-NAF pack
+    When a newer NSW G-NAF state pack refreshes
+    Then NSW rows in the on-device cache are replaced from that G-NAF pack
+    And rows for other states are retained
+    And autocomplete still uses one G-NAF AddressPackIndex path
