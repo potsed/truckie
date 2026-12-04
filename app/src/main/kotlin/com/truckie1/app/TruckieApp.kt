@@ -18,6 +18,7 @@ import com.truckie1.app.routing.PathBlockDetourCatalog
 import com.truckie1.app.routing.RoutingBridgePackMapper
 import com.truckie1.app.routing.ValhallaLiveCatalog
 import com.truckie1.app.routing.ValhallaOptimizedCatalog
+import com.truckie1.app.trips.CachedAddressPackRepository
 import com.truckie1.app.trips.OwnedAddressPack
 import com.truckie1.app.trips.RouteNavigateSession
 import com.truckie1.app.ui.ActiveTourCatalog
@@ -382,6 +383,22 @@ class TruckieApp : Application() {
                     }
                 },
                 "au-toll-roads-pack-refresh",
+            ).apply { isDaemon = true }.start()
+        }
+        // AU G-NAF address packs: local-first bootstrap sample → full per-state
+        // Release assets (ATNA-146). loadActive never networks; cold start
+        // refreshes every AU state when ff_owned_address_pack is on.
+        if (OwnedAddressPack.isEnabled(featureFlags)) {
+            Thread(
+                {
+                    runCatching {
+                        CachedAddressPackRepository(
+                            context = this@TruckieApp,
+                            downloader = OwnedAddressPack.downloaderFor(featureFlags),
+                        ).refreshAllStatePacks(OwnedAddressPack.statePackSpecs())
+                    }
+                },
+                "au-gnaf-address-pack-refresh",
             ).apply { isDaemon = true }.start()
         }
     }

@@ -184,8 +184,15 @@ Keeping ETL single-source is part of the performance plan — no merge tax.
 - ETL: `tools/gnaf-etl/gnaf_to_owned_pack.py --all-states` — see [`docs/owned-address-pack.md`](owned-address-pack.md)
 - Unit tests + Gherkin — **no** full national G-NAF dump in APK/git; state packs via Release
 
-## Next build steps
+## Full packs (ATNA-146)
 
-1. Publish full state Release assets (`act|nsw|…|wa-gnaf-<semver>.json`) + bump `REMOTE_VERSION` when ready
-2. Optional on-device FTS / Room derived index for larger packs
-3. Attribution in Licenses screen (pack `source` + `docs/licenses.md` already cite G-NAF)
+- `OwnedAddressPack.REMOTE_VERSION = 1.0.0`, `COVERAGE = FULL`
+- Release assets: `{state}-gnaf-1.0.0.json.gz` on tag `address-pack-v1.0.0`
+- Cold start: `refreshAllStatePacks(statePackSpecs())` when `ff_owned_address_pack` on
+- ETL: `tools/gnaf-etl/gnaf_to_owned_pack.py --all-states --compact --gzip` (stream-write)
+- See [`docs/owned-address-pack.md`](owned-address-pack.md) for sizes / dogfood
+
+## Follow-ups
+
+1. Optional on-device FTS / Room derived index for multi-million-row merged caches
+2. Attribution in Licenses screen (pack `source` + `docs/licenses.md` already cite G-NAF)

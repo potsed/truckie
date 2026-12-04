@@ -25,10 +25,13 @@ class OwnedAddressPackTest {
         assertEquals("ff_owned_address_pack", OwnedAddressPack.FLAG_KEY)
         assertTrue(OwnedAddressPack.DEFAULT_ENABLED)
         assertEquals("0.2.0-national-sample", OwnedAddressPack.BOOTSTRAP_VERSION)
+        assertEquals("1.0.0", OwnedAddressPack.REMOTE_VERSION)
+        assertEquals(AddressPackCoverage.FULL, OwnedAddressPack.COVERAGE)
         assertEquals("AU", OwnedAddressPack.REGION)
         assertEquals("addresses/au_sample_addresses.json", OwnedAddressPack.ASSET_PATH)
         assertTrue(OwnedAddressPack.DOWNLOAD_URL.startsWith("https://"))
         assertTrue(OwnedAddressPack.DOWNLOAD_URL.contains("au-gnaf-"))
+        assertTrue(OwnedAddressPack.DOWNLOAD_URL.endsWith(".json.gz"))
         val manifest = OwnedAddressPack.bootstrapManifest()
         assertEquals("AU", manifest.region)
         assertEquals("0.2.0-national-sample", manifest.version)
@@ -36,7 +39,7 @@ class OwnedAddressPackTest {
         assertNull(manifest.downloadUrl)
         assertTrue(manifest.source.url.contains("data.gov.au"))
         val remote = OwnedAddressPack.remoteManifest()
-        assertEquals("0.2.0", remote.version)
+        assertEquals("1.0.0", remote.version)
         assertEquals(OwnedAddressPack.DOWNLOAD_URL, remote.downloadUrl)
     }
 

@@ -91,3 +91,29 @@ Feature: Owned AU address pack (G-NAF source of truth)
     Then NSW rows in the on-device cache are replaced from that G-NAF pack
     And rows for other states are retained
     And autocomplete still uses one G-NAF AddressPackIndex path
+
+  # ATNA-146 — full G-NAF packs (not #100 national samples)
+  Scenario: Remote catalog advertises full per-state G-NAF Release assets
+    Given ff_owned_address_pack is enabled
+    Then OwnedAddressPack.REMOTE_VERSION is a non-sample full pack semver
+    And OwnedAddressPack.COVERAGE is FULL
+    And statePackSpecs lists ACT NSW NT QLD SA TAS VIC WA
+    And each state downloadUrl is an HTTPS GitHub Release asset ending in .json.gz
+    And the optional whole-AU downloadUrl also ends in .json.gz
+
+  Scenario: Cold start refreshes every AU state full pack
+    Given ff_owned_address_pack is enabled
+    And the local cache is still the bootstrap national sample
+    And remote full G-NAF state packs are available for every AU state
+    When the address pack repository refreshes all state packs
+    Then each state pack is stored on device under the address_packs cache
+    And subsequent loadActive reads local cache without networking
+    And autocomplete still uses one G-NAF search path
+    And Nominatim remains typeahead only until G-NAF resolves
+
+  Scenario: Gzipped remote pack bodies decompress on download
+    Given ff_owned_address_pack is enabled
+    And a remote state pack downloadUrl points at a .json.gz asset
+    When the pack downloader fetches that asset
+    Then the repository parses the decompressed G-NAF JSON envelope
+    And the cached state region matches the pack manifest
