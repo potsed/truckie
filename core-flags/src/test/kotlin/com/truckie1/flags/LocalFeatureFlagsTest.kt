@@ -393,6 +393,15 @@ class LocalFeatureFlagsTest {
     }
 
     @Test
+    fun navigateLocationPointerFlagKey() {
+        assertTrue(FlagKeys.NAVIGATE_LOCATION_POINTER == "ff_navigate_location_pointer")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.NAVIGATE_LOCATION_POINTER))
+        flags.setEnabled(FlagKeys.NAVIGATE_LOCATION_POINTER, true)
+        assertTrue(flags.isEnabled(FlagKeys.NAVIGATE_LOCATION_POINTER))
+    }
+
+    @Test
     fun mapFlat2dFlagKey() {
         assertTrue(FlagKeys.MAP_FLAT_2D == "ff_map_flat_2d")
         val flags = LocalFeatureFlags()

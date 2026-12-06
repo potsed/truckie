@@ -44,6 +44,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_navigate_multi_stop` | Navigate multi-stop tour (ATNA-87): same ordered PathRouter / MultiStopTourComposer geometry as Optimise + map polyline via ActiveTourPath; start→end-only Navigate deleted | **on** (defaults on) |
 | `ff_navigate_reuse_computed_route` | Navigate reuses already-computed constrained route (ATNA-135): prefer MapRoutePolylineSession Optimise / home-preview geometry via ActiveTourPath instead of full PathRouter recalculation / identical-point redraw. No new navigation stack. See `features/navigate_reuse_computed_route.feature` | **on** (defaults on; on in debug) |
 | `ff_google_maps_route_handoff` | Google Maps multi-stop post-route handoff (ATNA-134): after in-app PathRouter / Valhalla, Settings-selected Google Maps opens Directions with **start + ordered intermediate stops + end** (`dir_action=navigate`). Never replaces in-app routing. See `features/google_maps_route_handoff.feature` | **on** (defaults on; on in debug) |
+| `ff_navigate_location_pointer` | Navigate location course pointer (ATNA-147): while Navigate is active, MapLibre LocationComponent `RenderMode.GPS` + `gpsDrawable` course/heading indicator — not a large blue puck matching the home small puck. Home keeps small blue `NORMAL` puck. Native location/bearing only; no Annotation revival. See `features/navigate_location_pointer.feature` | **on** (defaults on; on in debug) |
 | `ff_route_path_from_location` | Route path approach (ATNA-99): ActiveTourPath prepends PathRouter leg from fused current location → route start → ordered stops → end; without a fix falls back to start→stops→end | **on** (defaults on) |
 | `ff_async_routing_io` | Async Valhalla + Nominatim I/O (ATNA-88 / P1-3): live PathRouter + Nominatim are suspend and hop off Compose main; sync-on-main live HTTP deleted. Does **not** enable `ff_valhalla_live` | **on** (defaults on) |
 | `ff_room_route_persist` | Room-persist active route + stops (ATNA-89 / P1-4): Real AppDataSource ActiveTour read/write through Room; demo stays isolated read-only in-memory; `exportSchema` + Migration 1→2; no main-thread Room allow | **on** (defaults on) |
@@ -162,6 +163,11 @@ enablement. Catalogs encode the contracts; Gherkin lives under `features/`.
     minimised residential penetration, Fastest/Cheapest among safe). Draws on the same
     MapLibre map. Settings key `navigation_app_package` defaults to `com.truckie1.in_app`;
     an installed nav app is optional **post-route** handoff only.
+    With `ff_navigate_location_pointer` (ATNA-147, defaults on), active Navigate uses
+    LocationComponent `RenderMode.GPS` + `gpsDrawable` course/heading pointer — not a
+    large blue puck matching the home small puck. Home keeps the small blue `NORMAL`
+    puck. Native location/bearing only; no Annotation revival.
+12e. Navigate location pointer (`ff_navigate_location_pointer`, ATNA-147): see rule 11.
 12. Bridge markers (`ff_bridge_markers`) draw Australia-first bridges on the map-first home
     via a MapLibre **GeoJSONSource** + style **symbol** layer through shared
     [MapStyleOverlayBind] (same path as stop markers / route — ATNA-117; Annotation
