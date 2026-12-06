@@ -156,10 +156,12 @@ internal fun MapHomeRouteContent(
                     is RouteNavigateSession.Result.Ready -> {
                         bump()
                         result.externalHandoff?.let { handoff ->
-                            val intent = com.truckie1.app.settings.ExternalNavigationHandoff.buildIntent(
+                            val intent = com.truckie1.app.settings.ExternalNavigationHandoff.buildRouteIntent(
                                 packageName = handoff.packageName,
-                                latitude = handoff.destination.latitude,
-                                longitude = handoff.destination.longitude,
+                                origin = handoff.origin,
+                                intermediateStops = handoff.intermediateStops,
+                                destination = handoff.destination,
+                                flags = app.featureFlags,
                             )
                             runCatching { context.startActivity(intent) }
                         }

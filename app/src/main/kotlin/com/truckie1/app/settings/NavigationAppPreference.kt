@@ -23,14 +23,19 @@ object NavigationAppPreference {
     fun showsInSettings(flags: FeatureFlags): Boolean =
         flags.isEnabled(FlagKeys.NAVIGATE)
 
-    fun options(query: InstalledNavigationAppQuery): List<NavigationAppSelection> =
-        listOf(NavigationAppSelection.InAppTruckie) +
-            query.list().map {
+    fun options(query: InstalledNavigationAppQuery): List<NavigationAppSelection> {
+        val installed = query.list()
+            .sortedByDescending {
+                it.packageName == GoogleMapsRouteHandoffCatalog.GOOGLE_MAPS_PACKAGE
+            }
+            .map {
                 NavigationAppSelection.External(
                     packageName = it.packageName,
                     label = it.label,
                 )
             }
+        return listOf(NavigationAppSelection.InAppTruckie) + installed
+    }
 }
 
 sealed class NavigationAppSelection {
@@ -149,7 +154,12 @@ class PackageManagerNavigationAppQuery(
 
 /**
  * Builds an ACTION_VIEW handoff intent for an external navigation app.
- * Destination is the route **end** (round trip uses the same end coordinates).
+ *
+ * With [FlagKeys.GOOGLE_MAPS_ROUTE_HANDOFF] on and Google Maps selected,
+ * [buildRouteIntent] opens Maps Directions with **origin + ordered
+ * intermediate stops + destination** (`dir_action=navigate`). Otherwise
+ * (and [buildIntent]) destination-only `google.navigation` — never a
+ * substitute for in-app PathRouter.
  */
 object ExternalNavigationHandoff {
     fun buildIntent(
@@ -163,4 +173,45 @@ object ExternalNavigationHandoff {
             addCategory(Intent.CATEGORY_DEFAULT)
         }
     }
+
+    fun buildRouteIntent(
+        packageName: String,
+        origin: com.truckie1.trips.RouteEndpoint,
+        intermediateStops: List<com.truckie1.trips.RouteEndpoint>,
+        destination: com.truckie1.trips.RouteEndpoint,
+        flags: FeatureFlags,
+    ): Intent {
+        if (!GoogleMapsRouteHandoffCatalog.usesMultiStopDirections(flags, packageName)) {
+            return buildIntent(
+                packageName = packageName,
+                latitude = destination.latitude,
+                longitude = destination.longitude,
+            )
+        }
+        val builder = Uri.Builder()
+            .scheme("https")
+            .authority("www.google.com")
+            .path("/maps/dir/")
+            .appendQueryParameter("api", "1")
+            .appendQueryParameter("origin", coord(origin.latitude, origin.longitude))
+            .appendQueryParameter(
+                "destination",
+                coord(destination.latitude, destination.longitude),
+            )
+            .appendQueryParameter("travelmode", "driving")
+            .appendQueryParameter("dir_action", "navigate")
+        if (intermediateStops.isNotEmpty()) {
+            val waypoints = intermediateStops.joinToString("|") {
+                coord(it.latitude, it.longitude)
+            }
+            builder.appendQueryParameter("waypoints", waypoints)
+        }
+        return Intent(Intent.ACTION_VIEW, builder.build()).apply {
+            setPackage(packageName)
+            addCategory(Intent.CATEGORY_DEFAULT)
+        }
+    }
+
+    private fun coord(latitude: Double, longitude: Double): String =
+        "$latitude,$longitude"
 }

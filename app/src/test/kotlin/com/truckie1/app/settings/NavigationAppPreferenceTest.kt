@@ -41,13 +41,14 @@ class NavigationAppPreferenceTest {
     fun listsInstalledAppsViaQueryWrapper() {
         val query = InstalledNavigationAppQuery {
             listOf(
-                InstalledNavigationApp("com.google.android.apps.maps", "Google Maps"),
                 InstalledNavigationApp("com.example.nav", "Example Nav"),
+                InstalledNavigationApp("com.google.android.apps.maps", "Google Maps"),
             )
         }
         val options = NavigationAppPreference.options(query)
         assertEquals(3, options.size)
         assertEquals(NavigationAppSelection.InAppTruckie, options.first())
+        // ATNA-134: Google Maps preferred among installed external apps.
         assertEquals("com.google.android.apps.maps", (options[1] as NavigationAppSelection.External).packageName)
         assertEquals("Example Nav", (options[2] as NavigationAppSelection.External).label)
     }

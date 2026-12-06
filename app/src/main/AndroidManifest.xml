@@ -16,6 +16,12 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="geo" />
         </intent>
+        <!-- ATNA-134: Google Maps Directions URL (origin + waypoints + destination). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:host="www.google.com" android:pathPrefix="/maps" />
+        </intent>
+        <package android:name="com.google.android.apps.maps" />
     </queries>
 
     <application

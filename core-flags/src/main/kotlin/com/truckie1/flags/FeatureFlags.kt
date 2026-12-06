@@ -86,7 +86,8 @@ object FlagKeys {
     const val ROUTE_START_END = "ff_route_start_end"
     /**
      * Home Navigate: PathRouter path drawn on the same MapLibre map
-     * (stub until live Valhalla HTTP). No external maps intents.
+     * (stub until live Valhalla HTTP). Optional post-route external handoff
+     * is Settings-gated; multi-stop Google Maps uses [GOOGLE_MAPS_ROUTE_HANDOFF].
      */
     const val NAVIGATE = "ff_navigate"
     /** Low-bridge markers on MapLibre home (Australia-first sample/fixture asset). */
@@ -205,6 +206,15 @@ object FlagKeys {
      * No new navigation stack.
      */
     const val NAVIGATE_REUSE_COMPUTED_ROUTE = "ff_navigate_reuse_computed_route"
+    /**
+     * Google Maps multi-stop route handoff (ATNA-134): after in-app PathRouter /
+     * Valhalla computes the constrained tour, post-route handoff to installed
+     * Google Maps carries **start + ordered intermediate stops + end** via
+     * Maps Directions URL (`dir_action=navigate`). Never replaces in-app routing.
+     * Defaults on. Requires [NAVIGATE]; Settings `navigation_app_package` still
+     * gates whether an external app opens.
+     */
+    const val GOOGLE_MAPS_ROUTE_HANDOFF = "ff_google_maps_route_handoff"
     /**
      * Route path approach from current location (ATNA-99): ActiveTourPath
      * prepends a PathRouter leg from the fused fix to route start, then
