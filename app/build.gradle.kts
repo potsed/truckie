@@ -20,7 +20,7 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = 1
-        versionName = "0.8.63-toll-tag-serial"
+        versionName = "0.8.64-google-maps-handoff"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Live Valhalla endpoint (ATNA-113 / ATNA-9 / ATNA-123).
         // Empty secrets → FOSSGIS public interim (AU). Optional API key → Simple Routing.

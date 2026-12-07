@@ -62,7 +62,7 @@ Feature: Create route with start and end
     And taps Navigate on a route with start and end
     Then PathRouter still calculates the constrained path in-app first
     And the path is available on the MapLibre map
-    And Truckie may then hand off destination or waypoints from that calculated path
+    And Truckie may then hand off start, ordered intermediate stops, and end (Google Maps when flagged)
     And the external app is not used as the route calculator
 
   Scenario: Navigate stays gated without endpoints or when flagged off

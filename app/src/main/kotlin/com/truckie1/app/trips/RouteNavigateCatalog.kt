@@ -19,6 +19,8 @@ import com.truckie1.trips.RouteEndpoint
  * Path finding is **always** in-app PathRouter (stub until live HTTP) so vehicle
  * constraints can apply. Settings may select an installed nav app for **optional
  * post-route handoff** only — never as a substitute for PathRouter.
+ * With `ff_google_maps_route_handoff` (ATNA-134), Google Maps handoff carries
+ * start + ordered intermediate stops + end.
  *
  * With `ff_navigate_multi_stop` (defaults on), geometry comes from
  * [ActiveTourPath] / [MultiStopTourComposer] — same ordered PathRouter legs as
@@ -66,8 +68,9 @@ class RouteNavigateSession(
     sealed class Result {
         /**
          * Constrained path ready on the map. [externalHandoff] is non-null only when
-         * Settings selected an external app — handoff uses this calculated path's
-         * destination/waypoints and must not re-route externally.
+         * Settings selected an external app — handoff carries start + ordered
+         * intermediate stops + end from the route (ATNA-134) and must not
+         * re-route externally.
          */
         data class Ready(
             val path: RoutePath,
@@ -82,10 +85,15 @@ class RouteNavigateSession(
     data class ExternalHandoff(
         val packageName: String,
         val label: String,
-        /** Destination from the calculated path (route end). */
+        /** Route start — Maps Directions origin (ATNA-134). */
+        val origin: RouteEndpoint,
+        /**
+         * Ordered intermediate stops with verified lat/lng (route stop order).
+         * Not PathRouter polyline samples.
+         */
+        val intermediateStops: List<RouteEndpoint>,
+        /** Route end — Maps Directions destination. */
         val destination: RouteEndpoint,
-        /** Waypoints from the PathRouter path for optional handoff. */
-        val waypoints: List<RouteEndpoint>,
     )
 
     suspend fun start(
@@ -121,23 +129,36 @@ class RouteNavigateSession(
         }
         activePath = path
 
+        val start = requireNotNull(route.start)
         val end = requireNotNull(route.end)
         val handoff = if (!selection.isInApp) {
             ExternalHandoff(
                 packageName = selection.packageName,
                 label = selection.label,
+                origin = start,
+                intermediateStops = orderedIntermediateStops(route),
                 destination = end,
-                waypoints = path.points.map {
-                    RouteEndpoint(
-                        addressLabel = end.addressLabel,
-                        latitude = it.latitude,
-                        longitude = it.longitude,
-                    )
-                },
             )
         } else {
             null
         }
         return Result.Ready(path = path, externalHandoff = handoff)
     }
+
+    /**
+     * Verified intermediate stops in tour order (by [com.truckie1.trips.RouteStop.order]).
+     * Skips stops missing coordinates — G-NAF verification is required for handoff.
+     */
+    internal fun orderedIntermediateStops(route: Route): List<RouteEndpoint> =
+        route.stops
+            .sortedBy { it.order }
+            .mapNotNull { stop ->
+                val lat = stop.latitude ?: return@mapNotNull null
+                val lng = stop.longitude ?: return@mapNotNull null
+                RouteEndpoint(
+                    addressLabel = stop.addressLabel,
+                    latitude = lat,
+                    longitude = lng,
+                )
+            }
 }

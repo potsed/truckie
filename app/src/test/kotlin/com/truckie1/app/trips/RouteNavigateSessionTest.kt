@@ -166,9 +166,11 @@ class RouteNavigateSessionTest {
                 assertTrue(result.path.points.size >= 2)
                 val handoff = requireNotNull(result.externalHandoff)
                 assertEquals("com.example.maps", handoff.packageName)
+                assertEquals(start.latitude, handoff.origin.latitude, 0.0)
+                assertEquals(start.longitude, handoff.origin.longitude, 0.0)
                 assertEquals(end.latitude, handoff.destination.latitude, 0.0)
                 assertEquals(end.longitude, handoff.destination.longitude, 0.0)
-                assertTrue(handoff.waypoints.size >= 2)
+                assertTrue(handoff.intermediateStops.isEmpty())
             }
             else -> error("expected Ready with handoff, got $result")
         }

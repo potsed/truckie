@@ -7,6 +7,7 @@ import com.truckie1.app.profiles.VehicleDatabase
 import com.truckie1.app.settings.DataStoreFeatureFlagStore
 import com.truckie1.app.settings.FeatureFlagPersistence
 import com.truckie1.app.settings.FeatureFlagStore
+import com.truckie1.app.settings.GoogleMapsRouteHandoffCatalog
 import com.truckie1.app.settings.NavigationAppStore
 import com.truckie1.app.settings.PackageManagerNavigationAppQuery
 import com.truckie1.app.settings.SharedNavigationAppStore
@@ -212,6 +213,11 @@ class TruckieApp : Application() {
             FlagKeys.NAVIGATE_REUSE_COMPUTED_ROUTE,
             NavigateReuseComputedRouteCatalog.DEFAULT_ENABLED,
         )
+        // ATNA-134: Google Maps multi-stop post-route handoff — defaults on.
+        featureFlags.seedIfAbsent(
+            FlagKeys.GOOGLE_MAPS_ROUTE_HANDOFF,
+            GoogleMapsRouteHandoffCatalog.DEFAULT_ENABLED,
+        )
         featureFlags.seedIfAbsent(
             FlagKeys.ROUTE_PATH_FROM_LOCATION,
             RoutePathFromLocationCatalog.DEFAULT_ENABLED,
@@ -312,6 +318,10 @@ class TruckieApp : Application() {
             featureFlags.seedIfAbsent(
                 FlagKeys.NAVIGATE_REUSE_COMPUTED_ROUTE,
                 NavigateReuseComputedRouteCatalog.ENABLED_BY_DEFAULT_IN_DEBUG,
+            )
+            featureFlags.seedIfAbsent(
+                FlagKeys.GOOGLE_MAPS_ROUTE_HANDOFF,
+                GoogleMapsRouteHandoffCatalog.ENABLED_BY_DEFAULT_IN_DEBUG,
             )
             featureFlags.seedIfAbsent(FlagKeys.BRIDGE_MARKERS, true)
             featureFlags.seedIfAbsent(FlagKeys.STOP_MARKERS, true)
