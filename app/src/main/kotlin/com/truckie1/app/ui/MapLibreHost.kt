@@ -2,6 +2,7 @@ package com.truckie1.app.ui
 
 import android.graphics.Color
 import android.location.Location
+import com.truckie1.app.R
 import com.truckie1.maps.MapCameraDefaults
 import com.truckie1.maps.MapCameraTarget
 import com.truckie1.routing.LatLngPoint
@@ -13,7 +14,6 @@ import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.CameraMode
-import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -36,6 +36,12 @@ internal class MapLibreHost(
     private var mapRef: MapLibreMap? = null
     /** Course-up while following (`ff_map_heading_up`). */
     var headingUpEnabled: Boolean = false
+    /**
+     * ATNA-147: last Compose-resolved home-puck vs Navigate course-pointer
+     * appearance applied to LocationComponent.
+     */
+    var locationAppearance: NavigateLocationPointerCatalog.LocationAppearance =
+        NavigateLocationPointerCatalog.HOME_APPEARANCE
     private var locationActivated: Boolean = false
     private var followGesturesBound: Boolean = false
     private var ignoreTrackingDismiss: Boolean = false
@@ -51,6 +57,8 @@ internal class MapLibreHost(
     var hasAppliedInitialCamera: Boolean = false
     /** Last fused fix pushed to LocationComponent (for follow-enter lastLocation sync). */
     private var lastFollowFix: Location? = null
+    /** Avoid redundant applyStyle when appearance is unchanged. */
+    private var appliedAppearance: NavigateLocationPointerCatalog.LocationAppearance? = null
 
     companion object {
         /** MapLibreMap must call [applyOverlays] — not a parallel inline bind sequence. */
@@ -161,6 +169,7 @@ internal class MapLibreHost(
                 mapRef?.locationComponent?.onDestroy()
             }
             locationActivated = false
+            appliedAppearance = null
         }
         followGesturesBound = false
     }
@@ -256,23 +265,18 @@ internal class MapLibreHost(
         snapshot: MapLibreBindSnapshot,
     ) = applyOverlays(mapView, map, style, snapshot)
 
-    fun ensureLocationComponent(map: MapLibreMap, style: Style) {
+    fun ensureLocationComponent(
+        map: MapLibreMap,
+        style: Style,
+        appearance: NavigateLocationPointerCatalog.LocationAppearance = locationAppearance,
+    ) {
         mapRef = map
-        if (locationActivated) return
-        val blue = Color.parseColor(MapLocationPuck.PUCK_COLOR_HEX)
-        val options = LocationComponentOptions.builder(context)
-            .foregroundTintColor(blue)
-            .backgroundTintColor(Color.WHITE)
-            .accuracyColor(blue)
-            .accuracyAlpha(0.15f)
-            .enableStaleState(false)
-            .pulseEnabled(MapLocationPuck.pulseEnabled)
-            .pulseFadeEnabled(MapLocationPuck.pulseFadeEnabled)
-            .pulseColor(blue)
-            .pulseAlpha(MapLocationPuck.PULSE_ALPHA)
-            .pulseMaxRadius(MapLocationPuck.PULSE_MAX_RADIUS)
-            .pulseSingleDuration(MapLocationPuck.PULSE_SINGLE_DURATION_MS)
-            .build()
+        locationAppearance = appearance
+        if (locationActivated) {
+            applyLocationAppearance(appearance)
+            return
+        }
+        val options = buildLocationOptions(appearance)
         val activation = LocationComponentActivationOptions.builder(context, style)
             .locationComponentOptions(options)
             .useDefaultLocationEngine(false)
@@ -281,9 +285,56 @@ internal class MapLibreHost(
         component.activateLocationComponent(activation)
         component.isLocationComponentEnabled = false
         component.cameraMode = CameraMode.NONE
-        component.renderMode = MapLocationFollow.followingRenderModeInt(headingUpEnabled)
+        component.renderMode = appearance.renderMode
         locationActivated = true
+        appliedAppearance = appearance
     }
+
+    /**
+     * ATNA-147: switch LocationComponent between home small blue puck and
+     * Navigate GPS course pointer via native applyStyle + renderMode.
+     */
+    fun applyLocationAppearance(
+        appearance: NavigateLocationPointerCatalog.LocationAppearance,
+    ) {
+        locationAppearance = appearance
+        if (!locationActivated) return
+        if (appliedAppearance == appearance) return
+        val map = mapRef ?: return
+        runCatching {
+            val component = map.locationComponent
+            component.applyStyle(buildLocationOptions(appearance))
+            component.renderMode = appearance.renderMode
+            appliedAppearance = appearance
+        }
+    }
+
+    private fun buildLocationOptions(
+        appearance: NavigateLocationPointerCatalog.LocationAppearance,
+    ): LocationComponentOptions {
+        val blue = Color.parseColor(MapLocationPuck.PUCK_COLOR_HEX)
+        val builder = LocationComponentOptions.builder(context)
+            .enableStaleState(false)
+            .accuracyAlpha(0.15f)
+            .accuracyColor(blue)
+            .pulseEnabled(appearance.pulseEnabled)
+            .pulseFadeEnabled(appearance.pulseFadeEnabled)
+            .pulseColor(blue)
+            .pulseAlpha(MapLocationPuck.PULSE_ALPHA)
+            .pulseMaxRadius(MapLocationPuck.PULSE_MAX_RADIUS)
+            .pulseSingleDuration(MapLocationPuck.PULSE_SINGLE_DURATION_MS)
+        if (appearance.applyGpsDrawable) {
+            builder.gpsDrawable(R.drawable.map_location_course_pointer)
+        }
+        if (appearance.applyBluePuckTint) {
+            builder
+                .foregroundTintColor(blue)
+                .backgroundTintColor(Color.WHITE)
+        }
+        return builder.build()
+    }
+
+    private fun activeRenderMode(): Int = locationAppearance.renderMode
 
     fun bindFollowGestures(map: MapLibreMap, onUserPanAway: () -> Unit) {
         mapRef = map
@@ -407,7 +458,8 @@ internal class MapLibreHost(
         val map = mapRef ?: return
         runCatching {
             val component = map.locationComponent
-            component.renderMode = MapLocationFollow.followingRenderModeInt(headingUp)
+            // Render mode owned by ATNA-147 appearance (home puck vs Navigate pointer).
+            component.renderMode = activeRenderMode()
             component.cameraMode = MapLocationFollow.followingCameraModeInt(headingUp)
         }
     }
@@ -425,8 +477,7 @@ internal class MapLibreHost(
         ignoreTrackingDismiss = true
         runCatching {
             if (locationActivated) {
-                map.locationComponent.renderMode =
-                    MapLocationFollow.followingRenderModeInt(headingUpEnabled)
+                map.locationComponent.renderMode = activeRenderMode()
                 map.locationComponent.cameraMode = CameraMode.NONE
             }
             map.animateCamera(
@@ -503,8 +554,7 @@ internal class MapLibreHost(
         runCatching {
             val component = map.locationComponent
             if (following) {
-                component.renderMode =
-                    MapLocationFollow.followingRenderModeInt(headingUpEnabled)
+                component.renderMode = activeRenderMode()
                 // Bare setter only — no timed overload, no zoom arg.
                 component.cameraMode =
                     MapLocationFollow.followingCameraModeInt(headingUpEnabled)

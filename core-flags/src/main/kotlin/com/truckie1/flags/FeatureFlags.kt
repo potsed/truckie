@@ -216,6 +216,14 @@ object FlagKeys {
      */
     const val GOOGLE_MAPS_ROUTE_HANDOFF = "ff_google_maps_route_handoff"
     /**
+     * Navigate location course pointer (ATNA-147): while Navigate is active,
+     * LocationComponent uses RenderMode.GPS + gpsDrawable course/heading
+     * indicator — not a large blue puck matching the home small puck. Home
+     * keeps the small blue NORMAL puck. Defaults on. Native location/bearing
+     * only — no Annotation revival.
+     */
+    const val NAVIGATE_LOCATION_POINTER = "ff_navigate_location_pointer"
+    /**
      * Route path approach from current location (ATNA-99): ActiveTourPath
      * prepends a PathRouter leg from the fused fix to route start, then
      * ordered stops → end. When no fix, falls back to start → stops → end.

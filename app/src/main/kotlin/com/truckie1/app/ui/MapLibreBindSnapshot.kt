@@ -28,6 +28,12 @@ data class MapLibreBindSnapshot(
     val showLocationPuck: Boolean,
     val locationFollowEnabled: Boolean,
     val headingUpEnabled: Boolean,
+    /**
+     * ATNA-147: Compose-precomputed LocationComponent appearance
+     * (home small blue puck vs Navigate course pointer).
+     */
+    val locationAppearance: NavigateLocationPointerCatalog.LocationAppearance =
+        NavigateLocationPointerCatalog.HOME_APPEARANCE,
     val locationFix: LocationFix?,
     val cameraTarget: MapCameraTarget,
     val isFollowing: Boolean,

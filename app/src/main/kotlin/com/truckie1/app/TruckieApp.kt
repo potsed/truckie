@@ -36,6 +36,7 @@ import com.truckie1.app.ui.DemoModeController
 import com.truckie1.app.ui.DualModeAppDataSource
 import com.truckie1.app.ui.ElectronicTollTagCatalog
 import com.truckie1.app.ui.MapRoutePolylineSession
+import com.truckie1.app.ui.NavigateLocationPointerCatalog
 import com.truckie1.app.ui.NavigateMultiStopCatalog
 import com.truckie1.app.ui.NavigateReuseComputedRouteCatalog
 import com.truckie1.app.ui.RealAppDataSource
@@ -218,6 +219,11 @@ class TruckieApp : Application() {
             FlagKeys.GOOGLE_MAPS_ROUTE_HANDOFF,
             GoogleMapsRouteHandoffCatalog.DEFAULT_ENABLED,
         )
+        // ATNA-147: Navigate course/heading pointer — defaults on.
+        featureFlags.seedIfAbsent(
+            FlagKeys.NAVIGATE_LOCATION_POINTER,
+            NavigateLocationPointerCatalog.DEFAULT_ENABLED,
+        )
         featureFlags.seedIfAbsent(
             FlagKeys.ROUTE_PATH_FROM_LOCATION,
             RoutePathFromLocationCatalog.DEFAULT_ENABLED,
@@ -322,6 +328,10 @@ class TruckieApp : Application() {
             featureFlags.seedIfAbsent(
                 FlagKeys.GOOGLE_MAPS_ROUTE_HANDOFF,
                 GoogleMapsRouteHandoffCatalog.ENABLED_BY_DEFAULT_IN_DEBUG,
+            )
+            featureFlags.seedIfAbsent(
+                FlagKeys.NAVIGATE_LOCATION_POINTER,
+                NavigateLocationPointerCatalog.ENABLED_BY_DEFAULT_IN_DEBUG,
             )
             featureFlags.seedIfAbsent(FlagKeys.BRIDGE_MARKERS, true)
             featureFlags.seedIfAbsent(FlagKeys.STOP_MARKERS, true)

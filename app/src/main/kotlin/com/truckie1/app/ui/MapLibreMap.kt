@@ -38,6 +38,9 @@ import org.maplibre.android.location.modes.CameraMode
  *
  * When [showLocationPuck] is true (`ff_map_location_puck`), a standard blue
  * LocationComponent puck is shown at the same fused fix the camera uses.
+ * While Navigate is active and `ff_navigate_location_pointer` is on (ATNA-147),
+ * the puck switches to a MapLibre GPS course/heading pointer — not a matching
+ * large blue puck.
  *
  * When [locationFollowEnabled] is true, follow mode keeps the puck centred and
  * LocationComponent tracks the camera until the driver pans away. Recenter
@@ -368,6 +371,13 @@ fun MapLibreMap(
                     val appFlags = (context.applicationContext as? TruckieApp)
                         ?.featureFlags
                         ?: LocalFeatureFlags()
+                    val locationAppearance = NavigateLocationPointerCatalog.appearance(
+                        flags = appFlags,
+                        navigating = NavigateLocationPointerCatalog.isNavigating(
+                            routePathPoints.size,
+                        ),
+                        headingUp = headingUpEnabled,
+                    )
                     val snapshot = MapLibreBindSnapshot(
                         stops = if (showStopMarkers) stops else emptyList(),
                         routePathPoints = routePathPoints,
@@ -381,6 +391,7 @@ fun MapLibreMap(
                         showLocationPuck = showLocationPuck,
                         locationFollowEnabled = locationFollowEnabled,
                         headingUpEnabled = headingUpEnabled,
+                        locationAppearance = locationAppearance,
                         locationFix = locationFix,
                         cameraTarget = cameraTarget,
                         isFollowing = followStateRef.value.isFollowing,
@@ -396,7 +407,11 @@ fun MapLibreMap(
                         afterBridgesBeforeRoute = {
                             if (showLocationPuck) {
                                 mapHost.headingUpEnabled = headingUpEnabled
-                                mapHost.ensureLocationComponent(map = map, style = style)
+                                mapHost.ensureLocationComponent(
+                                    map = map,
+                                    style = style,
+                                    appearance = snapshot.locationAppearance,
+                                )
                                 if (locationFollowEnabled) {
                                     mapHost.bindFollowGestures(
                                         map = map,

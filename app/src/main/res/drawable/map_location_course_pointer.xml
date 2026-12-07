@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ATNA-147: MapLibre LocationComponent gpsDrawable — course/heading pointer
+     while Navigate is active. Tip points up (bearing 0); MapLibre rotates by GPS.
+     Distinct from the home small blue puck (circle). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#1A73E8"
+        android:pathData="M24,2 L44,44 L24,34 L4,44 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineJoin="round"
+        android:pathData="M24,2 L44,44 L24,34 L4,44 Z" />
+</vector>
