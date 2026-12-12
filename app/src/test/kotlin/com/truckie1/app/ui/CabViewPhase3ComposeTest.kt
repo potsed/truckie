@@ -137,6 +137,74 @@ class CabViewPhase3ComposeTest {
     }
 
     @Test
+    fun listHomeUsesCabViewBrandLayoutWithoutAutoStatus() {
+        composeRule.setContent {
+            TruckieTheme(cabViewEnabled = true) {
+                Column {
+                    HomeScreen(
+                        state = HomeUiState(
+                            activeVehicle = "ABC123",
+                            clearanceLine = "Eff. clearance: 4.00 m",
+                            tripSummary = "2 stops",
+                            autoStatus = "Android Auto: available",
+                            showPlanTrip = true,
+                            showVehicleProfiles = true,
+                        ),
+                        onPlanTrip = {},
+                        onVehicleProfiles = {},
+                        onSettings = {},
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("cabview_list_home_brand").assertIsDisplayed()
+        composeRule.onNodeWithText("Android Auto: available").assertDoesNotExist()
+        composeRule.onNodeWithText("Truckie").assertIsDisplayed()
+    }
+
+    @Test
+    fun tripHidesClearanceLineWhenCabViewOn() {
+        composeRule.setContent {
+            TruckieTheme(cabViewEnabled = true) {
+                Column {
+                    TripStopsScreen(
+                        stops = emptyList(),
+                        clearanceSummary = "Eff. clearance: 4.00 m",
+                        showOptimize = false,
+                        optimizeStatus = null,
+                        onAddStop = {},
+                        onMoveUp = {},
+                        onMoveDown = {},
+                        onDelete = {},
+                        onOptimize = {},
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithText("Eff. clearance: 4.00 m").assertDoesNotExist()
+        composeRule.onNodeWithText("No stops yet").assertIsDisplayed()
+    }
+
+    @Test
+    fun addStopCargoCollapsedByDefaultWhenCabViewOn() {
+        composeRule.setContent {
+            TruckieTheme(cabViewEnabled = true) {
+                Column {
+                    AddStopScreen(
+                        state = AddStopFormState(cargoEnabled = true, cargoExpanded = false),
+                        onChange = {},
+                        onAddAnotherCargo = {},
+                        onSave = {},
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("add_stop_cargo_toggle").assertIsDisplayed()
+        composeRule.onNodeWithText("Cargo").assertIsDisplayed()
+        composeRule.onNodeWithText("Description").assertDoesNotExist()
+    }
+
+    @Test
     fun stopEditUsesShortCabViewKindLabels() {
         composeRule.setContent {
             TruckieTheme(cabViewEnabled = true) {

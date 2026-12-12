@@ -33,6 +33,14 @@ import com.truckie1.app.settings.ThemeAppearancePreference
 fun ComponentActivity.setTruckieContent(content: @Composable () -> Unit) {
     val app = application as? TruckieApp
     val cabView = app?.featureFlags?.let { CabViewCatalog.isEnabled(it) } == true
+    // Window/splash theme before Compose: CabView tokens when flag on.
+    setTheme(
+        if (cabView) {
+            com.truckie1.app.R.style.Theme_Truckie_CabView
+        } else {
+            com.truckie1.app.R.style.Theme_Truckie
+        },
+    )
     val appearance = app?.themeAppearanceStore?.mode()
         ?: ThemeAppearancePreference.DEFAULT
     val systemDark = resources.configuration.uiMode and

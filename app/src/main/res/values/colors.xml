@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Light theme: navy text/chrome on sky surfaces; white labels on navy buttons -->
+    <!-- Legacy Truckie Material look (Compose TruckiePalette / Theme.Truckie). -->
     <color name="truckie_navy">#0B1F33</color>
     <color name="truckie_amber">#E0A100</color>
     <color name="truckie_sky">#D8E6F2</color>
     <color name="truckie_on_primary">#FFFFFF</color>
     <color name="truckie_surface">#FFFFFF</color>
     <color name="ic_launcher_background">#0B1F33</color>
+
+    <!-- CabView Stitch tokens (Compose CabViewPalette / Theme.Truckie.CabView). -->
+    <color name="cabview_navy">#0F1E36</color>
+    <color name="cabview_navy_elevated">#162B4D</color>
+    <color name="cabview_amber">#F59E0B</color>
+    <color name="cabview_surface">#F8F9FF</color>
+    <color name="cabview_surface_lowest">#FFFFFF</color>
+    <color name="cabview_on_surface">#0B1C30</color>
+    <color name="cabview_on_primary">#FFFFFF</color>
 </resources>

@@ -48,6 +48,10 @@ object CabViewCatalog {
     const val showsDriverPlaceholder: Boolean = true
     const val overflowIncludesDriver: Boolean = true
     const val vehicleActiveBadgeLabel: String = "Active"
+    const val hidesTripClearanceLine: Boolean = true
+    const val collapsesAddStopCargoByDefault: Boolean = true
+    const val listHomeUsesCabViewLayout: Boolean = true
+    const val appliesCabViewXmlTheme: Boolean = true
 
     fun isEnabled(flags: FeatureFlags): Boolean =
         flags.isEnabled(FlagKeys.CABVIEW_REDESIGN)

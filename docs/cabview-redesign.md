@@ -69,7 +69,20 @@ Shown once before driving starts with **I understand**; persisted in
 - `CabViewCopyAudit` scans CabView-visible `R.string` resources + forbidden
   legacy snippets kept for flag-off rollback
 
+## Finish leftovers (Complete with flag on)
+
+- List-home brand-first layout (`CabViewListHome`) when map-home is off
+- Trip clearance strip hidden under CabView
+- Add-stop cargo form collapsed by default (expand toggle)
+- XML `cabview_*` colors + `Theme.Truckie.CabView` when flag on (legacy
+  `truckie_*` / `Theme.Truckie` kept for flag-off)
+- Roborazzi light/dark snapshot suite for redesigned surfaces
+  (`app/src/test/snapshots/cabview/`)
+  - Record: `./gradlew :app:recordRoborazziDebug`
+  - Verify: `./gradlew :app:verifyRoborazziDebug`
+
 ## Rollback
 
 See `docs/rollback-cabview-phase1.md` (Phase 1). Phases 2–3 roll back with the
-same flag or a revert of the corresponding PR after merge.
+same flag or a revert of the corresponding PR after merge. Flag-off legacy
+strings, themes, and bottom-bar paths are intentionally retained.
