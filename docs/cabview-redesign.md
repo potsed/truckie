@@ -53,12 +53,36 @@ Shown once before driving starts with **I understand**; persisted in
 - List Home fallback: brand title; no Auto status line
 - Empty stop copy shortened
 
-## Later phase
+## Phase 3
 
-3. Vehicles / Vehicle edit / Driver placeholder / Licenses polish / Demo pill /
-   dialogs / empty states / bottom-nav decisions
+- Vehicles list: Active badge, Add Vehicle, short empty state; no tap-row hint
+- Vehicle edit: Identity / Dimensions / Mass ratings / Toll tag sections; no
+  e-TAG help commentary
+- Driver placeholder: Checks + Notes entry points (overflow only); empty-state
+  “No licence on file” (no future-tense commentary)
+- Licenses: inventory without intro paragraph
+- DEMO MODE pill: restrained amber (secondaryContainer)
+- Map-first chrome: no bottom tab bar when CabView is on; overflow adds Driver;
+  Up navigation from Trip / Vehicles / Settings / Driver back to the map
+- Stop view/edit short Pickup / Drop-off; Trip Up/Down/Delete (no emoji);
+  create-route “Route name” without “(optional)”
+- `CabViewCopyAudit` scans CabView-visible `R.string` resources + forbidden
+  legacy snippets kept for flag-off rollback
+
+## Finish leftovers (Complete with flag on)
+
+- List-home brand-first layout (`CabViewListHome`) when map-home is off
+- Trip clearance strip hidden under CabView
+- Add-stop cargo form collapsed by default (expand toggle)
+- XML `cabview_*` colors + `Theme.Truckie.CabView` when flag on (legacy
+  `truckie_*` / `Theme.Truckie` kept for flag-off)
+- Roborazzi light/dark snapshot suite for redesigned surfaces
+  (`app/src/test/snapshots/cabview/`)
+  - Record: `./gradlew :app:recordRoborazziDebug`
+  - Verify: `./gradlew :app:verifyRoborazziDebug`
 
 ## Rollback
 
-See `docs/rollback-cabview-phase1.md` (Phase 1). Phase 2 rolls back with the same
-flag or a revert of the Phase 2 PR after merge.
+See `docs/rollback-cabview-phase1.md` (Phase 1). Phases 2–3 roll back with the
+same flag or a revert of the corresponding PR after merge. Flag-off legacy
+strings, themes, and bottom-bar paths are intentionally retained.
