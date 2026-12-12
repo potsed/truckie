@@ -23,6 +23,7 @@ class GoogleMapsRouteHandoffCatalogTest {
             GoogleMapsRouteHandoffCatalog.GOOGLE_MAPS_PACKAGE,
         )
         assertFalse(GoogleMapsRouteHandoffCatalog.replacesInAppRouting)
+        assertTrue(GoogleMapsRouteHandoffCatalog.launchesBeforeInAppPathReady)
         val flags = LocalFeatureFlags()
         assertFalse(GoogleMapsRouteHandoffCatalog.isEnabled(flags))
         GoogleMapsRouteHandoffCatalog.setEnabled(flags, true)

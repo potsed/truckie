@@ -151,20 +151,43 @@ internal fun MapHomeRouteContent(
             val selection = app.navigationAppStore.selection { pkg ->
                 app.navigationAppQuery.list().firstOrNull { it.packageName == pkg }?.label
             }
+            // ATNA-148: launch Maps from the verified stop sequence immediately —
+            // do not wait on Valhalla / PathRouter tour compose (demo cold-cache
+            // was 30s–1min on FOSSGIS). In-app constrained path still draws below.
+            val tapAtMs = android.os.SystemClock.elapsedRealtime()
+            val earlyHandoff = RouteNavigateSession.prepareExternalHandoff(
+                route = controller.route,
+                selection = selection,
+            )
+            earlyHandoff?.let { handoff ->
+                val intent = com.truckie1.app.settings.ExternalNavigationHandoff.buildRouteIntent(
+                    packageName = handoff.packageName,
+                    origin = handoff.origin,
+                    intermediateStops = handoff.intermediateStops,
+                    destination = handoff.destination,
+                    flags = app.featureFlags,
+                )
+                val launchResult = runCatching { context.startActivity(intent) }
+                val launchMs = android.os.SystemClock.elapsedRealtime() - tapAtMs
+                com.truckie1.app.settings.GoogleMapsRouteHandoffCatalog.logTiming(
+                    "handoff_launch_ms=$launchMs " +
+                        "stops=${handoff.intermediateStops.size} " +
+                        "pkg=${handoff.packageName} " +
+                        "ok=${launchResult.isSuccess}",
+                )
+            }
             routingScope.launch {
+                val composeStartedAtMs = android.os.SystemClock.elapsedRealtime()
                 when (val result = controller.navigate(activeVehicle, selection)) {
                     is RouteNavigateSession.Result.Ready -> {
+                        val composeMs = android.os.SystemClock.elapsedRealtime() - composeStartedAtMs
+                        com.truckie1.app.settings.GoogleMapsRouteHandoffCatalog.logTiming(
+                            "in_app_path_ready_ms=$composeMs " +
+                                "points=${result.path.points.size} " +
+                                "since_tap_ms=${android.os.SystemClock.elapsedRealtime() - tapAtMs}",
+                        )
                         bump()
-                        result.externalHandoff?.let { handoff ->
-                            val intent = com.truckie1.app.settings.ExternalNavigationHandoff.buildRouteIntent(
-                                packageName = handoff.packageName,
-                                origin = handoff.origin,
-                                intermediateStops = handoff.intermediateStops,
-                                destination = handoff.destination,
-                                flags = app.featureFlags,
-                            )
-                            runCatching { context.startActivity(intent) }
-                        }
+                        // Handoff already launched eagerly above — do not startActivity again.
                     }
                     else -> bump() // Surface Blocked / MissingEndpoints via navigateNotice
                 }

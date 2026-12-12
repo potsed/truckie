@@ -22,7 +22,7 @@ Gherkin: [`features/map_first_home.feature`](../features/map_first_home.feature)
 | **Map home** | Full-bleed MapLibre map — **OpenFreeMap Liberty** street basemap; camera = **current location** via Fused Location; Brisbane AU fallback; stop markers via numbered style-image sprites + one GeoJSON symbol layer (ATNA-121); amber **bridge markers** (`ff_bridge_markers`) from versioned pack cache (sample asset seeds empty cache) via shared `MapStyleOverlayBind` (optional clearance label); route polyline via style line layer; overlay **z-order** (`ff_map_overlay_z_order`, ATNA-122) — LocationComponent blue puck topmost, then stops, route, bridges below via MapLibre native `addLayerAbove`; **Demo mode** (`ff_demo_mode`, ATNA-75) swaps to a read-only sample SEQ dataset via `AppDataSource` (same schema; DEMO MODE pill only — Jump FAB removed ATNA-67); pull-up sheet sized to **visible height** with scrollable stops + nav/IME insets; blue **my-location puck** + follow/Recenter when flagged; **orientation lock** (`ff_map_heading_up`) — Recenter and lock share one primary-circle FAB treatment (`MapChromeIconControls`; glyph only differs) |
 | **Route drag sheet** | Peek / half / full — Material3 elevated surface, large top radius, drag handle |
 | **Create route** | Headline; optional name; **Start** + **End** verified autocomplete when `ff_route_start_end` is on; round-trip checkbox (same place OK); Today / Tomorrow / Pick a date |
-| **Navigate** | When `ff_navigate` is on and the active route has start+end: **Navigate** uses a PathRouter path **in-app** (stub until live Valhalla) on the **same** MapLibre map. With `ff_navigate_reuse_computed_route` (ATNA-135, on by default), reuses the home/Optimise constrained geometry instead of recalculating/redrawing from scratch. With `ff_navigate_location_pointer` (ATNA-147, on by default), location uses a MapLibre GPS course/heading **pointer** (not a large blue puck matching home). Optional Settings handoff app runs **after** that constrained path — never replaces PathRouter. With `ff_google_maps_route_handoff` (ATNA-134, on by default) and Google Maps selected, handoff sends **start + ordered intermediate stops + end** via Maps Directions |
+| **Navigate** | When `ff_navigate` is on and the active route has start+end: **Navigate** uses a PathRouter path **in-app** (stub until live Valhalla) on the **same** MapLibre map. With `ff_navigate_reuse_computed_route` (ATNA-135, on by default), reuses the home/Optimise constrained geometry instead of recalculating/redrawing from scratch. With `ff_navigate_location_pointer` (ATNA-147, on by default), location uses a MapLibre GPS course/heading **pointer** (not a large blue puck matching home). Optional Settings handoff app launches from the verified stop sequence **immediately** on Navigate (ATNA-148) while the constrained path draws in parallel — never replaces PathRouter. With `ff_google_maps_route_handoff` (ATNA-134, on by default) and Google Maps selected, handoff sends **start + ordered intermediate stops + end** via Maps Directions |
 | **Add/find stops** | Search + pickup/load \| drop-off/unload chips; verified autocomplete when flagged |
 | **Stop list + summary strip** | Numbered timeline; summary includes start→end or round trip when set |
 
@@ -43,7 +43,7 @@ shape is recorded by the stub; **live** Valhalla + bridge/weight packs = Phase D
   needs residential roads, keep exposure to **only what is required** to reach the stop
   (minimise penetration — never hard-block delivery access)
 - Among safe tours: most **cost-effective and efficient** — Fastest / Cheapest (`optimize`)
-- Settings installed-nav app = **post-route handoff only** after the constrained path exists
+- Settings installed-nav app = **post-route handoff only** (stop sequence from the active route; launched eagerly on Navigate while the constrained path draws — ATNA-148)
 
 ## Settings
 
@@ -52,7 +52,7 @@ Preference key: `navigation_app_package` (SharedPreferences `truckie_settings`).
 | Value | Meaning |
 | --- | --- |
 | `com.truckie1.in_app` (default) | Stay on Truckie MapLibre after PathRouter calculates |
-| `<installed package>` | Optional **post-route** handoff to that app. Google Maps (preferred when installed) gets **start + ordered stops + end** when `ff_google_maps_route_handoff` is on; other apps stay destination-only |
+| `<installed package>` | Optional **post-route** handoff to that app. Google Maps (preferred when installed) gets **start + ordered stops + end** when `ff_google_maps_route_handoff` is on (eager launch — does not wait for PathRouter Ready); other apps stay destination-only |
 
 ## Related
 

@@ -157,9 +157,10 @@ class PackageManagerNavigationAppQuery(
  *
  * With [FlagKeys.GOOGLE_MAPS_ROUTE_HANDOFF] on and Google Maps selected,
  * [buildRouteIntent] opens Maps Directions with **origin + ordered
- * intermediate stops + destination** (`dir_action=navigate`). Otherwise
- * (and [buildIntent]) destination-only `google.navigation` — never a
- * substitute for in-app PathRouter.
+ * intermediate stops + destination** (`dir_action=navigate`). Callers must
+ * launch eagerly from the route stop sequence (ATNA-148) — do not await
+ * PathRouter Ready. Otherwise (and [buildIntent]) destination-only
+ * `google.navigation` — never a substitute for in-app PathRouter.
  */
 object ExternalNavigationHandoff {
     fun buildIntent(

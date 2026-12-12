@@ -47,9 +47,10 @@ object RouteNavigateCatalog {
 }
 
 /**
- * Starts Navigate: always computes a constrained PathRouter tour in-app,
- * draws it on MapLibre, then optionally offers external handoff when Settings
- * selects an installed app.
+ * Starts Navigate: always computes a constrained PathRouter tour in-app for
+ * MapLibre. External handoff (when Settings selects an installed app) is
+ * prepared from the verified route stop sequence via [prepareExternalHandoff]
+ * and must launch **without waiting** on this compose (ATNA-148).
  *
  * [composerProvider] must be the app-owned [MultiStopTourComposer] (same as
  * Optimise / polyline). Production wiring: `TruckieApp.routeOptimizer`.
@@ -67,10 +68,9 @@ class RouteNavigateSession(
 
     sealed class Result {
         /**
-         * Constrained path ready on the map. [externalHandoff] is non-null only when
-         * Settings selected an external app — handoff carries start + ordered
-         * intermediate stops + end from the route (ATNA-134) and must not
-         * re-route externally.
+         * Constrained path ready on the map. [externalHandoff] mirrors
+         * [prepareExternalHandoff] for tests / callers that still read Ready;
+         * Map-home launches the intent eagerly before compose finishes (ATNA-148).
          */
         data class Ready(
             val path: RoutePath,
@@ -109,6 +109,7 @@ class RouteNavigateSession(
         if (!NavigateMultiStopCatalog.isEnabled(flags)) return Result.FlagOff
         if (route == null || !route.hasEndpoints) return Result.MissingEndpoints
 
+        val composeStartedAtMs = System.currentTimeMillis()
         val composed = ActiveTourPath.compose(
             route = route,
             vehicle = vehicle,
@@ -120,6 +121,12 @@ class RouteNavigateSession(
                 currentLocation = currentLocation,
             ),
         )
+        val composeElapsedMs = System.currentTimeMillis() - composeStartedAtMs
+        com.truckie1.app.settings.GoogleMapsRouteHandoffCatalog.logTiming(
+            "navigate_compose_ms=$composeElapsedMs " +
+                "reused=${optimisedPath != null} " +
+                "result=${composed::class.simpleName}",
+        )
         val path = when (composed) {
             is ActiveTourPath.Result.Ready -> composed.path
             is ActiveTourPath.Result.MissingEndpoints -> return Result.MissingEndpoints
@@ -129,36 +136,50 @@ class RouteNavigateSession(
         }
         activePath = path
 
-        val start = requireNotNull(route.start)
-        val end = requireNotNull(route.end)
-        val handoff = if (!selection.isInApp) {
-            ExternalHandoff(
+        return Result.Ready(
+            path = path,
+            externalHandoff = prepareExternalHandoff(route, selection),
+        )
+    }
+
+    companion object {
+        /**
+         * Sync handoff payload from the verified route stop sequence.
+         * Does **not** call PathRouter / Valhalla — safe to launch Maps while
+         * [start] composes the in-app constrained tour (ATNA-148).
+         */
+        fun prepareExternalHandoff(
+            route: Route?,
+            selection: NavigationAppSelection,
+        ): ExternalHandoff? {
+            if (selection.isInApp) return null
+            if (route == null || !route.hasEndpoints) return null
+            val start = route.start ?: return null
+            val end = route.end ?: return null
+            return ExternalHandoff(
                 packageName = selection.packageName,
                 label = selection.label,
                 origin = start,
                 intermediateStops = orderedIntermediateStops(route),
                 destination = end,
             )
-        } else {
-            null
         }
-        return Result.Ready(path = path, externalHandoff = handoff)
-    }
 
-    /**
-     * Verified intermediate stops in tour order (by [com.truckie1.trips.RouteStop.order]).
-     * Skips stops missing coordinates — G-NAF verification is required for handoff.
-     */
-    internal fun orderedIntermediateStops(route: Route): List<RouteEndpoint> =
-        route.stops
-            .sortedBy { it.order }
-            .mapNotNull { stop ->
-                val lat = stop.latitude ?: return@mapNotNull null
-                val lng = stop.longitude ?: return@mapNotNull null
-                RouteEndpoint(
-                    addressLabel = stop.addressLabel,
-                    latitude = lat,
-                    longitude = lng,
-                )
-            }
+        /**
+         * Verified intermediate stops in tour order (by [com.truckie1.trips.RouteStop.order]).
+         * Skips stops missing coordinates — G-NAF verification is required for handoff.
+         */
+        fun orderedIntermediateStops(route: Route): List<RouteEndpoint> =
+            route.stops
+                .sortedBy { it.order }
+                .mapNotNull { stop ->
+                    val lat = stop.latitude ?: return@mapNotNull null
+                    val lng = stop.longitude ?: return@mapNotNull null
+                    RouteEndpoint(
+                        addressLabel = stop.addressLabel,
+                        latitude = lat,
+                        longitude = lng,
+                    )
+                }
+    }
 }
