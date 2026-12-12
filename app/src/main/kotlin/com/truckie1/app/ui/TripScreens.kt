@@ -57,7 +57,15 @@ fun ColumnScope.TripStopsScreen(
     TruckieBody(text = clearanceSummary)
     Spacer(modifier = Modifier.height(12.dp))
     if (stops.isEmpty()) {
-        TruckieBody(text = stringResource(R.string.no_stops_yet))
+        TruckieBody(
+            text = stringResource(
+                if (LocalCabViewEnabled.current) {
+                    R.string.no_stops_yet_cabview
+                } else {
+                    R.string.no_stops_yet
+                },
+            ),
+        )
     } else {
         LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f, fill = true)) {
             itemsIndexed(stops, key = { _, stop -> stop.id }) { index, stop ->
@@ -83,7 +91,10 @@ fun ColumnScope.TripStopsScreen(
     )
     if (showOptimize) {
         Spacer(modifier = Modifier.height(12.dp))
-        TruckieBody(text = stringResource(R.string.optimize_for_vehicle))
+        // CabView: checkboxes + Optimize only — no "Optimize for this vehicle" lead-in.
+        if (!LocalCabViewEnabled.current) {
+            TruckieBody(text = stringResource(R.string.optimize_for_vehicle))
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OptimizeGoalCheckbox(
                 label = stringResource(R.string.optimize_fastest),
@@ -104,16 +115,26 @@ fun ColumnScope.TripStopsScreen(
                 },
             )
         }
-        TruckiePrimaryButton(
-            text = stringResource(R.string.run_optimize),
-            onClick = onOptimize,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (LocalCabViewEnabled.current) {
+            CabViewPrimaryButton(
+                text = stringResource(R.string.run_optimize),
+                onClick = onOptimize,
+                amber = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            TruckiePrimaryButton(
+                text = stringResource(R.string.run_optimize),
+                onClick = onOptimize,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         if (optimizeStatus != null) {
             Spacer(modifier = Modifier.height(4.dp))
             TruckieBody(text = optimizeStatus)
         }
-        if (optimizeOrderSummary != null) {
+        // CabView: hide PathRouter order commentary line.
+        if (optimizeOrderSummary != null && !LocalCabViewEnabled.current) {
             Spacer(modifier = Modifier.height(4.dp))
             TruckieBody(text = optimizeOrderSummary)
         }
@@ -300,17 +321,35 @@ fun BlockedRouteScreen(
     onEditStops: () -> Unit,
     onEditVehicle: () -> Unit,
 ) {
-    TruckieBody(text = reason)
-    Spacer(modifier = Modifier.height(24.dp))
-    TruckiePrimaryButton(
-        text = stringResource(R.string.edit_stops),
-        onClick = onEditStops,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(modifier = Modifier.height(8.dp))
-    TruckiePrimaryButton(
-        text = stringResource(R.string.edit_vehicle),
-        onClick = onEditVehicle,
-        modifier = Modifier.fillMaxWidth(),
-    )
+    if (LocalCabViewEnabled.current) {
+        TruckieTitle(text = stringResource(R.string.blocked_route_title))
+        Spacer(modifier = Modifier.height(CabViewSpacing.sm))
+        TruckieBody(text = reason)
+        Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+        CabViewPrimaryButton(
+            text = stringResource(R.string.edit_stops),
+            onClick = onEditStops,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(CabViewSpacing.sm))
+        CabViewSecondaryButton(
+            text = stringResource(R.string.edit_vehicle),
+            onClick = onEditVehicle,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    } else {
+        TruckieBody(text = reason)
+        Spacer(modifier = Modifier.height(24.dp))
+        TruckiePrimaryButton(
+            text = stringResource(R.string.edit_stops),
+            onClick = onEditStops,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        TruckiePrimaryButton(
+            text = stringResource(R.string.edit_vehicle),
+            onClick = onEditVehicle,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
