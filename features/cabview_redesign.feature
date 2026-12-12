@@ -61,3 +61,16 @@ Feature: CabView redesign (Stitch)
     And Trip Optimise omits the "Optimize for this vehicle" lead-in
     And list Home omits Auto status commentary
     And Blocked route uses CabView title plus primary and secondary CTAs
+
+  @ff_cabview_redesign
+  Scenario: Phase 3 Vehicles Driver Licenses Demo and map-first chrome
+    Given ff_cabview_redesign is enabled
+    Then Vehicles list shows Active badge without tap-row commentary
+    And Vehicle edit groups Identity Dimensions Mass and Toll sections
+    And electronic toll tag help copy is hidden
+    And Driver placeholder shows Checks and Notes entries
+    And Licenses omits the long intro paragraph
+    And DEMO MODE pill uses restrained amber
+    And the bottom tab bar is hidden on every route
+    And map overflow includes Driver between Vehicles and Settings
+    And primary tabs opened from overflow show Up back to the map

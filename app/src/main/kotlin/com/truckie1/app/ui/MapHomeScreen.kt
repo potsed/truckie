@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -608,23 +609,38 @@ private fun MapHomeOverflowMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            val items = listOf(
-                Triple(
-                    TruckiePrimaryDestination.PLAN_TRIP,
-                    Icons.Filled.Place,
-                    R.string.nav_plan_trip,
-                ),
-                Triple(
-                    TruckiePrimaryDestination.VEHICLES,
-                    Icons.Filled.DirectionsCar,
-                    R.string.nav_vehicles,
-                ),
-                Triple(
-                    TruckiePrimaryDestination.SETTINGS,
-                    Icons.Filled.Settings,
-                    R.string.nav_settings,
-                ),
-            )
+            val items = buildList {
+                add(
+                    Triple(
+                        TruckiePrimaryDestination.PLAN_TRIP,
+                        Icons.Filled.Place,
+                        R.string.nav_plan_trip,
+                    ),
+                )
+                add(
+                    Triple(
+                        TruckiePrimaryDestination.VEHICLES,
+                        Icons.Filled.DirectionsCar,
+                        R.string.nav_vehicles,
+                    ),
+                )
+                if (cabViewEnabled) {
+                    add(
+                        Triple(
+                            TruckiePrimaryDestination.DRIVER,
+                            Icons.Filled.Person,
+                            R.string.nav_driver,
+                        ),
+                    )
+                }
+                add(
+                    Triple(
+                        TruckiePrimaryDestination.SETTINGS,
+                        Icons.Filled.Settings,
+                        R.string.nav_settings,
+                    ),
+                )
+            }
             items.forEach { (destination, icon, labelRes) ->
                 val enabled = canNavigatePrimary(destination)
                 DropdownMenuItem(

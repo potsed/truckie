@@ -35,6 +35,8 @@ class CabViewCatalogTest {
         assertTrue(CabViewCatalog.hidesVerifiedAddressHints)
         assertTrue(CabViewCatalog.hidesOptimizeLeadInCopy)
         assertTrue(CabViewCatalog.hidesListHomeAutoStatus)
+        assertTrue(CabViewCatalog.hidesBottomTabBar)
+        assertTrue(CabViewCatalog.showsDriverPlaceholder)
         val flags = LocalFeatureFlags()
         assertFalse(CabViewCatalog.isEnabled(flags))
         CabViewCatalog.setEnabled(flags, true)

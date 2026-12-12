@@ -20,17 +20,21 @@ import com.truckie1.app.R
  */
 @Composable
 fun LicensesScreen(inventory: LicenseInventory) {
+    val cabView = LocalCabViewEnabled.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .testTag(LicensesCatalog.PAGE_TEST_TAG),
     ) {
-        Text(
-            text = stringResource(R.string.licenses_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
+        // CabView: inventory only — no long attribution intro commentary.
+        if (!cabView) {
+            Text(
+                text = stringResource(R.string.licenses_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
         inventory.entries.forEach { entry ->
             LicenseEntryBlock(entry = entry)
             Spacer(modifier = Modifier.height(20.dp))
