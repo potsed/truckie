@@ -68,9 +68,13 @@ Feature: CabView redesign (Stitch)
     Then Vehicles list shows Active badge without tap-row commentary
     And Vehicle edit groups Identity Dimensions Mass and Toll sections
     And electronic toll tag help copy is hidden
-    And Driver placeholder shows Checks and Notes entries
+    And Driver placeholder shows Checks and Notes entries without future-tense commentary
     And Licenses omits the long intro paragraph
     And DEMO MODE pill uses restrained amber
     And the bottom tab bar is hidden on every route
     And map overflow includes Driver between Vehicles and Settings
     And primary tabs opened from overflow show Up back to the map
+    And Stop edit/view use short Pickup and Drop-off labels
+    And Trip reorder uses Up Down Delete not emoji markers
+    And create-route Route name omits (optional) help text
+    And CabViewCopyAudit covers all CabView-visible string resources

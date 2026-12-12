@@ -226,7 +226,13 @@ private fun CreateRouteForm(
     )
     Spacer(modifier = Modifier.height(sectionGap))
     Text(
-        text = stringResource(R.string.route_name_optional),
+        text = stringResource(
+            if (LocalCabViewEnabled.current) {
+                R.string.route_name_cabview
+            } else {
+                R.string.route_name_optional
+            },
+        ),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -522,7 +528,13 @@ private fun AddFindStopsSection(
     val sectionGap = RouteSheetPolishCatalog.sectionSpacingDp.dp
 
     Text(
-        text = stringResource(R.string.add_or_find_stops),
+        text = stringResource(
+            if (LocalCabViewEnabled.current) {
+                R.string.add_or_find_stops_cabview
+            } else {
+                R.string.add_or_find_stops
+            },
+        ),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
