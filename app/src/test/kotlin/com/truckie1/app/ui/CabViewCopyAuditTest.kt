@@ -111,6 +111,8 @@ class CabViewCopyAuditTest {
             R.string.move_down_cabview,
             R.string.delete_cabview,
             R.string.add_stop_cabview,
+            R.string.cargo_expand_cabview,
+            R.string.cargo_collapse_cabview,
             R.string.create_route_title,
             R.string.navigate_route,
             R.string.run_optimize,

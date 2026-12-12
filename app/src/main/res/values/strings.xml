@@ -179,4 +179,6 @@
     <string name="move_down_cabview">Down</string>
     <string name="delete_cabview">Delete</string>
     <string name="add_stop_cabview">Add stop</string>
+    <string name="cargo_expand_cabview">Cargo</string>
+    <string name="cargo_collapse_cabview">Hide cargo</string>
 </resources>

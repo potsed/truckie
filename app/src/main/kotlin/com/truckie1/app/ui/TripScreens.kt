@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,8 +56,12 @@ fun ColumnScope.TripStopsScreen(
     /** Optional PathRouter-optimised order / source line (ATNA-68). Default null keeps RootNav call sites unchanged. */
     optimizeOrderSummary: String? = null,
 ) {
-    TruckieBody(text = clearanceSummary)
-    Spacer(modifier = Modifier.height(12.dp))
+    val cabView = LocalCabViewEnabled.current
+    // CabView: no clearance / set-vehicle status strip — stop list + Optimise only.
+    if (!cabView) {
+        TruckieBody(text = clearanceSummary)
+        Spacer(modifier = Modifier.height(12.dp))
+    }
     if (stops.isEmpty()) {
         TruckieBody(
             text = stringResource(
@@ -87,7 +92,7 @@ fun ColumnScope.TripStopsScreen(
     Spacer(modifier = Modifier.height(8.dp))
     TruckiePrimaryButton(
         text = stringResource(
-            if (LocalCabViewEnabled.current) R.string.add_stop_cabview else R.string.add_stop,
+            if (cabView) R.string.add_stop_cabview else R.string.add_stop,
         ),
         onClick = onAddStop,
         modifier = Modifier.fillMaxWidth(),
@@ -95,7 +100,7 @@ fun ColumnScope.TripStopsScreen(
     if (showOptimize) {
         Spacer(modifier = Modifier.height(12.dp))
         // CabView: checkboxes + Optimize only — no "Optimize for this vehicle" lead-in.
-        if (!LocalCabViewEnabled.current) {
+        if (!cabView) {
             TruckieBody(text = stringResource(R.string.optimize_for_vehicle))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -118,7 +123,7 @@ fun ColumnScope.TripStopsScreen(
                 },
             )
         }
-        if (LocalCabViewEnabled.current) {
+        if (cabView) {
             CabViewPrimaryButton(
                 text = stringResource(R.string.run_optimize),
                 onClick = onOptimize,
@@ -137,7 +142,7 @@ fun ColumnScope.TripStopsScreen(
             TruckieBody(text = optimizeStatus)
         }
         // CabView: hide PathRouter order commentary line.
-        if (optimizeOrderSummary != null && !LocalCabViewEnabled.current) {
+        if (optimizeOrderSummary != null && !cabView) {
             Spacer(modifier = Modifier.height(4.dp))
             TruckieBody(text = optimizeOrderSummary)
         }
@@ -256,6 +261,8 @@ private fun StopRow(
 data class AddStopFormState(
     val address: String = "",
     val cargoEnabled: Boolean = false,
+    /** CabView: cargo dims start collapsed (Stitch add/edit stop). */
+    val cargoExpanded: Boolean = false,
     val cargoAction: CargoAction = CargoAction.PICK_UP,
     val cargoDescription: String = "",
     val cargoHeightM: String = "",
@@ -277,6 +284,7 @@ fun AddStopScreen(
     onSave: () -> Unit,
     onAddressQueryChanged: ((String) -> Unit)? = null,
 ) {
+    val cabView = LocalCabViewEnabled.current
     TruckieField(
         value = state.address,
         onValueChange = { value ->
@@ -286,58 +294,79 @@ fun AddStopScreen(
         label = stringResource(R.string.hint_address),
     )
     if (state.cargoEnabled) {
+        val showCargoFields = !cabView || state.cargoExpanded
         Spacer(modifier = Modifier.height(16.dp))
-        TruckieBody(text = stringResource(R.string.cargo_at_stop))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            CargoActionRadio(
-                label = stringResource(R.string.pick_up),
-                selected = state.cargoAction == CargoAction.PICK_UP,
-                onClick = { onChange(state.copy(cargoAction = CargoAction.PICK_UP)) },
+        if (cabView) {
+            TruckieTextButton(
+                text = stringResource(
+                    if (state.cargoExpanded) {
+                        R.string.cargo_collapse_cabview
+                    } else {
+                        R.string.cargo_expand_cabview
+                    },
+                ),
+                onClick = { onChange(state.copy(cargoExpanded = !state.cargoExpanded)) },
+                modifier = Modifier.testTag("add_stop_cargo_toggle"),
             )
-            CargoActionRadio(
-                label = stringResource(R.string.drop_off),
-                selected = state.cargoAction == CargoAction.DROP_OFF,
-                onClick = { onChange(state.copy(cargoAction = CargoAction.DROP_OFF)) },
-            )
+        } else {
+            TruckieBody(text = stringResource(R.string.cargo_at_stop))
         }
-        TruckieField(
-            state.cargoDescription,
-            { onChange(state.copy(cargoDescription = it)) },
-            stringResource(R.string.hint_cargo_description),
-        )
-        TruckieField(
-            state.cargoHeightM,
-            { onChange(state.copy(cargoHeightM = it)) },
-            stringResource(R.string.hint_height_m),
-            KeyboardType.Decimal,
-        )
-        TruckieField(
-            state.cargoWidthM,
-            { onChange(state.copy(cargoWidthM = it)) },
-            stringResource(R.string.hint_width_m),
-            KeyboardType.Decimal,
-        )
-        TruckieField(
-            state.cargoLengthM,
-            { onChange(state.copy(cargoLengthM = it)) },
-            stringResource(R.string.hint_length_m),
-            KeyboardType.Decimal,
-        )
-        TruckieField(
-            state.cargoMassT,
-            { onChange(state.copy(cargoMassT = it)) },
-            stringResource(R.string.hint_mass_t),
-            KeyboardType.Decimal,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        TruckiePrimaryButton(
-            text = stringResource(R.string.add_another_cargo),
-            onClick = onAddAnotherCargo,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (state.pendingCargoLines.isNotEmpty()) {
+        if (showCargoFields) {
+            if (cabView) {
+                Spacer(modifier = Modifier.height(8.dp))
+                TruckieBody(text = stringResource(R.string.cargo_at_stop))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CargoActionRadio(
+                    label = stringResource(R.string.pick_up),
+                    selected = state.cargoAction == CargoAction.PICK_UP,
+                    onClick = { onChange(state.copy(cargoAction = CargoAction.PICK_UP)) },
+                )
+                CargoActionRadio(
+                    label = stringResource(R.string.drop_off),
+                    selected = state.cargoAction == CargoAction.DROP_OFF,
+                    onClick = { onChange(state.copy(cargoAction = CargoAction.DROP_OFF)) },
+                )
+            }
+            TruckieField(
+                state.cargoDescription,
+                { onChange(state.copy(cargoDescription = it)) },
+                stringResource(R.string.hint_cargo_description),
+            )
+            TruckieField(
+                state.cargoHeightM,
+                { onChange(state.copy(cargoHeightM = it)) },
+                stringResource(R.string.hint_height_m),
+                KeyboardType.Decimal,
+            )
+            TruckieField(
+                state.cargoWidthM,
+                { onChange(state.copy(cargoWidthM = it)) },
+                stringResource(R.string.hint_width_m),
+                KeyboardType.Decimal,
+            )
+            TruckieField(
+                state.cargoLengthM,
+                { onChange(state.copy(cargoLengthM = it)) },
+                stringResource(R.string.hint_length_m),
+                KeyboardType.Decimal,
+            )
+            TruckieField(
+                state.cargoMassT,
+                { onChange(state.copy(cargoMassT = it)) },
+                stringResource(R.string.hint_mass_t),
+                KeyboardType.Decimal,
+            )
             Spacer(modifier = Modifier.height(8.dp))
-            TruckieBody(text = state.pendingCargoLines.joinToString("\n"))
+            TruckiePrimaryButton(
+                text = stringResource(R.string.add_another_cargo),
+                onClick = onAddAnotherCargo,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (state.pendingCargoLines.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                TruckieBody(text = state.pendingCargoLines.joinToString("\n"))
+            }
         }
     }
     Spacer(modifier = Modifier.height(16.dp))

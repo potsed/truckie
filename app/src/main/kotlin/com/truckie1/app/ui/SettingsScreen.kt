@@ -198,55 +198,57 @@ private fun CabViewSettingsContent(
     themeAppearanceStore: ThemeAppearanceStore?,
     onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)?,
 ) {
-    if (showNavigationAppPicker && navigationAppStore != null && navigationAppQuery != null) {
-        NavigationAppPickerSection(
-            store = navigationAppStore,
-            query = navigationAppQuery,
-            commentary = false,
-            sectionTitle = stringResource(R.string.settings_nav_app_section_cabview),
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (showNavigationAppPicker && navigationAppStore != null && navigationAppQuery != null) {
+            NavigationAppPickerSection(
+                store = navigationAppStore,
+                query = navigationAppQuery,
+                commentary = false,
+                sectionTitle = stringResource(R.string.settings_nav_app_section_cabview),
+            )
+            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+        }
+        if (showTollPreferences && tollPreferenceStore != null) {
+            TollPreferencesSection(
+                store = tollPreferenceStore,
+                commentary = false,
+                sectionTitle = stringResource(R.string.settings_toll_section_cabview),
+            )
+            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+        }
+        if (themeAppearanceStore != null) {
+            AppearanceSection(
+                store = themeAppearanceStore,
+                onAppearanceChanged = onAppearanceChanged,
+            )
+            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+        }
+        if (showDemoModeSwitch && featureFlags != null) {
+            DemoModeSwitchSection(
+                flags = featureFlags,
+                onDemoModeChanged = onDemoModeChanged,
+                commentary = false,
+            )
+            Spacer(modifier = Modifier.height(CabViewSpacing.sm))
+        }
+        if (showLicensesEntry) {
+            SettingsLicensesEntryCabView(
+                onOpen = {
+                    val open = requireNotNull(onOpenLicenses) {
+                        "Licenses entry requires onOpenLicenses"
+                    }
+                    open()
+                },
+            )
+            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+        }
+        Text(
+            text = LegalBridgeNoticeCatalog.SETTINGS_LINE,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag(LegalBridgeNoticeCatalog.SETTINGS_LINE_TEST_TAG),
         )
-        Spacer(modifier = Modifier.height(CabViewSpacing.lg))
     }
-    if (showTollPreferences && tollPreferenceStore != null) {
-        TollPreferencesSection(
-            store = tollPreferenceStore,
-            commentary = false,
-            sectionTitle = stringResource(R.string.settings_toll_section_cabview),
-        )
-        Spacer(modifier = Modifier.height(CabViewSpacing.lg))
-    }
-    if (themeAppearanceStore != null) {
-        AppearanceSection(
-            store = themeAppearanceStore,
-            onAppearanceChanged = onAppearanceChanged,
-        )
-        Spacer(modifier = Modifier.height(CabViewSpacing.lg))
-    }
-    if (showDemoModeSwitch && featureFlags != null) {
-        DemoModeSwitchSection(
-            flags = featureFlags,
-            onDemoModeChanged = onDemoModeChanged,
-            commentary = false,
-        )
-        Spacer(modifier = Modifier.height(CabViewSpacing.sm))
-    }
-    if (showLicensesEntry) {
-        SettingsLicensesEntryCabView(
-            onOpen = {
-                val open = requireNotNull(onOpenLicenses) {
-                    "Licenses entry requires onOpenLicenses"
-                }
-                open()
-            },
-        )
-        Spacer(modifier = Modifier.height(CabViewSpacing.lg))
-    }
-    Text(
-        text = LegalBridgeNoticeCatalog.SETTINGS_LINE,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.testTag(LegalBridgeNoticeCatalog.SETTINGS_LINE_TEST_TAG),
-    )
 }
 
 @Composable
