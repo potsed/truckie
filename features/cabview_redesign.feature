@@ -50,3 +50,14 @@ Feature: CabView redesign (Stitch)
     Given ff_cabview_redesign and ff_map_home are enabled
     Then the map shows a circular menu Recenter orientation lock and Vehicle profile pill
     And Navigate uses a navy course chevron pointer not a large blue puck
+
+  @ff_cabview_redesign
+  Scenario: Phase 2 route sheets and Trip stay CabView
+    Given ff_cabview_redesign is enabled
+    Then the active route Navigate button uses amber CabView styling
+    And create-route uses CabView headline typography
+    And Pickup and Drop-off chips use short CabView labels
+    And verified-address instructional hints are hidden
+    And Trip Optimise omits the "Optimize for this vehicle" lead-in
+    And list Home omits Auto status commentary
+    And Blocked route uses CabView title plus primary and secondary CTAs

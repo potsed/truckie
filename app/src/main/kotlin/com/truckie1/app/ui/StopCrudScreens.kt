@@ -179,9 +179,11 @@ fun ColumnScope.EditStopScreen(
             }
         }
     }
-    if (requireVerifiedAddress && query.isNotBlank() &&
+    if (requireVerifiedAddress &&
+        query.isNotBlank() &&
         state.selectedSuggestion?.isVerified != true &&
-        suggestions.isEmpty()
+        suggestions.isEmpty() &&
+        !LocalCabViewEnabled.current
     ) {
         Text(
             text = stringResource(R.string.verified_address_hint),

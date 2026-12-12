@@ -154,4 +154,10 @@
     <string name="legal_bridge_notice_body">Low bridge and restriction data comes from several sources and may be incomplete or inaccurate. Always watch for low bridges and signs.</string>
     <string name="legal_bridge_notice_understand">I understand</string>
     <string name="settings_legal_bridge_line">Low bridge and restriction data may be incomplete or inaccurate. Always watch for low bridges and signs.</string>
+    <!-- CabView Phase 2 — shorter labels (no instructional commentary). -->
+    <string name="no_stops_yet_cabview">No stops yet</string>
+    <string name="no_route_stops_yet_cabview">No stops yet</string>
+    <string name="stop_kind_pickup_cabview">Pickup</string>
+    <string name="stop_kind_drop_off_cabview">Drop-off</string>
+    <string name="add_stop_hint_cabview">Add stop</string>
 </resources>
