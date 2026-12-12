@@ -256,7 +256,11 @@ fun TruckieRootApp(
                             demoEnabled = DemoModeCatalog.isEnabled(app.featureFlags)
                             demoRevision = app.demoModeController.revision()
                         },
-                        showDisclaimer = SettingsDisclaimerCatalog.shouldShow(app.featureFlags),
+                        showDisclaimer = if (CabViewCatalog.isEnabled(app.featureFlags)) {
+                            false
+                        } else {
+                            SettingsDisclaimerCatalog.shouldShow(app.featureFlags)
+                        },
                         showLicensesEntry = LicensesCatalog.shouldShow(app.featureFlags),
                         onOpenLicenses = {
                             navController.navigate(TruckieRoutes.LICENSES) {
@@ -265,6 +269,7 @@ fun TruckieRootApp(
                         },
                         showTollPreferences = TollsCatalog.shouldShow(app.featureFlags),
                         tollPreferenceStore = app.tollPreferenceStore,
+                        themeAppearanceStore = app.themeAppearanceStore,
                     )
                 }
             }

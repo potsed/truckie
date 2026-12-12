@@ -143,4 +143,15 @@
     <string name="settings_nav_app_label">Navigation handoff app</string>
     <string name="settings_nav_app_note">Truckie always calculates the route in-app via PathRouter. An external app is optional handoff after the constrained path is ready.</string>
     <string name="settings_nav_app_in_app">Truckie (in-app map)</string>
+    <!-- CabView Settings (ff_cabview_redesign) — no commentary. -->
+    <string name="settings_nav_app_section_cabview">Navigation app</string>
+    <string name="settings_nav_app_truckie_cabview">Truckie</string>
+    <string name="settings_toll_section_cabview">Tolls</string>
+    <string name="settings_appearance_label">Appearance</string>
+    <string name="settings_appearance_system">System</string>
+    <string name="settings_appearance_light">Light</string>
+    <string name="settings_appearance_dark">Dark</string>
+    <string name="legal_bridge_notice_body">Low bridge and restriction data comes from several sources and may be incomplete or inaccurate. Always watch for low bridges and signs.</string>
+    <string name="legal_bridge_notice_understand">I understand</string>
+    <string name="settings_legal_bridge_line">Low bridge and restriction data may be incomplete or inaccurate. Always watch for low bridges and signs.</string>
 </resources>
