@@ -25,6 +25,11 @@ fun HomeScreen(
     onVehicleProfiles: () -> Unit,
     onSettings: () -> Unit,
 ) {
+    val cabView = LocalCabViewEnabled.current
+    if (cabView) {
+        TruckieTitle(text = stringResource(R.string.home_title))
+        Spacer(modifier = Modifier.height(CabViewSpacing.md))
+    }
     if (state.activeVehicle != null) {
         TruckieBody(text = state.activeVehicle)
         if (state.clearanceLine != null) {
@@ -58,6 +63,9 @@ fun HomeScreen(
         onClick = onSettings,
         modifier = Modifier.fillMaxWidth(),
     )
-    Spacer(modifier = Modifier.height(16.dp))
-    TruckieBody(text = state.autoStatus)
+    // CabView: no Auto status commentary on the list-home fallback.
+    if (!cabView) {
+        Spacer(modifier = Modifier.height(16.dp))
+        TruckieBody(text = state.autoStatus)
+    }
 }
