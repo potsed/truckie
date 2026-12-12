@@ -24,6 +24,7 @@ enum class TruckiePrimaryDestination(
         R.string.nav_plan_trip_cd,
     ),
     VEHICLES("vehicles", R.string.nav_vehicles, R.string.vehicle_profiles),
+    DRIVER("driver", R.string.nav_driver, R.string.driver_title),
     SETTINGS("settings", R.string.nav_settings, R.string.settings),
 }
 
@@ -74,6 +75,7 @@ object NavChromeCatalog {
     fun requiredFlag(destination: TruckiePrimaryDestination): String? = when (destination) {
         TruckiePrimaryDestination.PLAN_TRIP -> FlagKeys.MULTI_STOP
         TruckiePrimaryDestination.VEHICLES -> FlagKeys.VEHICLE_PROFILES
+        TruckiePrimaryDestination.DRIVER -> FlagKeys.CABVIEW_REDESIGN
         TruckiePrimaryDestination.HOME,
         TruckiePrimaryDestination.SETTINGS,
         -> null
@@ -88,6 +90,7 @@ object NavChromeCatalog {
         TruckiePrimaryDestination.HOME -> TruckieRoutes.HOME
         TruckiePrimaryDestination.PLAN_TRIP -> TruckieRoutes.PLAN_TRIP
         TruckiePrimaryDestination.VEHICLES -> TruckieRoutes.VEHICLES
+        TruckiePrimaryDestination.DRIVER -> TruckieRoutes.DRIVER
         TruckiePrimaryDestination.SETTINGS -> TruckieRoutes.SETTINGS
     }
 
@@ -104,6 +107,7 @@ object NavChromeCatalog {
             TruckieRoutes.VEHICLES,
             TruckieRoutes.VEHICLE_EDIT,
             -> TruckiePrimaryDestination.VEHICLES
+            TruckieRoutes.DRIVER -> TruckiePrimaryDestination.DRIVER
             TruckieRoutes.SETTINGS,
             TruckieRoutes.LICENSES,
             -> TruckiePrimaryDestination.SETTINGS
@@ -127,13 +131,33 @@ object NavChromeCatalog {
         return true
     }
 
-    fun showBottomBarForRoute(route: String?, mapHomeEnabled: Boolean): Boolean {
+    /**
+     * CabView: no bottom tab bar (map-first overflow menu). Flag off keeps the
+     * previous NavigationBar on non-map screens.
+     */
+    fun showBottomBarForRoute(
+        route: String?,
+        mapHomeEnabled: Boolean,
+        cabViewEnabled: Boolean = false,
+    ): Boolean {
+        if (cabViewEnabled) return false
         if (!showGlobalChromeForRoute(route, mapHomeEnabled)) return false
         return showBottomBarForRoute(route)
     }
 
     fun showTopBarForRoute(route: String?, mapHomeEnabled: Boolean): Boolean =
         showGlobalChromeForRoute(route, mapHomeEnabled)
+
+    /**
+     * CabView map-first: primary tabs (Trip / Vehicles / Settings / Driver) opened
+     * from the overflow menu still show Up so the driver can return to the map.
+     * Flag off keeps the prior bottom-nav rule (no Up on primary roots).
+     */
+    fun canNavigateUp(route: String?, cabViewEnabled: Boolean = false): Boolean {
+        val base = TruckieRoutes.baseRoute(route) ?: return false
+        if (cabViewEnabled) return base != TruckieRoutes.HOME
+        return base !in TruckieRoutes.primaryRoutes
+    }
 }
 
 /** NavHost route ids for the single-activity chrome shell (`ff_nav_chrome`). */
@@ -142,6 +166,8 @@ object TruckieRoutes {
     const val PLAN_TRIP = "plan_trip"
     const val VEHICLES = "vehicles"
     const val SETTINGS = "settings"
+    /** CabView Driver placeholder. */
+    const val DRIVER = "driver"
     /** Settings → Licenses (`ff_licenses_page`, ATNA-116). */
     const val LICENSES = LicensesCatalog.ROUTE
     const val ADD_STOP = "add_stop"

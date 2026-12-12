@@ -53,12 +53,18 @@ Shown once before driving starts with **I understand**; persisted in
 - List Home fallback: brand title; no Auto status line
 - Empty stop copy shortened
 
-## Later phase
+## Phase 3
 
-3. Vehicles / Vehicle edit / Driver placeholder / Licenses polish / Demo pill /
-   dialogs / empty states / bottom-nav decisions
+- Vehicles list: Active badge, Add Vehicle, short empty state; no tap-row hint
+- Vehicle edit: Identity / Dimensions / Mass ratings / Toll tag sections; no
+  e-TAG help commentary
+- Driver placeholder: Checks + Notes entry points (overflow only)
+- Licenses: inventory without intro paragraph
+- DEMO MODE pill: restrained amber (secondaryContainer)
+- Map-first chrome: no bottom tab bar when CabView is on; overflow adds Driver;
+  Up navigation from Trip / Vehicles / Settings / Driver back to the map
 
 ## Rollback
 
-See `docs/rollback-cabview-phase1.md` (Phase 1). Phase 2 rolls back with the same
-flag or a revert of the Phase 2 PR after merge.
+See `docs/rollback-cabview-phase1.md` (Phase 1). Phases 2–3 roll back with the
+same flag or a revert of the corresponding PR after merge.

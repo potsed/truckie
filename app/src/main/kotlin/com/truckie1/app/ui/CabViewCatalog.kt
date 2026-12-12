@@ -38,6 +38,17 @@ object CabViewCatalog {
     const val hidesOptimizeLeadInCopy: Boolean = true
     const val hidesListHomeAutoStatus: Boolean = true
 
+    /** Phase 3: Vehicles / Driver / Licenses / Demo / chrome. */
+    const val hidesVehicleListTapRowHint: Boolean = true
+    const val groupsVehicleEditSections: Boolean = true
+    const val hidesElectronicTollTagHelp: Boolean = true
+    const val hidesLicensesIntro: Boolean = true
+    const val demoPillUsesRestrainedAmber: Boolean = true
+    const val hidesBottomTabBar: Boolean = true
+    const val showsDriverPlaceholder: Boolean = true
+    const val overflowIncludesDriver: Boolean = true
+    const val vehicleActiveBadgeLabel: String = "Active"
+
     fun isEnabled(flags: FeatureFlags): Boolean =
         flags.isEnabled(FlagKeys.CABVIEW_REDESIGN)
 

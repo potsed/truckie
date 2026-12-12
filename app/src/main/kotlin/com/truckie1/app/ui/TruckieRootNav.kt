@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -81,11 +82,16 @@ fun TruckieRootApp(
     val baseRoute = TruckieRoutes.baseRoute(currentRoute) ?: TruckieRoutes.HOME
     val selected = NavChromeCatalog.destinationForRoute(baseRoute)
     val mapHomeEnabled = MapHomeCatalog.usesMapHome(app.featureFlags)
+    val cabViewEnabled = CabViewCatalog.isEnabled(app.featureFlags)
     val showGlobalChrome = NavChromeCatalog.showGlobalChromeForRoute(baseRoute, mapHomeEnabled)
-    val showBottomBar = NavChromeCatalog.showBottomBarForRoute(baseRoute, mapHomeEnabled)
+    val showBottomBar = NavChromeCatalog.showBottomBarForRoute(
+        route = baseRoute,
+        mapHomeEnabled = mapHomeEnabled,
+        cabViewEnabled = cabViewEnabled,
+    )
     val showTopBar = NavChromeCatalog.showTopBarForRoute(baseRoute, mapHomeEnabled)
     val title = rootTitle(baseRoute)
-    val canNavigateUp = baseRoute !in TruckieRoutes.primaryRoutes
+    val canNavigateUp = NavChromeCatalog.canNavigateUp(baseRoute, cabViewEnabled)
     val graphStart = remember(Unit) { PrimaryNavigation.graphStartDestination(startRoute) }
     // ATNA-75: bump when Demo mode toggles so UI rebinds the swapped data source.
     var demoRevision by remember { mutableIntStateOf(0) }
@@ -273,6 +279,11 @@ fun TruckieRootApp(
                     )
                 }
             }
+            composable(TruckieRoutes.DRIVER) {
+                RootScrollBody {
+                    DriverScreen()
+                }
+            }
             composable(TruckieRoutes.LICENSES) {
                 RootScrollBody {
                     val inventory = remember {
@@ -388,6 +399,7 @@ private fun rootTitle(baseRoute: String): String = when (baseRoute) {
     TruckieRoutes.HOME -> stringResource(R.string.home_title)
     TruckieRoutes.PLAN_TRIP -> stringResource(R.string.trip_stops)
     TruckieRoutes.VEHICLES -> stringResource(R.string.vehicle_profiles)
+    TruckieRoutes.DRIVER -> stringResource(R.string.driver_title)
     TruckieRoutes.SETTINGS -> stringResource(R.string.settings)
     TruckieRoutes.LICENSES -> stringResource(R.string.licenses_title)
     TruckieRoutes.ADD_STOP -> stringResource(R.string.add_stop_title)
@@ -440,6 +452,7 @@ private fun TruckiePrimaryDestination.rootIcon(): ImageVector = when (this) {
     TruckiePrimaryDestination.HOME -> Icons.Filled.Home
     TruckiePrimaryDestination.PLAN_TRIP -> Icons.Filled.Place
     TruckiePrimaryDestination.VEHICLES -> Icons.Filled.DirectionsCar
+    TruckiePrimaryDestination.DRIVER -> Icons.Filled.Person
     TruckiePrimaryDestination.SETTINGS -> Icons.Filled.Settings
 }
 
@@ -469,6 +482,7 @@ private fun openStartRoute(
         TruckieRoutes.BLOCKED_ROUTE,
         -> TruckieRoutes.PLAN_TRIP
         TruckieRoutes.VEHICLE_EDIT -> TruckieRoutes.VEHICLES
+        TruckieRoutes.DRIVER -> TruckieRoutes.HOME
         TruckieRoutes.LICENSES -> TruckieRoutes.SETTINGS
         else -> TruckieRoutes.HOME
     }
