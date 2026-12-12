@@ -12,7 +12,8 @@
     <string name="nav_driver">Driver</string>
     <string name="nav_settings">Settings</string>
     <string name="driver_title">Driver</string>
-    <string name="driver_placeholder_body">Licence, demerits, and daily checks will appear here.</string>
+    <!-- CabView Driver empty state — no future-tense commentary. -->
+    <string name="driver_placeholder_body">No licence on file</string>
     <string name="driver_checks_entry">Checks</string>
     <string name="driver_notes_entry">Notes</string>
     <string name="vehicle_active_badge">Active</string>
@@ -166,10 +167,16 @@
     <string name="legal_bridge_notice_body">Low bridge and restriction data comes from several sources and may be incomplete or inaccurate. Always watch for low bridges and signs.</string>
     <string name="legal_bridge_notice_understand">I understand</string>
     <string name="settings_legal_bridge_line">Low bridge and restriction data may be incomplete or inaccurate. Always watch for low bridges and signs.</string>
-    <!-- CabView Phase 2 — shorter labels (no instructional commentary). -->
+    <!-- CabView Phase 2–3 — shorter labels (no instructional commentary). -->
     <string name="no_stops_yet_cabview">No stops yet</string>
     <string name="no_route_stops_yet_cabview">No stops yet</string>
     <string name="stop_kind_pickup_cabview">Pickup</string>
     <string name="stop_kind_drop_off_cabview">Drop-off</string>
     <string name="add_stop_hint_cabview">Add stop</string>
+    <string name="route_name_cabview">Route name</string>
+    <string name="add_or_find_stops_cabview">Add stop</string>
+    <string name="move_up_cabview">Up</string>
+    <string name="move_down_cabview">Down</string>
+    <string name="delete_cabview">Delete</string>
+    <string name="add_stop_cabview">Add stop</string>
 </resources>

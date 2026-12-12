@@ -130,8 +130,30 @@ class CabViewPhase3ComposeTest {
         }
         composeRule.onNodeWithTag(DriverCatalog.PAGE_TEST_TAG).assertIsDisplayed()
         composeRule.onNodeWithText("Driver").assertIsDisplayed()
+        composeRule.onNodeWithText("No licence on file").assertIsDisplayed()
+        composeRule.onNodeWithText("will appear here", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("Checks").assertIsDisplayed()
         composeRule.onNodeWithText("Notes").assertIsDisplayed()
+    }
+
+    @Test
+    fun stopEditUsesShortCabViewKindLabels() {
+        composeRule.setContent {
+            TruckieTheme(cabViewEnabled = true) {
+                Column {
+                    EditStopScreen(
+                        state = EditStopFormState(),
+                        onChange = {},
+                        onSave = {},
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithText("Pickup").assertIsDisplayed()
+        composeRule.onNodeWithText("Drop-off").assertIsDisplayed()
+        composeRule.onNodeWithText("Pickup / load", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Choose a verified suggestion", substring = true)
+            .assertDoesNotExist()
     }
 
     @Test

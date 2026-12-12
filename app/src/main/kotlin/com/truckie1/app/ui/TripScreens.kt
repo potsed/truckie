@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -85,7 +86,9 @@ fun ColumnScope.TripStopsScreen(
     }
     Spacer(modifier = Modifier.height(8.dp))
     TruckiePrimaryButton(
-        text = stringResource(R.string.add_stop),
+        text = stringResource(
+            if (LocalCabViewEnabled.current) R.string.add_stop_cabview else R.string.add_stop,
+        ),
         onClick = onAddStop,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -147,6 +150,17 @@ private fun OptimizeGoalCheckbox(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val cabView = LocalCabViewEnabled.current
+    val accent = if (cabView) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        TruckiePalette.Navy
+    }
+    val checkmark = if (cabView) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        TruckiePalette.OnPrimary
+    }
     Row(
         modifier = Modifier
             .selectable(
@@ -161,12 +175,12 @@ private fun OptimizeGoalCheckbox(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = CheckboxDefaults.colors(
-                checkedColor = TruckiePalette.Navy,
-                uncheckedColor = TruckiePalette.Navy,
-                checkmarkColor = TruckiePalette.OnPrimary,
+                checkedColor = accent,
+                uncheckedColor = accent,
+                checkmarkColor = checkmark,
             ),
         )
-        Text(text = label, color = TruckiePalette.Navy)
+        Text(text = label, color = MaterialTheme.colorScheme.onBackground)
     }
 }
 
@@ -177,6 +191,11 @@ private fun CargoActionRadio(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val accent = if (LocalCabViewEnabled.current) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        TruckiePalette.Navy
+    }
     Row(
         modifier = Modifier
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
@@ -187,11 +206,11 @@ private fun CargoActionRadio(
             selected = selected,
             onClick = onClick,
             colors = RadioButtonDefaults.colors(
-                selectedColor = TruckiePalette.Navy,
-                unselectedColor = TruckiePalette.Navy,
+                selectedColor = accent,
+                unselectedColor = accent,
             ),
         )
-        Text(text = label, color = TruckiePalette.Navy)
+        Text(text = label, color = MaterialTheme.colorScheme.onBackground)
     }
 }
 
@@ -203,6 +222,7 @@ private fun StopRow(
     onDelete: () -> Unit,
     onView: (() -> Unit)? = null,
 ) {
+    val cabView = LocalCabViewEnabled.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -210,13 +230,26 @@ private fun StopRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(text = title, modifier = Modifier.weight(1f), color = TruckiePalette.Navy)
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
         if (onView != null) {
             TruckieTextButton(text = stringResource(R.string.view), onClick = onView)
         }
-        TruckieTextButton(text = stringResource(R.string.move_up), onClick = onMoveUp)
-        TruckieTextButton(text = stringResource(R.string.move_down), onClick = onMoveDown)
-        TruckieTextButton(text = stringResource(R.string.delete), onClick = onDelete)
+        TruckieTextButton(
+            text = stringResource(if (cabView) R.string.move_up_cabview else R.string.move_up),
+            onClick = onMoveUp,
+        )
+        TruckieTextButton(
+            text = stringResource(if (cabView) R.string.move_down_cabview else R.string.move_down),
+            onClick = onMoveDown,
+        )
+        TruckieTextButton(
+            text = stringResource(if (cabView) R.string.delete_cabview else R.string.delete),
+            onClick = onDelete,
+        )
     }
 }
 
