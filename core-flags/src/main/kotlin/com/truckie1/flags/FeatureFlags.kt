@@ -283,6 +283,13 @@ object FlagKeys {
      * 3D map under the flat one. Defaults on. No globe.
      */
     const val MAP_FLAT_2D = "ff_map_flat_2d"
+    /**
+     * CabView Stitch redesign (ATNA-149): navy/amber glanceable cab-mount UI,
+     * Plus Jakarta Sans + Inter, shared components, legal bridge notice once,
+     * commentary-free chrome. Defaults **on in debug**; seed in production
+     * once approved. Flag off restores the previous Material look.
+     */
+    const val CABVIEW_REDESIGN = "ff_cabview_redesign"
 }
 
 /**

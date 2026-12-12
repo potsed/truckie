@@ -5,6 +5,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,22 +20,60 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import com.truckie1.app.TruckieApp
+import com.truckie1.app.settings.ThemeAppearancePreference
 
 /** Edge-to-edge + Material3 theme host used by [MainActivity]. */
 fun ComponentActivity.setTruckieContent(content: @Composable () -> Unit) {
+    val app = application as? TruckieApp
+    val cabView = app?.featureFlags?.let { CabViewCatalog.isEnabled(it) } == true
+    val appearance = app?.themeAppearanceStore?.mode()
+        ?: ThemeAppearancePreference.DEFAULT
+    val systemDark = resources.configuration.uiMode and
+        android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+        android.content.res.Configuration.UI_MODE_NIGHT_YES
+    val dark = if (cabView) {
+        CabViewThemeResolver.useDark(appearance, systemDark)
+    } else {
+        false
+    }
+    val statusColor = if (cabView && dark) {
+        CabViewPalette.Navy.toArgb()
+    } else if (cabView) {
+        CabViewPalette.Navy.toArgb()
+    } else {
+        TruckiePalette.Navy.toArgb()
+    }
+    val navColor = if (cabView && dark) {
+        CabViewPalette.Navy.toArgb()
+    } else if (cabView) {
+        CabViewPalette.Surface.toArgb()
+    } else {
+        TruckiePalette.Sky.toArgb()
+    }
     enableEdgeToEdge(
-        statusBarStyle = SystemBarStyle.dark(TruckiePalette.Navy.toArgb()),
-        navigationBarStyle = SystemBarStyle.light(
-            TruckiePalette.Sky.toArgb(),
-            TruckiePalette.Sky.toArgb(),
-        ),
+        statusBarStyle = SystemBarStyle.dark(statusColor),
+        navigationBarStyle = if (dark) {
+            SystemBarStyle.dark(navColor)
+        } else {
+            SystemBarStyle.light(navColor, navColor)
+        },
     )
     setContent {
-        TruckieTheme {
+        val appearanceState = remember {
+            mutableStateOf(app?.themeAppearanceStore?.mode() ?: ThemeAppearancePreference.DEFAULT)
+        }
+        TruckieTheme(
+            darkTheme = isSystemInDarkTheme(),
+            cabViewEnabled = cabView,
+            appearanceMode = appearanceState.value,
+        ) {
             content()
         }
     }
@@ -65,6 +104,15 @@ fun TruckiePrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    if (LocalCabViewEnabled.current) {
+        CabViewPrimaryButton(
+            text = text,
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+        )
+        return
+    }
     Button(
         onClick = onClick,
         enabled = enabled,

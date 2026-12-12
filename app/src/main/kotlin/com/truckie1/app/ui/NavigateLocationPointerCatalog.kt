@@ -42,6 +42,21 @@ object NavigateLocationPointerCatalog {
     /** Fill for the course chevron — distinct from home puck blue tint stack. */
     const val POINTER_COLOR_HEX: String = "#1A73E8"
 
+    /** CabView navy chevron when `ff_cabview_redesign` is on. */
+    fun pointerColorHex(flags: FeatureFlags): String =
+        if (CabViewCatalog.isEnabled(flags)) {
+            CabViewCatalog.COURSE_POINTER_COLOR_HEX
+        } else {
+            POINTER_COLOR_HEX
+        }
+
+    fun coursePointerDrawableRes(flags: FeatureFlags): Int =
+        if (CabViewCatalog.isEnabled(flags)) {
+            com.truckie1.app.R.drawable.map_location_course_pointer_cabview
+        } else {
+            com.truckie1.app.R.drawable.map_location_course_pointer
+        }
+
     /** Home small blue puck (flag on, not navigating). */
     val HOME_APPEARANCE: LocationAppearance = LocationAppearance(
         useCoursePointer = false,
@@ -51,6 +66,7 @@ object NavigateLocationPointerCatalog {
         pulseEnabled = MapLocationPuck.pulseEnabled,
         pulseFadeEnabled = MapLocationPuck.pulseFadeEnabled,
         matchesHomeBluePuck = true,
+        coursePointerDrawableRes = com.truckie1.app.R.drawable.map_location_course_pointer,
     )
 
     fun isEnabled(flags: FeatureFlags): Boolean =
@@ -78,6 +94,7 @@ object NavigateLocationPointerCatalog {
         navigating: Boolean,
         headingUp: Boolean,
     ): LocationAppearance {
+        val pointerRes = coursePointerDrawableRes(flags)
         if (shouldUseCoursePointer(flags, navigating)) {
             return LocationAppearance(
                 useCoursePointer = true,
@@ -87,6 +104,7 @@ object NavigateLocationPointerCatalog {
                 pulseEnabled = false,
                 pulseFadeEnabled = false,
                 matchesHomeBluePuck = false,
+                coursePointerDrawableRes = pointerRes,
             )
         }
         if (!isEnabled(flags)) {
@@ -98,6 +116,7 @@ object NavigateLocationPointerCatalog {
                 pulseEnabled = MapLocationPuck.pulseEnabled,
                 pulseFadeEnabled = MapLocationPuck.pulseFadeEnabled,
                 matchesHomeBluePuck = true,
+                coursePointerDrawableRes = pointerRes,
             )
         }
         // Flag on, not navigating: home small blue puck.
@@ -109,18 +128,23 @@ object NavigateLocationPointerCatalog {
             pulseEnabled = MapLocationPuck.pulseEnabled,
             pulseFadeEnabled = MapLocationPuck.pulseFadeEnabled,
             matchesHomeBluePuck = true,
+            coursePointerDrawableRes = pointerRes,
         )
     }
 
     /**
      * Distinct course chevron bitmap (test / documentation aid).
-     * Production MapLibre uses `R.drawable.map_location_course_pointer`.
+     * Production MapLibre uses `R.drawable.map_location_course_pointer`
+     * (or CabView navy variant when `ff_cabview_redesign` is on).
      */
-    fun createCoursePointerBitmap(sizePx: Int = 64): Bitmap {
+    fun createCoursePointerBitmap(
+        sizePx: Int = 64,
+        colorHex: String = POINTER_COLOR_HEX,
+    ): Bitmap {
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor(POINTER_COLOR_HEX)
+            color = Color.parseColor(colorHex)
             style = Paint.Style.FILL
         }
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -150,5 +174,6 @@ object NavigateLocationPointerCatalog {
         val pulseEnabled: Boolean,
         val pulseFadeEnabled: Boolean,
         val matchesHomeBluePuck: Boolean,
+        val coursePointerDrawableRes: Int = com.truckie1.app.R.drawable.map_location_course_pointer,
     )
 }

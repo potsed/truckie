@@ -10,9 +10,14 @@ import com.truckie1.app.settings.FeatureFlagStore
 import com.truckie1.app.settings.GoogleMapsRouteHandoffCatalog
 import com.truckie1.app.settings.NavigationAppStore
 import com.truckie1.app.settings.PackageManagerNavigationAppQuery
+import com.truckie1.app.settings.SharedLegalBridgeNoticeStore
 import com.truckie1.app.settings.SharedNavigationAppStore
+import com.truckie1.app.settings.SharedThemeAppearanceStore
 import com.truckie1.app.settings.SharedTollPreferenceStore
+import com.truckie1.app.settings.ThemeAppearanceStore
 import com.truckie1.app.settings.TollPreferenceRepository
+import com.truckie1.app.ui.LegalBridgeNoticeStore
+import com.truckie1.app.ui.CabViewCatalog
 import com.truckie1.app.routing.AsyncRoutingIoCatalog
 import com.truckie1.app.routing.GeographicTourOrderCatalog
 import com.truckie1.app.routing.PathBlockDetourCatalog
@@ -84,6 +89,12 @@ class TruckieApp : Application() {
         private set
     /** Settings toll mode (ATNA-7) — SharedPreferences in truckie_settings. */
     lateinit var tollPreferenceStore: TollPreferenceRepository
+        private set
+    /** CabView Appearance: System / Light / Dark. */
+    lateinit var themeAppearanceStore: ThemeAppearanceStore
+        private set
+    /** CabView dismissible legal bridge notice (shown once). */
+    lateinit var legalBridgeNoticeStore: LegalBridgeNoticeStore
         private set
     lateinit var bridgePackRepository: BridgePackRepository
         private set
@@ -301,6 +312,8 @@ class TruckieApp : Application() {
         navigationAppStore = SharedNavigationAppStore(this)
         navigationAppQuery = PackageManagerNavigationAppQuery(packageManager)
         tollPreferenceStore = SharedTollPreferenceStore(this)
+        themeAppearanceStore = SharedThemeAppearanceStore(this)
+        legalBridgeNoticeStore = SharedLegalBridgeNoticeStore(this)
         // Dogfood: enable shipped capabilities in debug builds only.
         // seedIfAbsent — never clobber persisted Demo / heading-up overrides.
         if (BuildConfig.DEBUG) {
@@ -369,6 +382,11 @@ class TruckieApp : Application() {
             // Offline maps / Android Auto / NHVR overlay stay off (ATNA-95) —
             // see OfflineMapsCatalog / AndroidAutoCatalog / NhvrOverlayCatalog
             // ENABLED_BY_DEFAULT_IN_DEBUG = false. Do not seed those FlagKeys here.
+            // CabView redesign: on in debug; prod seed waits for approval.
+            featureFlags.seedIfAbsent(
+                FlagKeys.CABVIEW_REDESIGN,
+                CabViewCatalog.ENABLED_BY_DEFAULT_IN_DEBUG,
+            )
 
         }
         // AU bridge pack: local-first (bundled sample → disk cache). loadActive

@@ -25,7 +25,11 @@ class RoomRoutePersistCatalogTest {
         assertTrue(RoomRoutePersistCatalog.exportSchemaEnabled)
         assertFalse(RoomRoutePersistCatalog.productionAllowsMainThreadQueries)
         assertFalse(RoomRoutePersistCatalog.destructiveMigrationIsSoleStory)
-        assertEquals(2, RoomRoutePersistCatalog.databaseVersionWithRoutes)
+        // Room schema is at VehicleDatabase.VERSION (v4: e-TAG serial ATNA-132).
+        assertEquals(
+            com.truckie1.app.profiles.VehicleDatabase.VERSION,
+            RoomRoutePersistCatalog.databaseVersionWithRoutes,
+        )
     }
 
     @Test
