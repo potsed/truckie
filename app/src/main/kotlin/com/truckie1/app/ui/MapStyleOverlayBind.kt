@@ -29,7 +29,15 @@ object MapStyleOverlayBind {
     const val reconcilesOverlayZOrderAfterBind: Boolean = true
     const val usesAnnotationZIndex: Boolean = false
 
-    fun setGeoJson(style: Style, sourceId: String, geoJson: String) {
+    fun setGeoJson(
+        style: Style,
+        sourceId: String,
+        geoJson: String,
+        gate: OverlayGeoJsonApplyGate? = null,
+    ) {
+        if (gate != null && !gate.shouldApply(sourceId, geoJson)) {
+            return
+        }
         val existing = style.getSourceAs<GeoJsonSource>(sourceId)
         if (existing != null) {
             existing.setGeoJson(geoJson)
@@ -112,18 +120,45 @@ object MapStyleOverlayBind {
         addOverlayLayer(style, MapStyleOverlayIds.ROUTE_LAYER, layer)
     }
 
-    fun bindBridges(style: Style, bridges: List<BridgeSymbolSpec>) {
-        setGeoJson(style, MapStyleOverlayIds.BRIDGE_SOURCE, MapOverlayGeoJson.bridges(bridges))
+    fun bindBridges(
+        style: Style,
+        bridges: List<BridgeSymbolSpec>,
+        gate: OverlayGeoJsonApplyGate? = null,
+    ) {
+        setGeoJson(
+            style = style,
+            sourceId = MapStyleOverlayIds.BRIDGE_SOURCE,
+            geoJson = MapOverlayGeoJson.bridges(bridges),
+            gate = gate,
+        )
         ensureBridgeSymbolLayer(style)
     }
 
-    fun bindStops(style: Style, stops: List<com.truckie1.trips.RouteStop>) {
-        setGeoJson(style, MapStyleOverlayIds.STOP_SOURCE, MapOverlayGeoJson.stops(stops))
+    fun bindStops(
+        style: Style,
+        stops: List<com.truckie1.trips.RouteStop>,
+        gate: OverlayGeoJsonApplyGate? = null,
+    ) {
+        setGeoJson(
+            style = style,
+            sourceId = MapStyleOverlayIds.STOP_SOURCE,
+            geoJson = MapOverlayGeoJson.stops(stops),
+            gate = gate,
+        )
         ensureStopSymbolLayer(style)
     }
 
-    fun bindRoute(style: Style, points: List<com.truckie1.routing.LatLngPoint>) {
-        setGeoJson(style, MapStyleOverlayIds.ROUTE_SOURCE, MapOverlayGeoJson.routeLine(points))
+    fun bindRoute(
+        style: Style,
+        points: List<com.truckie1.routing.LatLngPoint>,
+        gate: OverlayGeoJsonApplyGate? = null,
+    ) {
+        setGeoJson(
+            style = style,
+            sourceId = MapStyleOverlayIds.ROUTE_SOURCE,
+            geoJson = MapOverlayGeoJson.routeLine(points),
+            gate = gate,
+        )
         ensureRouteLineLayer(style)
     }
 

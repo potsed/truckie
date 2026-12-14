@@ -16,6 +16,7 @@ import com.truckie1.app.trips.AddressAutocompleteFactory
 import com.truckie1.app.trips.RouteNavigateSession
 import com.truckie1.app.trips.VerifiedAddressCatalog
 import com.truckie1.flags.FlagKeys
+import com.truckie1.routing.LatLngPoint
 import kotlinx.coroutines.launch
 
 /**
@@ -54,6 +55,8 @@ internal fun MapHomeRouteContent(
     fun bump() {
         uiTick += 1
     }
+    // Project Butter: location fixes update approach only — do not bump uiTick.
+    var approachLocation by remember { mutableStateOf<LatLngPoint?>(null) }
 
     LaunchedEffect(demoRevision) {
         controller.onDemoRevision()
@@ -95,7 +98,11 @@ internal fun MapHomeRouteContent(
         navigatePathPoints = controller.navigatePathPoints,
         showRoutePolyline = showRoutePolyline,
         revision = controller.polylineRevision + demoRevision + uiTick,
-        currentLocation = controller.currentLocation,
+        currentLocation = if (MapHomeButterCatalog.narrowsLocationToApproachState) {
+            approachLocation
+        } else {
+            controller.currentLocation
+        },
     )
     val bridges = remember(
         showBridgeMarkers,
@@ -246,7 +253,12 @@ internal fun MapHomeRouteContent(
                     com.truckie1.app.trips.GeoPoint(fix.latitude, fix.longitude),
                 )
             }
-            bump()
+            if (MapHomeButterCatalog.narrowsLocationToApproachState) {
+                approachLocation = fix?.let { LatLngPoint(it.latitude, it.longitude) }
+            }
+            if (MapHomeButterCatalog.bumpsUiTickOnLocationFix) {
+                bump()
+            }
         },
         bridges = bridges,
         showBridgeMarkers = showBridgeMarkers,
@@ -260,7 +272,16 @@ internal fun MapHomeRouteContent(
             legalDismissed = true
         },
         cabViewEnabled = cabViewEnabled,
-        addressPackImportSnapshot = rememberAddressPackImportSnapshot(app.addressPackImport),
+        addressPackImport = if (MapHomeButterCatalog.importSnapshotScopedToSheetLeaf) {
+            app.addressPackImport
+        } else {
+            null
+        },
+        addressPackImportSnapshot = if (MapHomeButterCatalog.importSnapshotScopedToSheetLeaf) {
+            com.truckie1.app.trips.AddressPackImportSnapshot.idle()
+        } else {
+            rememberAddressPackImportSnapshot(app.addressPackImport)
+        },
         onRetryAddressPackImport = { app.retryAddressPackImport() },
         featureFlags = app.featureFlags,
         existingRouteCountOnDate = { date ->

@@ -42,17 +42,22 @@ class BridgePackRepositoryTest {
         assertTrue(first.bridges.size >= 3)
         assertEquals(CachedBridgePackRepository.BOOTSTRAP_VERSION, repo.cachedVersion())
 
+        assertEquals(1, repo.diskLoadCount)
         val second = repo.loadActive()
-        assertEquals(BridgePackSource.CACHE, second.source)
+        // Project Butter: in-memory cache — no second disk parse.
+        assertTrue(second === first)
         assertEquals(first.bridges.size, second.bridges.size)
         assertEquals(first.bridges.first().id, second.bridges.first().id)
+        assertEquals(1, repo.diskLoadCount)
     }
 
     @Test
     fun preferCacheOverBundledWhenPresent() {
-        val repo = freshRepo()
-        repo.loadActive() // seed
-        val active = repo.loadActive()
+        val context = RuntimeEnvironment.getApplication()
+        val dir = File(context.filesDir, "bridge_packs_test_${System.nanoTime()}")
+        CachedBridgePackRepository(context = context, cacheDir = dir).loadActive() // seed disk
+        val reader = CachedBridgePackRepository(context = context, cacheDir = dir)
+        val active = reader.loadActive()
         assertEquals(BridgePackSource.CACHE, active.source)
         assertFalse(active.source == BridgePackSource.BUNDLED_SAMPLE)
     }
