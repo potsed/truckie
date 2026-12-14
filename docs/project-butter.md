@@ -104,10 +104,8 @@ Catalog: `StartupDeferCatalog` · Gherkin: `features/startup_defer.feature`
 | `RoomActiveTour` ctor `runBlocking` hydrate on Application main | Hydrate on **first** tour read/write |
 | `AddressAutocompleteFactory.create` opens SQLite + parses pack during map-home compose | Deferred until address-field **focus** / first suggest; pack **import** still starts at cold start |
 
-## Not in this PR
+## Measurement follow-ups
 
-- R8 `isMinifyEnabled=true` / Compose compiler metrics CI (separate Butter release-hygiene PR).
-- Map-home / startup code fixes (defer pack load, recompose, autocomplete IO — other Butter PRs).
 - Enabling hard Macrobenchmark budget fails in CI (needs device farm + recorded baseline).
 
 ## Release hygiene (R8 + Compose metrics)
@@ -166,14 +164,13 @@ Baseline snapshot from `:app` release compile (`app-module.json`):
 CI should archive `app/build/reports/compose/` after a release (or debug) Kotlin
 compile so Butter follow-ups can chase unstable params without re-running locally.
 
-### Not in this PR
+### Notes
 
-- Macrobenchmark / Baseline Profile modules (separate Butter PR).
-- JankStats runtime hook (optional follow-up).
+- Macrobenchmark / Baseline Profile modules: #118.
+- JankStats dogfood hook: `ff_jank_stats` (default off).
 
 ## Related PRs
 
-<<<<<<< HEAD
 | Area | Notes |
 | --- | --- |
 | Pack import lag / priority / WAL | #113 |
@@ -182,14 +179,9 @@ compile so Butter follow-ups can chase unstable params without re-running locall
 | View / cancel routes | #116 |
 | Startup deferrals | #117 |
 | ATNA-166 FGS crash fix | #120 |
-| **Macrobenchmark + Baseline Profiles** | This tooling PR (#118) |
-| R8 minify + Compose metrics | Separate release-hygiene PR (#121) |
-=======
-- Pack-import lag (priority / WAL / main progress) — separate PR
-- Autocomplete off main + stable factory — separate PR
-- WorkManager + nearest-first + resumable checkpoints — merged
-- **R8 minify + Compose metrics** — this PR
->>>>>>> 2e1eacc (Enable release R8 minify and Compose compiler metrics.)
+| Macrobenchmark + Baseline Profiles | #118 |
+| Map-home recompose / overlays | #119 |
+| **R8 minify + Compose metrics** | This PR (#121) |
 
 ## Decisions still needed
 
