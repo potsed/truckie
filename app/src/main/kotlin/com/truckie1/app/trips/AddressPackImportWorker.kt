@@ -67,6 +67,9 @@ class AddressPackImportWorker(
             )
         }
         try {
+            // FTS upgrade backfill stays on the import IO thread — never Application /
+            // Compose construction (maphome_sqlite_anr).
+            store.ensureFtsBackfillIfNeeded()
             val specs = OwnedAddressPack.statePackSpecs()
             val plan = AddressPackImportPlanner.plan(
                 specs = specs,

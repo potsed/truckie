@@ -1,6 +1,8 @@
 package com.truckie1.app.trips
 
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Observable cold-start / retry progress for full AU G-NAF address packs.
@@ -8,7 +10,11 @@ import java.util.concurrent.CopyOnWriteArrayList
  * Settings keeps the compact per-state indicator + Retry. Map chrome uses the
  * floating [com.truckie1.app.ui.DataPackDownloadPill] (packs + MB) — not the drawer.
  *
- * Gherkin: features/owned_au_address_pack.feature, features/pack_download_badge.feature
+ * Listener delivery is conflated when [notifyListeners] is async (Main Handler):
+ * rapid download ticks (64 KiB) must not enqueue one runnable per chunk.
+ *
+ * Gherkin: features/owned_au_address_pack.feature, features/pack_download_badge.feature,
+ * features/maphome_sqlite_anr.feature
  */
 enum class AddressPackImportPhase {
     Idle,
@@ -84,6 +90,12 @@ class AddressPackImportProgress(
         private set
 
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
+
+    /** True while a listener notify is scheduled or running (async conflation). */
+    private val notifyScheduled = AtomicBoolean(false)
+
+    /** Bumped on every [publish]; delivery loops until caught up. */
+    private val publishGeneration = AtomicInteger(0)
 
     fun addListener(listener: () -> Unit): () -> Unit {
         listeners += listener
@@ -200,9 +212,36 @@ class AddressPackImportProgress(
 
     private fun publish(next: AddressPackImportSnapshot) {
         snapshot = next
+        publishGeneration.incrementAndGet()
         if (listeners.isEmpty()) return
+        // Conflate async notifiers (Main Handler): at most one outstanding runnable.
+        // Inline notifiers still deliver once per publish — the runnable clears the
+        // flag before the next [publish] returns.
+        if (!notifyScheduled.compareAndSet(false, true)) return
         notifyListeners {
-            listeners.forEach { it.invoke() }
+            var deliveredGen = 0
+            try {
+                while (true) {
+                    val gen = publishGeneration.get()
+                    if (gen == deliveredGen) break
+                    listeners.forEach { it.invoke() }
+                    deliveredGen = gen
+                }
+            } finally {
+                notifyScheduled.set(false)
+                // Race: a publish may have lost CAS while we held the flag.
+                if (publishGeneration.get() != deliveredGen &&
+                    notifyScheduled.compareAndSet(false, true)
+                ) {
+                    notifyListeners {
+                        try {
+                            listeners.forEach { it.invoke() }
+                        } finally {
+                            notifyScheduled.set(false)
+                        }
+                    }
+                }
+            }
         }
     }
 }
