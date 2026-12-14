@@ -145,6 +145,104 @@ class VehicleDatabaseMigrationTest {
     }
 
     @Test
+    fun migration4to5AddsVehicleRegoKeepingExistingRoutes() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val dbName = "truckie-migrate-4-5.db"
+        context.deleteDatabase(dbName)
+
+        val config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(dbName)
+            .callback(object : SupportSQLiteOpenHelper.Callback(4) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS `vehicles` (
+                            `rego` TEXT NOT NULL,
+                            `nickname` TEXT NOT NULL,
+                            `vehicleType` TEXT NOT NULL,
+                            `make` TEXT NOT NULL,
+                            `model` TEXT NOT NULL,
+                            `year` INTEGER NOT NULL,
+                            `heightM` REAL NOT NULL,
+                            `widthM` REAL NOT NULL,
+                            `lengthM` REAL NOT NULL,
+                            `massT` REAL NOT NULL,
+                            `tareT` REAL NOT NULL,
+                            `gvmT` REAL NOT NULL,
+                            `gcmT` REAL NOT NULL,
+                            `axleCount` INTEGER NOT NULL,
+                            `networkClass` TEXT,
+                            `notes` TEXT,
+                            `electronicTollTagSerial` TEXT,
+                            PRIMARY KEY(`rego`)
+                        )
+                        """.trimIndent(),
+                    )
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS `active_vehicle` (
+                            `id` INTEGER NOT NULL,
+                            `rego` TEXT NOT NULL,
+                            PRIMARY KEY(`id`)
+                        )
+                        """.trimIndent(),
+                    )
+                    createRouteTablesV2(db)
+                    db.execSQL(
+                        """
+                        INSERT INTO `routes` (
+                            id, name, dateEpochDay, status,
+                            startAddress, startLatitude, startLongitude,
+                            endAddress, endLatitude, endLongitude
+                        ) VALUES (
+                            'route-v4', 'Pre-v5 job', 20400, 'ACTIVE',
+                            'Start', -27.4, 153.0,
+                            'End', -27.5, 153.1
+                        )
+                        """.trimIndent(),
+                    )
+                    db.execSQL(
+                        "INSERT INTO `active_tour_meta` (id, activeRouteId, lastOptimizeMode) VALUES (1, 'route-v4', NULL)",
+                    )
+                }
+
+                override fun onUpgrade(
+                    db: SupportSQLiteDatabase,
+                    oldVersion: Int,
+                    newVersion: Int,
+                ) = Unit
+            })
+            .build()
+
+        FrameworkSQLiteOpenHelperFactory().create(config).writableDatabase.close()
+
+        val roomDb = Room.databaseBuilder(context, VehicleDatabase::class.java, dbName)
+            .addMigrations(VehicleDatabase.MIGRATION_4_5)
+            .build()
+
+        try {
+            val tour = RoomActiveTour(roomDb.activeTourDao())
+            val route = tour.activeRoute()
+            assertEquals("route-v4", route!!.id)
+            assertEquals("Pre-v5 job", route.name)
+            assertNull(route.vehicleRego)
+
+            val cursor = roomDb.openHelper.readableDatabase.query("PRAGMA table_info(`routes`)")
+            val columns = mutableListOf<String>()
+            cursor.use {
+                val nameIdx = it.getColumnIndex("name")
+                while (it.moveToNext()) {
+                    columns += it.getString(nameIdx)
+                }
+            }
+            assertTrue(columns.contains("vehicleRego"))
+        } finally {
+            roomDb.close()
+            context.deleteDatabase(dbName)
+        }
+    }
+
+    @Test
     fun migration3to4ReplacesBooleanWithNullSerial() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val dbName = "truckie-migrate-3-4.db"

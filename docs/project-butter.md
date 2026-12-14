@@ -20,11 +20,14 @@ Make Truckie **feel** fast: smooth frames, snappy taps/typing, predictable cold 
 - **Nearest-first:** last-known location → capital-city distance; else registration state (when available); else ACT…WA catalog order.
 - **Resumable:** SQLite `import_checkpoint` every 5 000 rows; kill/resume skips committed rows; `state_meta` only when a state finishes (then searchable).
 - **Progress:** CabView indicator uses completed/total across resume.
+- **FGS contract (ATNA-166):** expedited `CoroutineWorker` **must** override `getForegroundInfo()`; app manifest merges `SystemForegroundService` with `foregroundServiceType="dataSync"`. Missing either crashes cold start after #115.
 
 ## Related PRs
 
-- Pack-import lag (priority / WAL / main progress) — separate PR
-- Autocomplete off main + stable factory — separate PR
+- #112 Full AU G-NAF streamed import + progress UI — merged
+- #113 Pack-import lag (priority / WAL / main progress) — merged
+- #114 Autocomplete off main + stable factory — merged
+- #115 WorkManager / nearest-first / resumable import — merged (ATNA-166 FGS fix follows)
 
 ## Decisions still needed
 

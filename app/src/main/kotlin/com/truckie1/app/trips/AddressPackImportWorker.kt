@@ -33,6 +33,15 @@ class AddressPackImportWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
 
+    /**
+     * Required for [setExpedited] CoroutineWorkers. WorkManager calls this
+     * before/alongside [doWork] on older APIs (and whenever promoting to FGS);
+     * the CoroutineWorker default throws `IllegalStateException: Not implemented`
+     * and crashes the process (ATNA-166 / #115).
+     */
+    override suspend fun getForegroundInfo(): ForegroundInfo =
+        createForegroundInfo(progressLabel = "…")
+
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
         val app = applicationContext as? TruckieApp
@@ -40,7 +49,7 @@ class AddressPackImportWorker(
         if (!OwnedAddressPack.isEnabled(app.featureFlags)) {
             return@withContext Result.success()
         }
-        setForeground(createForegroundInfo(progressLabel = "0/8"))
+        runCatching { setForeground(createForegroundInfo(progressLabel = "0/8")) }
         val repo = app.addressPackRepository
             ?: CachedAddressPackRepository(
                 context = applicationContext,
@@ -74,7 +83,7 @@ class AddressPackImportWorker(
                     return@withContext Result.retry()
                 }
                 val label = "${spec.state} · $completed/${plan.totalStates}"
-                setForeground(createForegroundInfo(progressLabel = label))
+                runCatching { setForeground(createForegroundInfo(progressLabel = label)) }
                 app.addressPackImport.stateStarted(
                     state = spec.state,
                     completedStates = completed,
