@@ -55,7 +55,14 @@ data class AddressPackImportSnapshot(
     }
 }
 
-class AddressPackImportProgress {
+class AddressPackImportProgress(
+    /**
+     * Where listener callbacks run. Production posts to the main looper so
+     * Compose state updates are never applied from the import worker thread.
+     * Unit tests keep the default (inline) for determinism.
+     */
+    private val notifyListeners: (Runnable) -> Unit = { it.run() },
+) {
     @Volatile
     var snapshot: AddressPackImportSnapshot = AddressPackImportSnapshot.idle()
         private set
@@ -133,7 +140,10 @@ class AddressPackImportProgress {
 
     private fun publish(next: AddressPackImportSnapshot) {
         snapshot = next
-        listeners.forEach { it.invoke() }
+        if (listeners.isEmpty()) return
+        notifyListeners {
+            listeners.forEach { it.invoke() }
+        }
     }
 }
 

@@ -26,6 +26,13 @@ class AddressPackSqliteStore(
         context.applicationContext.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null)
 
     init {
+        // Project Butter: WAL so long per-state import writes do not block suggest().
+        if (AddressPackImportPerfCatalog.usesWriteAheadLogging && !db.isWriteAheadLoggingEnabled) {
+            db.enableWriteAheadLogging()
+        }
+        if (AddressPackImportPerfCatalog.pragmaSynchronousNormal) {
+            db.execSQL("PRAGMA synchronous=NORMAL")
+        }
         db.execSQL(
             """
             CREATE TABLE IF NOT EXISTS state_meta (
@@ -217,6 +224,8 @@ class AddressPackSqliteStore(
         }
         return scored.sortedByDescending { it.first }.take(limit).map { it.second }
     }
+
+    fun isWriteAheadLoggingEnabled(): Boolean = db.isWriteAheadLoggingEnabled
 
     fun close() {
         db.close()

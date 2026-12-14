@@ -24,6 +24,7 @@ import com.truckie1.app.routing.PathBlockDetourCatalog
 import com.truckie1.app.routing.RoutingBridgePackMapper
 import com.truckie1.app.routing.ValhallaLiveCatalog
 import com.truckie1.app.routing.ValhallaOptimizedCatalog
+import com.truckie1.app.trips.AddressPackImportPerfCatalog
 import com.truckie1.app.trips.AddressPackImportProgress
 import com.truckie1.app.trips.AddressPackImportRunner
 import com.truckie1.app.trips.AddressPackRepository
@@ -110,8 +111,13 @@ class TruckieApp : Application() {
      */
     var addressPackRepository: AddressPackRepository? = null
         private set
-    /** CabView Settings / add-stop progress for address pack download/import. */
-    val addressPackImport: AddressPackImportProgress = AddressPackImportProgress()
+    /**
+     * CabView Settings / add-stop progress for address pack download/import.
+     * Listener callbacks post to the main looper (Project Butter).
+     */
+    val addressPackImport: AddressPackImportProgress = AddressPackImportProgress { runnable ->
+        android.os.Handler(android.os.Looper.getMainLooper()).post(runnable)
+    }
     private val addressPackRefreshLock = Any()
     @Volatile
     private var addressPackRefreshRunning: Boolean = false
@@ -465,34 +471,42 @@ class TruckieApp : Application() {
         val repo = addressPackRepository ?: return
         Thread(
             {
-                synchronized(addressPackRefreshLock) {
-                    if (addressPackRefreshRunning) return@synchronized
-                    addressPackRefreshRunning = true
-                }
-                try {
-                    runCatching {
-                        AddressPackImportRunner.refreshAll(
-                            repository = repo,
-                            progress = addressPackImport,
-                            specs = OwnedAddressPack.statePackSpecs(),
-                        )
-                    }.onFailure { error ->
-                        val snap = addressPackImport.snapshot
-                        addressPackImport.markFailed(
-                            failedState = snap.currentState ?: snap.failedState,
-                            completedStates = snap.completedStates,
-                            totalStates = snap.totalStates.coerceAtLeast(
-                                OwnedAddressPack.AU_STATES.size,
-                            ),
-                        )
-                        android.util.Log.w(
-                            "TruckieApp",
-                            "Address pack refresh failed: ${error.message}",
-                        )
+                // Yield CPU to map / Compose / Valhalla while streaming ~773MiB.
+                AddressPackImportPerfCatalog.applyImportThreadPriority()
+                val shouldRun = synchronized(addressPackRefreshLock) {
+                    if (addressPackRefreshRunning) {
+                        false
+                    } else {
+                        addressPackRefreshRunning = true
+                        true
                     }
-                } finally {
-                    synchronized(addressPackRefreshLock) {
-                        addressPackRefreshRunning = false
+                }
+                if (shouldRun) {
+                    try {
+                        runCatching {
+                            AddressPackImportRunner.refreshAll(
+                                repository = repo,
+                                progress = addressPackImport,
+                                specs = OwnedAddressPack.statePackSpecs(),
+                            )
+                        }.onFailure { error ->
+                            val snap = addressPackImport.snapshot
+                            addressPackImport.markFailed(
+                                failedState = snap.currentState ?: snap.failedState,
+                                completedStates = snap.completedStates,
+                                totalStates = snap.totalStates.coerceAtLeast(
+                                    OwnedAddressPack.AU_STATES.size,
+                                ),
+                            )
+                            android.util.Log.w(
+                                "TruckieApp",
+                                "Address pack refresh failed: ${error.message}",
+                            )
+                        }
+                    } finally {
+                        synchronized(addressPackRefreshLock) {
+                            addressPackRefreshRunning = false
+                        }
                     }
                 }
             },
