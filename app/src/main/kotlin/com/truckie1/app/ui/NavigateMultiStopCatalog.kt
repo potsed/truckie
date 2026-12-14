@@ -12,7 +12,7 @@ import com.truckie1.flags.LocalFeatureFlags
  * same geometry as Optimise + map polyline. The legacy start→end-only
  * Navigate path is deleted.
  *
- * Defaults **on**. Requires [FlagKeys.NAVIGATE] for the Navigate action.
+ * Defaults **on**. Requires [com.truckie1.flags.FlagKeys.NAVIGATE] for the Navigate action.
  *
  * Gherkin: features/navigate_multi_stop_path.feature
  */

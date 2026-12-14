@@ -31,7 +31,7 @@ object BccRoadHeightRestrictions {
     }
 
     /**
-     * When [ff_bcc_road_height_restrictions][FlagKeys.BCC_ROAD_HEIGHT_RESTRICTIONS]
+     * When [ff_bcc_road_height_restrictions][com.truckie1.flags.FlagKeys.BCC_ROAD_HEIGHT_RESTRICTIONS]
      * is off, drop BCC GIS pack rows; curated CBD samples remain.
      */
     fun visibleBridges(bridges: List<BridgePoint>, flags: FeatureFlags): List<BridgePoint> {

@@ -6,7 +6,7 @@ import com.truckie1.profiles.Vehicle
 import com.truckie1.profiles.VehicleProfileRepository
 
 /**
- * Home active-vehicle line, gated by [FlagKeys.VEHICLE_PROFILES].
+ * Home active-vehicle line, gated by [com.truckie1.flags.FlagKeys.VEHICLE_PROFILES].
  */
 object HomeVehicleSummary {
     fun text(

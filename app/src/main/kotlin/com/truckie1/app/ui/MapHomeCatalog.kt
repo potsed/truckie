@@ -77,11 +77,11 @@ object MapHomeCatalog {
     /** Official stack: Play Services Fused Location Provider (not LocationManager-only). */
     const val usesFusedLocationProvider: Boolean = true
     const val usesPlayServicesLocationSettingsResolution: Boolean = true
-    /** Blue my-location puck is gated separately by [FlagKeys.MAP_LOCATION_PUCK]. */
+    /** Blue my-location puck is gated separately by [com.truckie1.flags.FlagKeys.MAP_LOCATION_PUCK]. */
     const val supportsLocationPuck: Boolean = true
     /**
      * Follow mode (puck locked at centre, camera tracks) + Recenter when panned away.
-     * Gated by [FlagKeys.MAP_HOME] + [FlagKeys.MAP_LOCATION_PUCK] via [MapLocationFollow].
+     * Gated by [com.truckie1.flags.FlagKeys.MAP_HOME] + [com.truckie1.flags.FlagKeys.MAP_LOCATION_PUCK] via [MapLocationFollow].
      */
     const val supportsLocationFollow: Boolean = true
     const val supportsRecenterControl: Boolean = true
@@ -133,7 +133,7 @@ object MapHomeCatalog {
 
 /**
  * Production polish tokens for the map-home route/stop drag sheet.
- * Gherkin: features/route_sheet_polish.feature — ships with [FlagKeys.MAP_HOME].
+ * Gherkin: features/route_sheet_polish.feature — ships with [com.truckie1.flags.FlagKeys.MAP_HOME].
  */
 object RouteSheetPolishCatalog {
     /** Larger top radius so the sheet reads as a Material3 sheet over the map. */

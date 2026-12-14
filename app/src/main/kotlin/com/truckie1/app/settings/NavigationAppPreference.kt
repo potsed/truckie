@@ -155,7 +155,7 @@ class PackageManagerNavigationAppQuery(
 /**
  * Builds an ACTION_VIEW handoff intent for an external navigation app.
  *
- * With [FlagKeys.GOOGLE_MAPS_ROUTE_HANDOFF] on and Google Maps selected,
+ * With [com.truckie1.flags.FlagKeys.GOOGLE_MAPS_ROUTE_HANDOFF] on and Google Maps selected,
  * [buildRouteIntent] opens Maps Directions with **origin + ordered
  * intermediate stops + destination** (`dir_action=navigate`). Callers must
  * launch eagerly from the route stop sequence (ATNA-148) — do not await

@@ -11,7 +11,7 @@ import com.truckie1.flags.LocalFeatureFlags
  * Compose never calls live HTTP from `remember` or a blocking main-thread click.
  * Stub PathRouter may stay instantaneous. Sync-on-main live path is deleted.
  *
- * Defaults **on**. Does **not** enable [FlagKeys.VALHALLA_LIVE].
+ * Defaults **on**. Does **not** enable [com.truckie1.flags.FlagKeys.VALHALLA_LIVE].
  *
  * Gherkin: features/async_routing_io.feature
  */
@@ -45,7 +45,7 @@ object AsyncRoutingIoCatalog {
 
     /**
      * Live Valhalla is allowed only when async I/O is on **and**
-     * [FlagKeys.VALHALLA_LIVE] is on (credentials still required by factory).
+     * [com.truckie1.flags.FlagKeys.VALHALLA_LIVE] is on (credentials still required by factory).
      */
     fun allowsLiveValhalla(flags: FeatureFlags): Boolean =
         isEnabled(flags) && flags.isEnabled(FlagKeys.VALHALLA_LIVE)

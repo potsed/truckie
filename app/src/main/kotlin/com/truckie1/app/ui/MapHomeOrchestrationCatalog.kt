@@ -7,7 +7,7 @@ import com.truckie1.flags.FlagKeys
  * Architecture catalog for map-home / RootNav / MapLibre god-file split
  * (ATNA-90 / P1-5).
  *
- * Product behaviour stays behind existing [FlagKeys.MAP_HOME] and related map
+ * Product behaviour stays behind existing [com.truckie1.flags.FlagKeys.MAP_HOME] and related map
  * flags. This catalog documents the **only** orchestration shape after the
  * refactor — no dual inline MapHomeRoute domain path.
  *

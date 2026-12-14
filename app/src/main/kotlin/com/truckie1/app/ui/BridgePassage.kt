@@ -64,7 +64,7 @@ object BridgePassageInference {
 /**
  * Home-map flag-gated facade over [BridgePassagePolicy] (ATNA-48 / ATNA-73).
  *
- * When [ff_bridge_passage][FlagKeys.BRIDGE_PASSAGE] is on, height conflicts
+ * When [ff_bridge_passage][com.truckie1.flags.FlagKeys.BRIDGE_PASSAGE] is on, height conflicts
  * apply only to structures that restrict **under** passage.
  */
 object BridgePassageFilter {

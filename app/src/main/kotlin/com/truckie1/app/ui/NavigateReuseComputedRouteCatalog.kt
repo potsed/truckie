@@ -12,7 +12,7 @@ import com.truckie1.flags.LocalFeatureFlags
  * `optimisedPath` preference — no full PathRouter tour recalculation and no
  * identical-point polyline redraw. No new navigation stack.
  *
- * Defaults **on**. Requires [FlagKeys.NAVIGATE] + [FlagKeys.NAVIGATE_MULTI_STOP].
+ * Defaults **on**. Requires [com.truckie1.flags.FlagKeys.NAVIGATE] + [com.truckie1.flags.FlagKeys.NAVIGATE_MULTI_STOP].
  *
  * Gherkin: features/navigate_reuse_computed_route.feature
  */

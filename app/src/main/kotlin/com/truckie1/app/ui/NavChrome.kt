@@ -34,7 +34,7 @@ enum class TruckiePrimaryDestination(
  * Catalog + policy for Material3 TopAppBar / NavigationBar chrome.
  * Gherkin: features/nav_chrome.feature
  *
- * When [FlagKeys.NAV_CHROME] is on, chrome is a **global fixed** shell: one
+ * When [com.truckie1.flags.FlagKeys.NAV_CHROME] is on, chrome is a **global fixed** shell: one
  * TopAppBar + NavigationBar at the single-activity NavHost root. Destination
  * content swaps/scrolls in the middle; bars never remount on tab changes.
  */

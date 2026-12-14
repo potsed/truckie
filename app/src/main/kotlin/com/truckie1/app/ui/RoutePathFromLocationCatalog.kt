@@ -11,8 +11,8 @@ import com.truckie1.flags.LocalFeatureFlags
  * approach leg from the fused fix → route start, then ordered stops → end.
  * Without a fix, geometry falls back to start → stops → end.
  *
- * Defaults **on**. Preview needs [FlagKeys.MAP_ROUTE_POLYLINE]; Navigate needs
- * [FlagKeys.NAVIGATE] + [FlagKeys.NAVIGATE_MULTI_STOP].
+ * Defaults **on**. Preview needs [com.truckie1.flags.FlagKeys.MAP_ROUTE_POLYLINE]; Navigate needs
+ * [com.truckie1.flags.FlagKeys.NAVIGATE] + [com.truckie1.flags.FlagKeys.NAVIGATE_MULTI_STOP].
  *
  * Gherkin: features/route_path_from_location.feature
  */

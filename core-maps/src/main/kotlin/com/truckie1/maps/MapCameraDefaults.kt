@@ -4,7 +4,7 @@ package com.truckie1.maps
  * MapLibre camera defaults for Truckie.
  * Preferred centre is the driver's **current location** (Play Services Fused Location).
  * Brisbane is the fallback when a fix is unavailable or permission is denied.
- * Offline packs land later behind [com.truckie1.flags.FlagKeys.OFFLINE_MAPS].
+ * Offline packs land later behind `FlagKeys.OFFLINE_MAPS`.
  */
 object MapCameraDefaults {
     /** Brisbane CBD — used only when current location is unavailable. */
