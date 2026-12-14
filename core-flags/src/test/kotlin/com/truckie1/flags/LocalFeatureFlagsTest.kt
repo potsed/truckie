@@ -445,4 +445,13 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.ADDRESS_PACK_FTS, true)
         assertTrue(flags.isEnabled(FlagKeys.ADDRESS_PACK_FTS))
     }
+
+    @Test
+    fun addressPackImportThrottleFlagKey() {
+        assertTrue(FlagKeys.ADDRESS_PACK_IMPORT_THROTTLE == "ff_address_pack_import_throttle")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.ADDRESS_PACK_IMPORT_THROTTLE))
+        flags.setEnabled(FlagKeys.ADDRESS_PACK_IMPORT_THROTTLE, true)
+        assertTrue(flags.isEnabled(FlagKeys.ADDRESS_PACK_IMPORT_THROTTLE))
+    }
 }

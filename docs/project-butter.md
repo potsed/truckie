@@ -201,7 +201,25 @@ compile so Butter follow-ups can chase unstable params without re-running locall
 | Map-home recompose / overlays | #119 |
 | **R8 minify + Compose metrics** | This PR (#121) |
 
+## Import throttle (interaction + battery)
+
+| Flag | Role | Default |
+| --- | --- | --- |
+| `ff_address_pack_import_throttle` | Pause/slow WorkManager G-NAF import at yield points | **on** |
+
+| Condition | Behaviour |
+| --- | --- |
+| Charging | Full speed (no delay) |
+| User interacted within last **1.5 s** (map pan, drawer drag, address typing) | Pause (poll every 200 ms) |
+| Battery saver ON and not charging | Pause |
+| Battery ≤ **15%** and not charging | Slow backoff (250 ms between yield points) |
+| Flag off | Background thread priority only (pre-throttle) |
+
+Yields happen **between packs** and **after SQLite checkpoints** only — `insertBatch` / bulk FTS flush / deferred B-tree indexes from #128/#126 are unchanged. ATNA-166 `getForegroundInfo` + dataSync FGS stay required.
+
+Gherkin: [`features/butter_import_throttle.feature`](../features/butter_import_throttle.feature).
+
 ## Decisions still needed
 
-- Pause/throttle import while interacting or on battery/metered network.
+- Metered-network import pause (not shipped).
 - Vehicle jurisdiction field for rego-state fallback.

@@ -108,10 +108,28 @@ class AddressPackImportWorker(
                     )
                 }
             }
+            val throttle = AddressPackImportThrottle(
+                enabled = AddressPackImportThrottleCatalog.isEnabled(app.featureFlags),
+                signals = {
+                    val battery = BatteryImportReader.read(applicationContext)
+                    AddressPackImportThrottleSignals(
+                        nowMs = app.userInteractionClock.nowElapsedMs(),
+                        lastUserInteractionMs = app.userInteractionClock.lastInteractionElapsedMs,
+                        powerSaveMode = battery.powerSaveMode,
+                        charging = battery.charging,
+                        batteryPercent = battery.batteryPercent,
+                    )
+                },
+            )
             try {
                 var completed = plan.alreadyComplete
                 var completedBytes = alreadyBytes
                 for (spec in plan.pending) {
+                    if (isStopped) {
+                        return@withContext Result.retry()
+                    }
+                    // Yield between packs — never inside insertBatch (bulk path stays fast).
+                    throttle.yieldUntilRunnable(isStopped = { isStopped })
                     if (isStopped) {
                         return@withContext Result.retry()
                     }
@@ -134,6 +152,8 @@ class AddressPackImportWorker(
                                 rowsCommitted = rowsCommitted,
                                 rowsExpected = spec.expectedRecordCount,
                             )
+                            // Checkpoint yield — FullSpeed is a no-op delay.
+                            throttle.yieldOnce()
                         },
                     )
                     when (result) {

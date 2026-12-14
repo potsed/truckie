@@ -321,6 +321,13 @@ object FlagKeys {
      * See docs/project-butter.md, features/butter_address_pack_fts.feature.
      */
     const val ADDRESS_PACK_FTS = "ff_address_pack_fts"
+    /**
+     * Project Butter — pause/slow G-NAF pack import while the driver interacts
+     * or on battery saver / low battery (unless charging). Defaults on.
+     * Yields only between packs / at SQLite checkpoints — never inside insertBatch.
+     * See docs/project-butter.md, features/butter_import_throttle.feature.
+     */
+    const val ADDRESS_PACK_IMPORT_THROTTLE = "ff_address_pack_import_throttle"
 }
 
 /**

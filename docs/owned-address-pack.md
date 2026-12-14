@@ -138,6 +138,9 @@ Client (`ff_owned_address_pack` on by default):
   with several states imported. FTS rows flush in **bulk at checkpoints / state finish** (not per-row
   during insert) so QLD-scale imports do not stall; CabView / FGS show `rowsCommitted` mid-state
   (`QLD · 15k · 0/8`). Gherkin: `features/butter_address_pack_fts.feature`.
+- Project Butter — **import throttle** (`ff_address_pack_import_throttle`): pause while interacting
+  (1.5 s quiet window) or on battery saver; slow at ≤15% battery unless charging. Yields only between
+  packs / checkpoints — never inside bulk insert. Gherkin: `features/butter_import_throttle.feature`.
 - `UrlAddressPackDownloader` **streams** each `.json.gz` to disk (HTTP connect/read
   timeouts + stall watchdog), gunzips, imports into SQLite (no multi‑hundred‑MiB `ByteArray` peak)
 - Autocomplete: `OwnedAddressAutocomplete` — SQLite G-NAF hits are SoT; Nominatim typeahead on miss; bootstrap street-only must not lock typeahead
