@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +30,7 @@ import com.truckie1.app.R
 import com.truckie1.app.trips.AddressAutocomplete
 import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.app.trips.NoOpAddressAutocomplete
+import com.truckie1.app.trips.warmOnAddressFocus
 import com.truckie1.trips.RouteStop
 import com.truckie1.trips.StopKind
 
@@ -155,7 +157,8 @@ fun ColumnScope.EditStopScreen(
         },
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("edit_stop_address"),
+            .testTag("edit_stop_address")
+            .onFocusChanged { if (it.isFocused) autocomplete.warmOnAddressFocus() },
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
         placeholder = { Text(stringResource(R.string.hint_address)) },

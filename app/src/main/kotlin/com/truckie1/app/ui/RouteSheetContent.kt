@@ -42,12 +42,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.truckie1.app.trips.warmOnAddressFocus
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.truckie1.app.R
@@ -318,6 +320,7 @@ private fun CreateRouteForm(
                     endQuery = it.label
                 }
             },
+            onAddressFocus = { autocomplete.warmOnAddressFocus() },
             placeholder = stringResource(R.string.route_start_hint),
             fieldTestTag = "route_start_field",
             suggestionTestTag = "route_start_suggestion",
@@ -368,6 +371,7 @@ private fun CreateRouteForm(
                     endSuggestion = it
                     endQuery = it.label
                 },
+                onAddressFocus = { autocomplete.warmOnAddressFocus() },
                 placeholder = stringResource(R.string.route_end_hint),
                 fieldTestTag = "route_end_field",
                 suggestionTestTag = "route_end_suggestion",
@@ -439,6 +443,7 @@ private fun EndpointAddressField(
     suggestions: List<AddressSuggestion>,
     selected: AddressSuggestion?,
     onSelect: (AddressSuggestion) -> Unit,
+    onAddressFocus: () -> Unit = {},
     placeholder: String,
     fieldTestTag: String,
     suggestionTestTag: String,
@@ -454,7 +459,8 @@ private fun EndpointAddressField(
         onValueChange = onQueryChange,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag(fieldTestTag),
+            .testTag(fieldTestTag)
+            .onFocusChanged { if (it.isFocused) onAddressFocus() },
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
         placeholder = { Text(placeholder) },
@@ -604,7 +610,8 @@ private fun AddFindStopsSection(
         },
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("add_find_stops_field"),
+            .testTag("add_find_stops_field")
+            .onFocusChanged { if (it.isFocused) autocomplete.warmOnAddressFocus() },
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
         placeholder = { Text(stringResource(R.string.hint_address)) },
