@@ -122,6 +122,15 @@ Catalog: `StartupDeferCatalog` · Gherkin: `features/startup_defer.feature`
 - Verify locally: `./gradlew :app:assembleRelease` (unsigned APK under
   `app/build/outputs/apk/release/`).
 
+Same-commit unsigned APK measurement (dogfood machine):
+
+| | Minify off | Minify + shrink on | Delta |
+| --- | ---: | ---: | ---: |
+| APK | 68.61 MiB | 51.76 MiB | −16.85 MiB (−24.6%) |
+| DEX (uncompressed in APK) | 59.17 MiB (4 dex) | 3.97 MiB (1 dex) | −55.20 MiB |
+
+Native MapLibre `.so`s still dominate APK size; R8’s win is mostly DEX/Java.
+
 ### Compose compiler stability / metrics (CI artifact)
 
 Reports are written under the `:app` build directory:
@@ -145,6 +154,14 @@ Typical files (names vary by AGP/Kotlin):
 
 - `*-module.json` — stable / unstable class counts, skippable composables
 - `*-composables.txt` / `*-classes.txt` — per-composable stability reports
+
+Baseline snapshot from `:app` release compile (`app-module.json`):
+
+| Metric | Value |
+| --- | ---: |
+| skippable / total composables | 89 / 134 |
+| knownStable / knownUnstable / unknownStable args | 2248 / 30 / 77 |
+| effectivelyStable / inferredUnstable classes | 32 / 14 |
 
 CI should archive `app/build/reports/compose/` after a release (or debug) Kotlin
 compile so Butter follow-ups can chase unstable params without re-running locally.
