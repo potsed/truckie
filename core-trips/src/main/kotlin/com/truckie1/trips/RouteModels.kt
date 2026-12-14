@@ -74,25 +74,13 @@ data class Route(
         }
 }
 
-/** Peek summary strip text for the route drag sheet. */
+/**
+ * Peek / sheet heading for the route drag sheet.
+ * Shows the route name only — endpoints and stop counts live in the sheet body.
+ */
 object RouteSummary {
-    fun strip(route: Route): String {
-        val total = route.stops.size
-        val pickups = route.stops.count { it.kind == StopKind.PICKUP_LOAD }
-        val dropoffs = route.stops.count { it.kind == StopKind.DROP_OFF_UNLOAD }
-        val label = route.name?.takeIf { it.isNotBlank() } ?: "Untitled route"
-        val endpoints = when {
-            route.isRoundTrip -> {
-                val place = route.start!!.addressLabel
-                " · round trip · $place"
-            }
-            route.hasEndpoints -> {
-                " · ${route.start!!.addressLabel} → ${route.end!!.addressLabel}"
-            }
-            else -> ""
-        }
-        return "$label$endpoints · $total stops · $pickups pickup/load · $dropoffs drop-off/unload"
-    }
+    fun strip(route: Route): String =
+        route.name?.takeIf { it.isNotBlank() } ?: "Untitled route"
 
-    fun emptyStrip(): String = "No active route · 0 stops"
+    fun emptyStrip(): String = "No active route"
 }

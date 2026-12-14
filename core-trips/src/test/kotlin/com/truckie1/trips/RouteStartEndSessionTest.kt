@@ -55,11 +55,12 @@ class RouteStartEndSessionTest {
         assertTrue(route.isRoundTrip)
         assertEquals(depot.addressLabel, route.start!!.addressLabel)
         assertEquals(depot.addressLabel, route.end!!.addressLabel)
-        assertTrue(RouteSummary.strip(route).contains("round trip", ignoreCase = true))
+        // Sheet heading stays name-only; endpoints live on the route + body summary.
+        assertEquals("Round trip", RouteSummary.strip(route))
     }
 
     @Test
-    fun summaryMentionsStartAndEndWhenPresent() {
+    fun summaryStripOmitsStartAndEndAddresses() {
         val session = ActiveTourSession()
         session.createRoute(
             name = "Run",
@@ -69,7 +70,8 @@ class RouteStartEndSessionTest {
             end = customer,
         )
         val strip = RouteSummary.strip(session.activeRoute()!!)
-        assertTrue(strip.contains("12 Depot Rd", ignoreCase = true) || strip.contains("start", ignoreCase = true))
-        assertTrue(strip.contains("100 Eagle St", ignoreCase = true) || strip.contains("end", ignoreCase = true))
+        assertEquals("Run", strip)
+        assertFalse(strip.contains("Depot", ignoreCase = true))
+        assertFalse(strip.contains("Eagle", ignoreCase = true))
     }
 }

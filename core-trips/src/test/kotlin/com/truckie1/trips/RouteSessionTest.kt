@@ -102,22 +102,23 @@ class RouteSessionTest {
     }
 
     @Test
-    fun summaryCountsStopsByKind() {
+    fun summaryStripIsRouteNameOnly() {
         val session = ActiveTourSession()
-        session.createRoute(name = null, dateChoice = RouteDateChoice.TODAY, today = LocalDate.of(2026, 11, 22))
+        session.createRoute(
+            name = "14 Dec 2026 - Route A",
+            dateChoice = RouteDateChoice.TODAY,
+            today = LocalDate.of(2026, 11, 22),
+        )
         session.addStop(
             RouteStop(id = "a", addressLabel = "A", kind = StopKind.PICKUP_LOAD),
         )
         session.addStop(
             RouteStop(id = "b", addressLabel = "B", kind = StopKind.DROP_OFF_UNLOAD),
         )
-        session.addStop(
-            RouteStop(id = "c", addressLabel = "C", kind = StopKind.PICKUP_LOAD),
-        )
 
         val summary = RouteSummary.strip(session.activeRoute()!!)
-        assertTrue(summary.contains("3 stops"))
-        assertTrue(summary.contains("2 pickup/load"))
-        assertTrue(summary.contains("1 drop-off/unload"))
+        assertEquals("14 Dec 2026 - Route A", summary)
+        assertTrue(!summary.contains("stops", ignoreCase = true))
+        assertTrue(!summary.contains("pickup", ignoreCase = true))
     }
 }
