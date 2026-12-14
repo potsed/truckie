@@ -95,7 +95,8 @@ object MapHomeCatalog {
 
     fun usesMapHome(flags: FeatureFlags): Boolean = flags.isEnabled(FlagKeys.MAP_HOME)
 
-    fun showsSummaryStrip(value: RouteSheetValue): Boolean = true
+    /** Stop-count / active-route-name title removed from the drawer header. */
+    fun showsSummaryStrip(value: RouteSheetValue): Boolean = false
 
     fun showsCreateRouteForm(value: RouteSheetValue): Boolean =
         value == RouteSheetValue.Half || value == RouteSheetValue.Full

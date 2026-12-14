@@ -10,12 +10,13 @@ Feature: Polished map-home route stop drag sheet
   Scenario: Sheet chrome uses Material3 surfaces with a clear drag handle
     Given ff_map_home is enabled
     Then the route sheet uses elevated Material3 surface with large top corner radius
-    And a high-contrast Material3 drag handle is centred above the summary
+    And a high-contrast Material3 drag handle is centred above the sheet body
     And peek half and full still snap via AnchoredDraggable nested-scroll gestures
 
-  Scenario: Peek summary is readable over the map
-    Given the route sheet is in peek
-    Then the summary strip uses title-small typography on high-contrast on-surface
+  Scenario: Sheet omits stop-count title and keeps vehicle data and stops
+    Given the route sheet is in peek half or full
+    Then the stop-count / route-name summary title is not shown
+    And vehicle limit data and stops remain unchanged
     And horizontal content padding leaves clear map/sheet breathing room
 
   Scenario: Create route form has intentional hierarchy

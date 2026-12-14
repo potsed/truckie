@@ -60,7 +60,7 @@ Feature: Map-first home with route stop drag sheet
     Given ff_map_home is enabled
     Then the route sheet exposes peek, half, and full anchors
     And the sheet responds to drag gestures via AnchoredDraggable with a Material3 drag handle
-    And the peek state shows a summary strip over the map
+    And the sheet omits the stop-count / route-name summary title
     And half and full reveal create-route and stop list content
     # Visual polish tokens: features/route_sheet_polish.feature
 
@@ -81,7 +81,7 @@ Feature: Map-first home with route stop drag sheet
     When the driver adds stops via the add-or-find stops UI
     Then each stop is pickup/load or drop-off/unload
     And address autocomplete is NoOp unless ff_address_autocomplete is on
-    And the stop list and summary strip update
+    And the stop list updates
 
   Scenario: Map home stays Compose-only on the single-activity NavHost
     Given ff_map_home and ff_nav_chrome are enabled

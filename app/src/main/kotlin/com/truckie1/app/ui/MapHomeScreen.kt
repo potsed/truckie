@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -77,7 +75,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.truckie1.app.R
@@ -338,7 +335,9 @@ fun MapHomeScreen(
                     )
                 }
 
-                if (MapHomeCatalog.showsSummaryStrip(dragState.currentValue)) {
+                // Stop-count / route-name title removed; vehicle pill + stops unchanged.
+                val pill = vehicleProfilePillLabel
+                if (cabViewEnabled && !pill.isNullOrBlank()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -348,31 +347,12 @@ fun MapHomeScreen(
                                 bottom = 8.dp,
                             ),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.End,
                     ) {
-                        Text(
-                            text = state.summaryStrip,
-                            style = if (cabViewEnabled) {
-                                MaterialTheme.typography.headlineMedium
-                            } else if (RouteSheetPolishCatalog.summaryUsesTitleSmall) {
-                                MaterialTheme.typography.titleSmall
-                            } else {
-                                MaterialTheme.typography.bodyMedium
-                            },
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .weight(1f, fill = false)
-                                .testTag("route_summary_strip"),
+                        VehicleProfilePill(
+                            label = pill,
+                            restrictionDetected = vehicleRestrictionDetected,
                         )
-                        val pill = vehicleProfilePillLabel
-                        if (cabViewEnabled && !pill.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            VehicleProfilePill(
-                                label = pill,
-                                restrictionDetected = vehicleRestrictionDetected,
-                            )
-                        }
                     }
                 }
 

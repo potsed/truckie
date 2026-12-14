@@ -47,10 +47,10 @@ class MapHomeCatalogTest {
     }
 
     @Test
-    fun peekShowsSummaryWhileHalfAndFullRevealRouteContent() {
-        assertTrue(MapHomeCatalog.showsSummaryStrip(RouteSheetValue.Peek))
-        assertTrue(MapHomeCatalog.showsSummaryStrip(RouteSheetValue.Half))
-        assertTrue(MapHomeCatalog.showsSummaryStrip(RouteSheetValue.Full))
+    fun drawerOmitsSummaryTitleWhileHalfAndFullRevealRouteContent() {
+        assertFalse(MapHomeCatalog.showsSummaryStrip(RouteSheetValue.Peek))
+        assertFalse(MapHomeCatalog.showsSummaryStrip(RouteSheetValue.Half))
+        assertFalse(MapHomeCatalog.showsSummaryStrip(RouteSheetValue.Full))
         assertFalse(MapHomeCatalog.showsCreateRouteForm(RouteSheetValue.Peek))
         assertTrue(MapHomeCatalog.showsCreateRouteForm(RouteSheetValue.Half))
         assertTrue(MapHomeCatalog.showsCreateRouteForm(RouteSheetValue.Full))

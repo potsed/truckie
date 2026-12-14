@@ -1,6 +1,7 @@
 package com.truckie1.app.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -24,8 +25,8 @@ class RouteSheetPolishCatalogTest {
     }
 
     @Test
-    fun peekSummaryUsesReadableTypographyAndPadding() {
-        assertTrue(RouteSheetPolishCatalog.summaryUsesTitleSmall)
+    fun sheetOmitsSummaryTitleAndKeepsHeaderPadding() {
+        assertFalse(MapHomeCatalog.showsSummaryStrip(RouteSheetValue.Peek))
         assertTrue(RouteSheetPolishCatalog.contentHorizontalPaddingDp >= 16)
         assertTrue(RouteSheetPolishCatalog.peekContentVerticalPaddingDp >= 4)
     }
