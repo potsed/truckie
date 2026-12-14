@@ -141,3 +141,11 @@ Feature: Owned AU address pack (G-NAF source of truth)
     And the label is per-state counts or percent with no commentary
     And Done shows full completion
     And Failed shows Retry which restarts the refresh
+
+  Scenario: Pack import yields to interactive work (Project Butter)
+    Given ff_owned_address_pack is enabled
+    When cold start refreshes every AU state full pack
+    Then the import thread runs at THREAD_PRIORITY_BACKGROUND
+    And the G-NAF SQLite index uses write-ahead logging
+    And progress listener callbacks are posted to the main looper
+    And suggest readers are not blocked by default journal locking during import
