@@ -100,11 +100,20 @@ class AddressPackImportWorker(
                     completedStates = completed,
                     totalStates = plan.totalStates,
                 )
-                val result = repo.refresh(spec.toManifest()) { downloadedInPack ->
-                    if (bytesTotal != null) {
-                        app.addressPackImport.bytesProgress(completedBytes + downloadedInPack)
-                    }
-                }
+                val result = repo.refresh(
+                    remote = spec.toManifest(),
+                    onDownloadBytes = { downloadedInPack ->
+                        if (bytesTotal != null) {
+                            app.addressPackImport.bytesProgress(completedBytes + downloadedInPack)
+                        }
+                    },
+                    onImportRows = { rowsCommitted ->
+                        app.addressPackImport.importRowsProgress(
+                            rowsCommitted = rowsCommitted,
+                            rowsExpected = spec.expectedRecordCount,
+                        )
+                    },
+                )
                 when (result) {
                     is AddressPackRefreshResult.Failed -> {
                         app.addressPackImport.markFailed(
@@ -112,7 +121,8 @@ class AddressPackImportWorker(
                             completedStates = completed,
                             totalStates = plan.totalStates,
                         )
-                        return@withContext Result.retry()
+                        // Visible Failed + Retry in Settings — do not silent-loop WorkManager.
+                        return@withContext markedFailedWorkResult()
                     }
                     else -> {
                         completed += 1
@@ -140,11 +150,17 @@ class AddressPackImportWorker(
                 completedStates = snap.completedStates,
                 totalStates = snap.totalStates.coerceAtLeast(OwnedAddressPack.AU_STATES.size),
             )
-            Result.retry()
+            markedFailedWorkResult()
         } finally {
             store.close()
         }
     }
+
+    private fun markedFailedWorkResult(): Result =
+        when (AddressPackImportWorkerFailurePolicy.WORK_RESULT_ON_MARKED_FAILED) {
+            AddressPackImportWorkerFailurePolicy.WorkResult.Failure -> Result.failure()
+            AddressPackImportWorkerFailurePolicy.WorkResult.Retry -> Result.retry()
+        }
 
     private fun createForegroundInfo(progressLabel: String): ForegroundInfo {
         val channelId = CHANNEL_ID

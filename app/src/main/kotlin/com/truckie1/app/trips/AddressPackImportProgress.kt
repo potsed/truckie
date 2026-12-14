@@ -27,6 +27,10 @@ data class AddressPackImportSnapshot(
     val bytesDownloaded: Long = 0L,
     /** Aggregate expected download size; null when any pack size is unknown. */
     val bytesTotal: Long? = null,
+    /** Rows committed for the current state's SQLite import (0 when not importing). */
+    val importRowsCommitted: Int = 0,
+    /** Catalog expected rows for [currentState]; null when unknown. */
+    val importRowsExpected: Int? = null,
 ) {
     val fraction: Float
         get() = when {
@@ -88,6 +92,8 @@ class AddressPackImportProgress(
                 failedState = null,
                 bytesDownloaded = 0L,
                 bytesTotal = bytesTotal?.takeIf { it > 0L },
+                importRowsCommitted = 0,
+                importRowsExpected = null,
             ),
         )
     }
@@ -101,6 +107,8 @@ class AddressPackImportProgress(
                 totalStates = totalStates.coerceAtLeast(0),
                 currentState = state.trim().uppercase(),
                 failedState = null,
+                importRowsCommitted = 0,
+                importRowsExpected = OwnedAddressPack.expectedRecordCountFor(state),
             ),
         )
     }
@@ -114,6 +122,23 @@ class AddressPackImportProgress(
                 totalStates = totalStates.coerceAtLeast(0),
                 currentState = currentState?.trim()?.uppercase(),
                 failedState = null,
+                importRowsCommitted = 0,
+                importRowsExpected = null,
+            ),
+        )
+    }
+
+    /**
+     * Per-checkpoint SQLite import progress so the badge keeps moving after the
+     * HTTPS stream ends (ATNA-173). Does not invent row totals.
+     */
+    fun importRowsProgress(rowsCommitted: Int, rowsExpected: Int? = snapshot.importRowsExpected) {
+        val current = snapshot
+        if (current.phase != AddressPackImportPhase.Running) return
+        publish(
+            current.copy(
+                importRowsCommitted = rowsCommitted.coerceAtLeast(0),
+                importRowsExpected = rowsExpected?.takeIf { it > 0 },
             ),
         )
     }
@@ -138,6 +163,8 @@ class AddressPackImportProgress(
                 failedState = null,
                 bytesDownloaded = current.bytesTotal ?: current.bytesDownloaded,
                 bytesTotal = current.bytesTotal,
+                importRowsCommitted = 0,
+                importRowsExpected = null,
             ),
         )
     }
@@ -153,6 +180,8 @@ class AddressPackImportProgress(
                 failedState = failedState?.trim()?.uppercase(),
                 bytesDownloaded = current.bytesDownloaded,
                 bytesTotal = current.bytesTotal,
+                importRowsCommitted = current.importRowsCommitted,
+                importRowsExpected = current.importRowsExpected,
             ),
         )
     }

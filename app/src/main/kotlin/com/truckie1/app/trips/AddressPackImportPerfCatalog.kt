@@ -19,6 +19,15 @@ object AddressPackImportPerfCatalog {
     const val usesWriteAheadLogging: Boolean = true
     const val pragmaSynchronousNormal: Boolean = true
 
+    /**
+     * Drop B-tree search indexes for the duration of a state's bulk insert, then
+     * rebuild once the state commits (ATNA-173). Maintaining `idx_addresses_search`
+     * across multi-million-row inserts was the main reason QLD sat ~6 min at 21%
+     * with no badge movement. Prefer bulk FTS rebuild at state end over per-row
+     * FTS inserts when [ff_address_pack_fts] lands (#126).
+     */
+    const val deferSearchIndexesDuringImport: Boolean = true
+
     fun applyImportThreadPriority() {
         Process.setThreadPriority(IMPORT_THREAD_PRIORITY)
     }

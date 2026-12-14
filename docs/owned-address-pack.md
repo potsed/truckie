@@ -119,10 +119,22 @@ Client (`ff_owned_address_pack` on by default):
   detailed `AddressPackImportIndicator` in **Settings** only (per-state `QLD · 3/8` /
   percent bar; Done `8/8`; Failed + **Retry**). **Not** in the map drawer.
   See `features/pack_download_badge.feature`.
+- **Progress semantics (ATNA-173):** `N of N Packs` increments only after each state’s
+  full refresh (HTTPS download + gunzip + SQLite import). MB% uses **real streamed
+  bytes** against **catalog** `expectedCompressedBytes` totals (Release sizes in this
+  doc) — not Content-Length. Daniel’s phone showed `0 of 8 Packs · 21% of 773 MB`
+  for ~6 min then `1 of 8 · 52%` — that plateau was QLD import (163 MiB ≈ 21%), not a
+  hard hang. SQLite checkpoints every **5,000** rows now publish **import row
+  heartbeats** on the badge (`QLD 0.6M/3.6M`). Search indexes are **deferred** during
+  bulk insert and rebuilt when the state completes. Download connect/read timeouts
+  remain; import stall→**Failed**+Settings **Retry** only if heartbeats stop for a
+  **generous** window (≫6 min). No silent WorkManager retry loop. See
+  `features/pack_download_stuck.feature`.
 - Project Butter — WorkManager import at `THREAD_PRIORITY_BACKGROUND`; SQLite **WAL** so suggest
   readers are not blocked; progress listeners post to the **main** looper; badge leaf
   owns the snapshot subscription (not map-home). See also [project-butter.md](project-butter.md).
-- `UrlAddressPackDownloader` **streams** each `.json.gz` to disk, gunzips, imports into SQLite (no multi‑hundred‑MiB `ByteArray` peak)
+- `UrlAddressPackDownloader` **streams** each `.json.gz` to disk (HTTP connect/read
+  timeouts + stall watchdog), gunzips, imports into SQLite (no multi‑hundred‑MiB `ByteArray` peak)
 - Autocomplete: `OwnedAddressAutocomplete` — SQLite G-NAF hits are SoT; Nominatim typeahead on miss; bootstrap street-only must not lock typeahead
 - One search path: `AddressPackSqliteStore` (full AU) + bootstrap `AddressPackIndex` until import finishes
 

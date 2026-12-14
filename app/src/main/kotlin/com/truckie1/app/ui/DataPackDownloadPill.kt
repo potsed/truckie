@@ -31,16 +31,17 @@ object DataPackDownloadPillCatalog {
     }
 
     /**
-     * Title on line 1; optional packs / MB figures on line 2 joined by " · ".
-     * Never invents pack or byte totals when unknown.
+     * Title on line 1; optional packs / MB / import-row figures on line 2
+     * joined by " · ". Never invents pack, byte, or row totals when unknown.
      */
     fun formatLabel(
         completedPacks: Int?,
         totalPacks: Int?,
         downloadedBytes: Long?,
         totalBytes: Long?,
+        importRowsLabel: String? = null,
     ): String {
-        val parts = ArrayList<String>(2)
+        val parts = ArrayList<String>(3)
         if (totalPacks != null && totalPacks > 0 && completedPacks != null) {
             val done = completedPacks.coerceIn(0, totalPacks)
             parts += "$done of $totalPacks Packs"
@@ -52,6 +53,7 @@ object DataPackDownloadPillCatalog {
             val mb = bytesToDisplayMb(totalBytes)
             parts += "$pct% of $mb MB"
         }
+        importRowsLabel?.trim()?.takeIf { it.isNotEmpty() }?.let { parts += it }
         return if (parts.isEmpty()) {
             TITLE
         } else {
@@ -67,7 +69,38 @@ object DataPackDownloadPillCatalog {
             totalPacks = if (packsKnown) snapshot.totalStates else null,
             downloadedBytes = if (bytesKnown) snapshot.bytesDownloaded else null,
             totalBytes = if (bytesKnown) snapshot.bytesTotal else null,
+            importRowsLabel = formatImportRowsLabel(snapshot),
         )
+    }
+
+    /**
+     * Compact import heartbeat: `QLD 1.2M/3.6M` while rows are committing.
+     * Omitted when not importing or expected rows unknown.
+     */
+    fun formatImportRowsLabel(snapshot: AddressPackImportSnapshot): String? {
+        if (snapshot.phase != AddressPackImportPhase.Running) return null
+        val expected = snapshot.importRowsExpected ?: return null
+        if (expected <= 0) return null
+        val state = snapshot.currentState?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val committed = snapshot.importRowsCommitted.coerceIn(0, expected)
+        return "$state ${formatRowCount(committed)}/${formatRowCount(expected)}"
+    }
+
+    fun formatRowCount(rows: Int): String {
+        val n = rows.coerceAtLeast(0)
+        return when {
+            n >= 1_000_000 -> {
+                val millions = n / 1_000_000.0
+                String.format(java.util.Locale.US, "%.1fM", millions)
+                    .trimEnd('0')
+                    .trimEnd('.')
+            }
+            n >= 10_000 -> "${n / 1_000}k"
+            n >= 1_000 -> String.format(java.util.Locale.US, "%.1fk", n / 1_000.0)
+                .trimEnd('0')
+                .trimEnd('.')
+            else -> n.toString()
+        }
     }
 
     /** Nearest whole MiB for user-facing "MB"; never invents a non-zero from empty. */

@@ -90,6 +90,7 @@ class AddressPackImportProgressTest {
             override fun refresh(
                 remote: AddressPackManifest,
                 onDownloadBytes: ((Long) -> Unit)?,
+                onImportRows: ((Int) -> Unit)?,
             ): AddressPackRefreshResult = error("unused")
 
             override fun refreshAllStatePacks(
