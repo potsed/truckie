@@ -416,6 +416,8 @@ fun MapLibreMap(
                                     mapHost.bindFollowGestures(
                                         map = map,
                                         onUserPanAway = {
+                                            (context.applicationContext as? TruckieApp)
+                                                ?.noteUserInteraction()
                                             mapHost.executeFollowCommands(
                                                 MapFollowReconcile.reconcile(
                                                     MapFollowEvent.UserPan,

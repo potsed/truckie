@@ -44,10 +44,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import com.truckie1.app.TruckieApp
 import androidx.compose.ui.semantics.semantics
 import com.truckie1.app.trips.warmOnAddressFocus
 import androidx.compose.ui.text.font.FontWeight
@@ -430,6 +432,7 @@ private fun EndpointAddressField(
     fieldTestTag: String,
     suggestionTestTag: String,
 ) {
+    val app = LocalContext.current.applicationContext as? TruckieApp
     Text(
         text = label,
         style = MaterialTheme.typography.labelLarge,
@@ -438,7 +441,10 @@ private fun EndpointAddressField(
     Spacer(modifier = Modifier.height(8.dp))
     OutlinedTextField(
         value = query,
-        onValueChange = onQueryChange,
+        onValueChange = {
+            app?.noteUserInteraction()
+            onQueryChange(it)
+        },
         modifier = Modifier
             .fillMaxWidth()
             .testTag(fieldTestTag)
@@ -584,9 +590,11 @@ private fun AddFindStopsSection(
     if (RouteSheetPolishCatalog.addFindUsesSearchLeadingIcon) {
         Spacer(modifier = Modifier.size(1.dp).testTag("add_find_search_icon"))
     }
+    val app = LocalContext.current.applicationContext as? TruckieApp
     OutlinedTextField(
         value = query,
         onValueChange = {
+            app?.noteUserInteraction()
             query = it
             selectedSuggestion = null
         },

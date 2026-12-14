@@ -26,6 +26,7 @@ import com.truckie1.app.routing.ValhallaLiveCatalog
 import com.truckie1.app.routing.ValhallaOptimizedCatalog
 import com.truckie1.app.trips.AddressPackFtsCatalog
 import com.truckie1.app.trips.AddressPackImportProgress
+import com.truckie1.app.trips.AddressPackImportThrottleCatalog
 import com.truckie1.app.trips.AddressPackImportWorker
 import com.truckie1.app.trips.AddressPackRepository
 import com.truckie1.app.trips.AddressPackSharedStoreCatalog
@@ -33,6 +34,7 @@ import com.truckie1.app.trips.AddressPackSqliteStore
 import com.truckie1.app.trips.CachedAddressPackRepository
 import com.truckie1.app.trips.OwnedAddressPack
 import com.truckie1.app.trips.PrefsAddressPackImportLocationSource
+import com.truckie1.app.trips.UserInteractionClock
 import com.truckie1.app.trips.RouteNavigateSession
 import com.truckie1.app.ui.ActiveTourCatalog
 import com.truckie1.app.ui.AuLowBridgesPack
@@ -126,6 +128,17 @@ class TruckieApp : Application() {
     }
     lateinit var addressPackImportLocation: PrefsAddressPackImportLocationSource
         private set
+
+    /**
+     * Last map pan / drawer drag / address typing — import throttle quiet window
+     * (Project Butter `ff_address_pack_import_throttle`).
+     */
+    val userInteractionClock: UserInteractionClock = UserInteractionClock()
+
+    /** Call from UI on user gestures that should pause pack import briefly. */
+    fun noteUserInteraction() {
+        userInteractionClock.noteInteraction()
+    }
 
     /**
      * Shared on-device G-NAF SQLite index (Project Butter). Import + autocomplete
@@ -358,6 +371,7 @@ class TruckieApp : Application() {
         // Project Butter: shared SQLite + FTS suggest — defaults on.
         AddressPackSharedStoreCatalog.seedDefault(featureFlags)
         AddressPackFtsCatalog.seedDefault(featureFlags)
+        AddressPackImportThrottleCatalog.seedDefault(featureFlags)
         // ATNA-132: vehicle e-TAG serial field — defaults on.
         featureFlags.seedIfAbsent(
             FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,

@@ -66,7 +66,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.truckie1.app.R
+import com.truckie1.app.TruckieApp
 import com.truckie1.app.trips.AddressAutocomplete
 import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.app.trips.NoOpAddressAutocomplete
@@ -146,12 +148,24 @@ fun MapHomeScreen(
 ) {
     var followState by remember { mutableStateOf(MapLocationFollow.initial()) }
     var recenterToken by remember { mutableIntStateOf(0) }
+    val app = LocalContext.current.applicationContext as? TruckieApp
     val dragState = remember {
         AnchoredDraggableState(initialValue = state.sheetValue)
     }
     val flingBehavior = AnchoredDraggableDefaults.flingBehavior(state = dragState)
     val sheetScroll = rememberScrollState()
 
+    // Drawer drag counts as user interaction for pack-import throttle.
+    LaunchedEffect(dragState, app) {
+        var lastOffset = Float.NaN
+        snapshotFlow { dragState.offset }
+            .collect { offset ->
+                if (!lastOffset.isNaN() && offset != lastOffset) {
+                    app?.noteUserInteraction()
+                }
+                lastOffset = offset
+            }
+    }
     LaunchedEffect(dragState) {
         snapshotFlow { dragState.settledValue }
             .distinctUntilChanged()
