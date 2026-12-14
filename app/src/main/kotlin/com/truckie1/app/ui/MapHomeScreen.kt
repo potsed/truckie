@@ -68,11 +68,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -82,7 +79,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.truckie1.app.R
 import com.truckie1.app.trips.AddressAutocomplete
@@ -180,15 +176,20 @@ fun MapHomeScreen(
     }
 
     LaunchedEffect(state.sheetValue) {
-        if (dragState.settledValue != state.sheetValue &&
+        // Do not interrupt an in-flight fling/settle — that leaves the sheet mid-anchor.
+        if (!dragState.isAnimationRunning &&
+            dragState.settledValue != state.sheetValue &&
             dragState.anchors.hasPositionFor(state.sheetValue)
         ) {
             dragState.animateTo(state.sheetValue)
         }
     }
 
-    val nestedScroll = remember(dragState) {
-        sheetNestedScrollConnection(dragState)
+    val nestedScroll = remember(dragState, flingBehavior) {
+        RouteSheetSnap.nestedScrollConnection(
+            state = dragState,
+            flingBehavior = flingBehavior,
+        )
     }
 
     BoxWithConstraints(
@@ -519,57 +520,6 @@ private fun MapChromeIconButton(
                 tint = MaterialTheme.colorScheme.onPrimary,
             )
         }
-    }
-}
-
-/**
- * Nested-scroll bridge so dragging the sheet content (when scrolled to edges)
- * continues to move the sheet — same contract as Material3 bottom sheets.
- */
-private fun sheetNestedScrollConnection(
-    state: AnchoredDraggableState<RouteSheetValue>,
-): NestedScrollConnection = object : NestedScrollConnection {
-    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        val delta = available.y
-        return if (delta < 0 && source == NestedScrollSource.UserInput) {
-            Offset(0f, state.dispatchRawDelta(delta))
-        } else {
-            Offset.Zero
-        }
-    }
-
-    override fun onPostScroll(
-        consumed: Offset,
-        available: Offset,
-        source: NestedScrollSource,
-    ): Offset {
-        val delta = available.y
-        return if (source == NestedScrollSource.UserInput) {
-            Offset(0f, state.dispatchRawDelta(delta))
-        } else {
-            Offset.Zero
-        }
-    }
-
-    override suspend fun onPreFling(available: Velocity): Velocity {
-        val toFling = available.y
-        return if (toFling < 0 && state.offset > state.anchors.minPosition()) {
-            val target = state.anchors.closestAnchor(
-                state.requireOffset(),
-                searchUpwards = true,
-            ) ?: state.currentValue
-            state.animateTo(target)
-            available
-        } else {
-            Velocity.Zero
-        }
-    }
-
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        val target = state.anchors.closestAnchor(state.requireOffset())
-            ?: state.currentValue
-        state.animateTo(target)
-        return available
     }
 }
 

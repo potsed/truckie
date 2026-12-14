@@ -35,7 +35,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_android_auto` | Android Auto surfaces (ATNA-10 / ATNA-95): API 23+ gate via `AndroidAutoGate`; scaffold MessageTemplate today; **NavigationTemplate** + clear next destination required before production enable — see `features/android_auto.feature`, `AndroidAutoCatalog`, `docs/play-console.md` | **off** (including debug) |
 | `ff_nhvr_overlay` | NHVR / state restriction overlays (ATNA-11 / ATNA-43 / ATNA-95): National Network Map authority; cite sources; never invent geometries; roadside signs/permits override; not a substitute for bridge packs — see `features/nhvr_overlay.feature`, `NhvrOverlayCatalog` | **off** (including debug) |
 | `ff_nav_chrome` | Material3 TopAppBar + bottom NavigationBar (Home, Plan trip, Vehicles, Settings) | off (on in debug) |
-| `ff_map_home` | MapLibre map-first home + route/stop drag sheet (peek/half/full) | off (on in debug) |
+| `ff_map_home` | MapLibre map-first home + route/stop drag sheet (peek/half/full); nested-scroll fling settles via AnchoredDraggable flingBehavior | off (on in debug) |
 | `ff_address_autocomplete` | Verified address autocomplete (Nominatim AU default) for map-home stops | off (on in debug) |
 | `ff_gnaf_address_geocode` | G-NAF premise geocode (ATNA-108): unit/housenumber points from local G-NAF pack when OSM/Nominatim lacks them; never invents coords | off (on in debug) |
 | `ff_map_location_puck` | Blue my-location puck on MapLibre (same Fused fix as camera; subtle LocationComponent pulse; follow mode + Recenter when panned) | off (on in debug) |
