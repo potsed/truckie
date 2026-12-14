@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.metrics.performance.JankStats
+import com.truckie1.app.ui.JankStatsHook
 import com.truckie1.app.ui.PrimaryNavigation
 import com.truckie1.app.ui.TruckieRootApp
 import com.truckie1.app.ui.TruckieRoutes
@@ -17,6 +19,7 @@ import com.truckie1.app.ui.setTruckieContent
  */
 class MainActivity : ComponentActivity() {
     private var pendingRoute by mutableStateOf(TruckieRoutes.HOME)
+    private var jankStats: JankStats? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,6 +32,8 @@ class MainActivity : ComponentActivity() {
                 startRoute = pendingRoute,
             )
         }
+        // Optional dogfood jank listener (ff_jank_stats; default off).
+        jankStats = JankStatsHook.maybeAttach(window, app.featureFlags)
     }
 
     override fun onNewIntent(intent: Intent) {

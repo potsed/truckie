@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.ksp)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 android {
@@ -155,6 +156,12 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     // Project Butter — background resumable G-NAF pack import.
     implementation(libs.androidx.work.runtime)
+
+    // Project Butter: Baseline Profiles + optional JankStats (ff_jank_stats).
+    // R8 minify stays off in this PR (separate butter-r8-compose-metrics).
+    implementation(libs.androidx.profileinstaller)
+    implementation(libs.androidx.metrics)
+    baselineProfile(project(":baselineprofile"))
 
     testImplementation(libs.junit)
     testImplementation(libs.androidx.junit)

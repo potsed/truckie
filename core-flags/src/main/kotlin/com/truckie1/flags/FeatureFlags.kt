@@ -296,6 +296,12 @@ object FlagKeys {
      * confirm (including active). Defaults on (prod + debug).
      */
     const val VIEW_CANCEL_ROUTES = "ff_view_cancel_routes"
+    /**
+     * Optional JankStats window listener (Project Butter tooling). Defaults
+     * **off** — enable in dogfood when measuring frame jank via Logcat /
+     * Perfetto. See docs/project-butter.md.
+     */
+    const val JANK_STATS = "ff_jank_stats"
 }
 
 /**

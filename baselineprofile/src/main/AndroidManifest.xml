@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Allow the Baseline Profile producer to resolve the target app. -->
+    <queries>
+        <package android:name="com.truckie1.app" />
+    </queries>
+</manifest>

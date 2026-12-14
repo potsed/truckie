@@ -28,7 +28,7 @@
       "name": "OpenFreeMap / OpenStreetMap",
       "component": "tiles.openfreemap.org (Liberty style)",
       "license": "ODbL (OpenStreetMap data)",
-      "copyright": "© OpenStreetMap contributors",
+      "copyright": "\u00a9 OpenStreetMap contributors",
       "url": "https://www.openstreetmap.org/copyright",
       "notes": "Street basemap via OpenFreeMap Liberty (free OSM vector tiles; no API key). OpenStreetMap attribution is required and shown via MapLibre map attribution and this Licenses page. OpenFreeMap: https://openfreemap.org/",
       "attributionRequired": true
@@ -70,7 +70,7 @@
       "name": "Geoscape G-NAF / G-NAF Core",
       "component": "data.gov.au G-NAF (owned AU address pack seed)",
       "license": "CC-BY 4.0 + G-NAF EULA",
-      "copyright": "© Geoscape Australia",
+      "copyright": "\u00a9 Geoscape Australia",
       "url": "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf",
       "notes": "CC-BY 4.0 attribution required. G-NAF EULA: OK for navigation geocoding; not for bulk mailing. Cite in pack source + this page. See docs/owned-address-pack.md.",
       "attributionRequired": true
@@ -82,7 +82,7 @@
       "license": "Apache-2.0",
       "copyright": "Copyright The Android Open Source Project",
       "url": "https://developer.android.com/jetpack/compose",
-      "notes": "UI stack. Curated — not every transitive artifact.",
+      "notes": "UI stack. Curated \u2014 not every transitive artifact.",
       "attributionRequired": false
     },
     {
@@ -145,7 +145,7 @@
       "name": "Nominatim (OpenStreetMap)",
       "component": "nominatim.openstreetmap.org (typeahead only)",
       "license": "ODbL (OSM data) / Nominatim usage policy",
-      "copyright": "© OpenStreetMap contributors",
+      "copyright": "\u00a9 OpenStreetMap contributors",
       "url": "https://operations.osmfoundation.org/policies/nominatim/",
       "notes": "Typeahead UI at most until G-NAF resolves the hit. Not premise SoT.",
       "attributionRequired": true
@@ -178,6 +178,28 @@
       "copyright": "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)",
       "url": "https://github.com/rsms/inter",
       "notes": "Bundled OFL fonts for CabView. Full licence text: assets/licenses/OFL-Inter.txt",
+      "attributionRequired": false
+    },
+    {
+      "id": "androidx-profileinstaller",
+      "name": "AndroidX ProfileInstaller",
+      "component": "androidx.profileinstaller:profileinstaller",
+      "version": "1.4.1",
+      "license": "Apache-2.0",
+      "copyright": "Copyright The Android Open Source Project",
+      "url": "https://developer.android.com/jetpack/androidx/releases/profileinstaller",
+      "notes": "Installs Baseline Profiles on :app (Project Butter).",
+      "attributionRequired": false
+    },
+    {
+      "id": "androidx-metrics",
+      "name": "AndroidX Metrics (JankStats)",
+      "component": "androidx.metrics:metrics-performance",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "copyright": "Copyright The Android Open Source Project",
+      "url": "https://developer.android.com/jetpack/androidx/releases/metrics",
+      "notes": "Optional JankStats hook behind ff_jank_stats (Project Butter).",
       "attributionRequired": false
     }
   ]

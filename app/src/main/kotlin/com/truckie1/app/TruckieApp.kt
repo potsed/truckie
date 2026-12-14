@@ -51,6 +51,8 @@ import com.truckie1.app.ui.NavigateReuseComputedRouteCatalog
 import com.truckie1.app.ui.RealAppDataSource
 import com.truckie1.app.ui.RoomRoutePersistCatalog
 import com.truckie1.app.ui.RoutePathFromLocationCatalog
+import com.truckie1.app.ui.LicensesCatalog
+import com.truckie1.app.ui.JankStatsCatalog
 import com.truckie1.app.ui.MapFlatPresentationCatalog
 import com.truckie1.app.ui.MapOverlayZOrderCatalog
 import com.truckie1.app.ui.StartupDeferCatalog
@@ -286,6 +288,11 @@ class TruckieApp : Application() {
         featureFlags.seedIfAbsent(
             FlagKeys.MAP_FLAT_2D,
             MapFlatPresentationCatalog.DEFAULT_ENABLED,
+        )
+        // Project Butter: optional JankStats — defaults off.
+        featureFlags.seedIfAbsent(
+            FlagKeys.JANK_STATS,
+            JankStatsCatalog.DEFAULT_ENABLED,
         )
         featureFlags.seedIfAbsent(
             FlagKeys.STOP_CRUD,

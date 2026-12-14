@@ -23,4 +23,6 @@ include(
     ":core-trips",
     ":core-maps",
     ":core-flags",
+    ":macrobenchmark",
+    ":baselineprofile",
 )
