@@ -66,9 +66,10 @@
         </service>
 
         <!--
-          ATNA-166 / #115: targetSdk 35 requires an explicit dataSync type on
-          WorkManager's SystemForegroundService or expedited pack import crashes
-          with MissingForegroundServiceTypeException.
+          ATNA-166 / #115 / Play FGS: targetSdk 35 requires an explicit dataSync
+          type on WorkManager's SystemForegroundService or expedited pack import
+          crashes with MissingForegroundServiceTypeException. Justification for
+          Play Console: docs/play-console.md (Foreground service types).
         -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

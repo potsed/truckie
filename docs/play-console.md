@@ -31,6 +31,21 @@ Local dogfood can still use a debug APK (`./scripts/build-apk.sh`). Play accepts
 - Permissions must match declared use (location for navigation, etc.).
 - In-app disclaimer (`ff_settings_disclaimer`, defaults **on**): Truckie is **not a permit**; physical roadside signs override digital packs; verify with NHVR / road authorities; on-board weight is **guidance only** (not a hard lock). Settings copy: `settings_disclaimer_*` strings. Gherkin: `features/play_hardening_backup_disclaimer.feature`.
 
+## Foreground service types (Android 14+ / Play Console)
+
+Play requires every foreground service to declare `android:foregroundServiceType` and the matching `FOREGROUND_SERVICE_*` permission, plus a Console justification.
+
+| Service | Type | Permission | Why Truckie needs it |
+| --- | --- | --- | --- |
+| `androidx.work.impl.foreground.SystemForegroundService` (merged in app manifest) | `dataSync` | `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_DATA_SYNC` | Expedited G-NAF / owned address-pack import (`AddressPackImportWorker`) keeps a user-visible progress notification while streaming SQLite packs after cold start. Without the type, targetSdk 34+ throws `MissingForegroundServiceTypeException` (ATNA-166). |
+
+**Play Console text (paste into FGS declaration):**  
+Truckie uses a short-lived `dataSync` foreground service via WorkManager so Australian address pack import can finish after the user leaves the app or the process is backgrounded. The service only syncs local map/address datasets into on-device SQLite; it does not track location, play media, or run a persistent navigation foreground session. In-app map location uses the fused provider while the activity is visible — there is no separate location/navigation FGS in this build.
+
+`TruckieCarAppService` is an Android Auto `CarAppService` (nav category for a later milestone); it is **not** declared as a Play foreground-service type today.
+
+Gherkin / tests: `features/lint_inspection_cleanup.feature`, `AddressPackImportWorkerForegroundTest`.
+
 ## Backup / data extraction (vehicle PII)
 
 - `android:allowBackup="true"` with **excludes** — not an open cloud dump of the sandbox.

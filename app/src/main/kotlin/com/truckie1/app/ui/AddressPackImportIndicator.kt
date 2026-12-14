@@ -50,8 +50,8 @@ fun rememberAddressPackImportSnapshot(
 fun AddressPackImportIndicator(
     snapshot: AddressPackImportSnapshot,
     onRetry: () -> Unit,
-    featureFlags: LocalFeatureFlags? = null,
     modifier: Modifier = Modifier,
+    featureFlags: LocalFeatureFlags? = null,
 ) {
     if (!AddressPackImportCatalog.shouldShow(featureFlags, snapshot)) return
 

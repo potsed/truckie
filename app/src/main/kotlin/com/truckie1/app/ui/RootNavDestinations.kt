@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import com.truckie1.app.R
 import com.truckie1.app.TruckieApp
 import com.truckie1.app.AndroidAutoGate
@@ -77,6 +78,7 @@ internal fun ColumnScope.TripStopsRoute(
     onBlocked: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val optimizeScope = rememberCoroutineScope()
     var stops by remember { mutableStateOf(app.tripSession.stops()) }
     var clearanceSummary by remember { mutableStateOf("") }
@@ -125,19 +127,19 @@ internal fun ColumnScope.TripStopsRoute(
             if (!OptimizeForVehicleGate.isAvailable(app.featureFlags)) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.flag_off, FlagKeys.ROUTE_OPTIMIZE),
+                    resources.getString(R.string.flag_off, FlagKeys.ROUTE_OPTIMIZE),
                     Toast.LENGTH_SHORT,
                 ).show()
                 return@TripStopsScreen
             }
             val vehicle = app.vehicleProfiles.activeRego?.let { app.vehicleProfiles.findByRego(it) }
             if (vehicle == null) {
-                Toast.makeText(context, context.getString(R.string.optimize_need_vehicle), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.optimize_need_vehicle), Toast.LENGTH_SHORT).show()
                 return@TripStopsScreen
             }
             val currentStops = app.tripSession.stops()
             if (currentStops.isEmpty()) {
-                Toast.makeText(context, context.getString(R.string.optimize_need_stops), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.optimize_need_stops), Toast.LENGTH_SHORT).show()
                 return@TripStopsScreen
             }
             val geographic = GeographicTourOrderCatalog.isEnabled(app.featureFlags)
@@ -170,7 +172,7 @@ internal fun ColumnScope.TripStopsRoute(
                         app.tripSession.lastOptimizeMode =
                             optimizeGoals.asLegacyMode() ?: OptimizeMode.FASTEST
                         app.mapRoutePolylineSession.rememberOptimised(result.path)
-                        optimizeStatus = context.getString(
+                        optimizeStatus = resources.getString(
                             R.string.optimize_success,
                             result.mode.name.lowercase().replaceFirstChar { it.titlecase() },
                             result.route.durationSeconds,
@@ -212,6 +214,7 @@ internal fun ColumnScope.VehicleListRoute(
     onEdit: (Vehicle) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var vehicles by remember { mutableStateOf(app.vehicleProfiles.all()) }
     var activeRego by remember { mutableStateOf(app.vehicleProfiles.activeRego) }
 
@@ -231,7 +234,7 @@ internal fun ColumnScope.VehicleListRoute(
             bindList()
             Toast.makeText(
                 context,
-                context.getString(R.string.active_set, vehicle.rego),
+                resources.getString(R.string.active_set, vehicle.rego),
                 Toast.LENGTH_SHORT,
             ).show()
         },
@@ -295,6 +298,7 @@ internal fun ColumnScope.AddStopRoute(
     onSaved: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val pendingCargo = remember { mutableListOf<StopFormParser.CargoInput>() }
     var form by remember {
         mutableStateOf(
@@ -332,7 +336,7 @@ internal fun ColumnScope.AddStopRoute(
                         app.routeSession.addStop(built.stop)
                         Toast.makeText(
                             context,
-                            context.getString(R.string.saved_stop, built.stop.addressLabel),
+                            resources.getString(R.string.saved_stop, built.stop.addressLabel),
                             Toast.LENGTH_SHORT,
                         ).show()
                         onSaved()
@@ -385,7 +389,7 @@ internal fun ColumnScope.AddStopRoute(
                     app.tripSession.addStop(result.stop)
                     Toast.makeText(
                         context,
-                        context.getString(R.string.saved_stop, result.stop.addressLabel),
+                        resources.getString(R.string.saved_stop, result.stop.addressLabel),
                         Toast.LENGTH_SHORT,
                     ).show()
                     onSaved()
@@ -426,6 +430,7 @@ internal fun ColumnScope.EditStopRoute(
     onSaved: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val existing = app.routeSession.activeRoute()?.stops?.firstOrNull { it.id == stopId }
     if (existing == null) {
         TruckieBody(text = androidx.compose.ui.res.stringResource(R.string.stop_not_found))
@@ -474,7 +479,7 @@ internal fun ColumnScope.EditStopRoute(
                     app.routeSession.updateStop(built.stop.copy(cargo = existing.cargo))
                     Toast.makeText(
                         context,
-                        context.getString(R.string.saved_stop, built.stop.addressLabel),
+                        resources.getString(R.string.saved_stop, built.stop.addressLabel),
                         Toast.LENGTH_SHORT,
                     ).show()
                     onSaved()
@@ -512,6 +517,7 @@ internal fun VehicleEditRoute(
     onSaved: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val showTollTagSerial = ElectronicTollTagCatalog.isEnabled(app.featureFlags)
     var form by remember {
         val existing = existingRego?.let { app.vehicleProfiles.findByRego(it) }
@@ -555,7 +561,7 @@ internal fun VehicleEditRoute(
                     app.vehicleProfiles.save(result.vehicle)
                     Toast.makeText(
                         context,
-                        context.getString(R.string.saved_vehicle, result.vehicle.rego),
+                        resources.getString(R.string.saved_vehicle, result.vehicle.rego),
                         Toast.LENGTH_SHORT,
                     ).show()
                     onSaved()
