@@ -158,3 +158,11 @@ Feature: Owned AU address pack (G-NAF source of truth)
     And each state commits chunk checkpoints so a kill resumes without restarting from zero
     And a finished state is immediately searchable while others continue
     And progress completed/total stays accurate across resume
+
+  # ATNA-166 — cold-start crash after #115 (expedited CoroutineWorker)
+  Scenario: Expedited pack import declares foreground info and dataSync FGS
+    Given ff_owned_address_pack is enabled
+    And AddressPackImportWorker is enqueued as expedited unique work
+    Then getForegroundInfo returns a dataSync ForegroundInfo (not IllegalStateException Not implemented)
+    And the app manifest declares SystemForegroundService with foregroundServiceType dataSync
+    And FOREGROUND_SERVICE_DATA_SYNC remains declared
