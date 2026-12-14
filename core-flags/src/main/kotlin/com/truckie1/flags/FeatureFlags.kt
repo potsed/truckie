@@ -309,6 +309,18 @@ object FlagKeys {
      * Perfetto. See docs/project-butter.md.
      */
     const val JANK_STATS = "ff_jank_stats"
+    /**
+     * Project Butter — share one on-device [AddressPackSqliteStore] across
+     * WorkManager G-NAF import and autocomplete UI (no open-per-factory churn).
+     * Defaults on. See docs/project-butter.md, features/butter_address_pack_fts.feature.
+     */
+    const val SHARED_ADDRESS_SQLITE = "ff_shared_address_sqlite"
+    /**
+     * Project Butter — FTS5 index for G-NAF address suggest (replaces
+     * `LIKE '%token%'` full scans). Defaults on. Flag off keeps legacy LIKE.
+     * See docs/project-butter.md, features/butter_address_pack_fts.feature.
+     */
+    const val ADDRESS_PACK_FTS = "ff_address_pack_fts"
 }
 
 /**

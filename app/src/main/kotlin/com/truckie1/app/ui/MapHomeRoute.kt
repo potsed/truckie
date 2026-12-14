@@ -231,9 +231,18 @@ internal fun MapHomeRouteContent(
         // Project Butter: do not recreate on uiTick — opening SQLite + loadActive
         // on every GPS bump caused main-thread jank while typing / panning.
         autocomplete = remember(app, app.featureFlags) {
+            val sharedSqlite = if (
+                com.truckie1.app.trips.OwnedAddressPack.shouldConsultPack(app.featureFlags) &&
+                com.truckie1.app.trips.AddressPackSharedStoreCatalog.isEnabled(app.featureFlags)
+            ) {
+                app.sharedAddressPackSqlite()
+            } else {
+                null
+            }
             AddressAutocompleteFactory.create(
                 context = context,
                 flags = app.featureFlags,
+                sqliteStore = sharedSqlite,
             )
         },
         requireVerifiedAddress = VerifiedAddressCatalog.requiresVerifiedSuggestion(app.featureFlags),

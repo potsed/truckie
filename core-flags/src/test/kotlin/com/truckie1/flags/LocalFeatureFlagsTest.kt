@@ -427,4 +427,22 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.JANK_STATS, true)
         assertTrue(flags.isEnabled(FlagKeys.JANK_STATS))
     }
+
+    @Test
+    fun sharedAddressSqliteFlagKey() {
+        assertTrue(FlagKeys.SHARED_ADDRESS_SQLITE == "ff_shared_address_sqlite")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.SHARED_ADDRESS_SQLITE))
+        flags.setEnabled(FlagKeys.SHARED_ADDRESS_SQLITE, true)
+        assertTrue(flags.isEnabled(FlagKeys.SHARED_ADDRESS_SQLITE))
+    }
+
+    @Test
+    fun addressPackFtsFlagKey() {
+        assertTrue(FlagKeys.ADDRESS_PACK_FTS == "ff_address_pack_fts")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.ADDRESS_PACK_FTS))
+        flags.setEnabled(FlagKeys.ADDRESS_PACK_FTS, true)
+        assertTrue(flags.isEnabled(FlagKeys.ADDRESS_PACK_FTS))
+    }
 }

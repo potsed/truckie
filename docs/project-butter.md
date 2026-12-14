@@ -97,6 +97,18 @@ Use this when diagnosing cold start or jank outside Macrobenchmark.
   Stall→Failed only when download/import heartbeats stop (generous import threshold).
 - **FGS contract (ATNA-166):** expedited `CoroutineWorker` **must** override `getForegroundInfo()`; app manifest merges `SystemForegroundService` with `foregroundServiceType="dataSync"`. Missing either crashes cold start after #115. Play Console justification lives in [`docs/play-console.md`](play-console.md) (Foreground service types).
 
+## Shared SQLite + FTS suggest
+
+| Flag | Role | Default |
+| --- | --- | --- |
+| `ff_shared_address_sqlite` | One `AddressPackSqliteStore` from `TruckieApp` for import + autocomplete (no open-per-factory) | **on** |
+| `ff_address_pack_fts` | FTS5 `addresses_fts` MATCH path for suggest; flag off → legacy `LIKE '%token%'` | **on** |
+
+- G-NAF first only — no multi-dataset merges at query time.
+- Finished states stay searchable while other states import (WAL + checkpoints).
+- Unit latency harness: `AddressPackFtsSuggestTest` asserts P50 ≤ `ButterToolingCatalog.ADDRESS_SUGGEST_P50_MS` (150 ms) on a multi-state synthetic index.
+- Gherkin: [`features/butter_address_pack_fts.feature`](../features/butter_address_pack_fts.feature).
+
 ## Cold-start deferrals (`startup_defer`)
 
 Catalog: `StartupDeferCatalog` · Gherkin: `features/startup_defer.feature`
@@ -189,5 +201,4 @@ compile so Butter follow-ups can chase unstable params without re-running locall
 ## Decisions still needed
 
 - Pause/throttle import while interacting or on battery/metered network.
-- FTS5 for `LIKE '%token%'` at full AU scale.
 - Vehicle jurisdiction field for rego-state fallback.

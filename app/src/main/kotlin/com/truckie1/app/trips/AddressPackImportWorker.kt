@@ -56,7 +56,16 @@ class AddressPackImportWorker(
                 downloader = OwnedAddressPack.downloaderFor(app.featureFlags),
             ).also { app.bindAddressPackRepository(it) }
         val locationSource = app.addressPackImportLocation
-        val store = AddressPackSqliteStore.open(applicationContext)
+        // Project Butter: reuse TruckieApp shared store when flagged — never close it.
+        val shared = AddressPackSharedStoreCatalog.isEnabled(app.featureFlags)
+        val store = if (shared) {
+            app.sharedAddressPackSqlite()
+        } else {
+            AddressPackSqliteStore.open(
+                applicationContext,
+                ftsEnabled = AddressPackFtsCatalog.isEnabled(app.featureFlags),
+            )
+        }
         try {
             val specs = OwnedAddressPack.statePackSpecs()
             val plan = AddressPackImportPlanner.plan(
@@ -152,7 +161,10 @@ class AddressPackImportWorker(
             )
             markedFailedWorkResult()
         } finally {
-            store.close()
+            // Never close the process-shared store (ATNA Butter shared sqlite).
+            if (!shared) {
+                store.close()
+            }
         }
     }
 

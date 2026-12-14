@@ -133,6 +133,11 @@ Client (`ff_owned_address_pack` on by default):
 - Project Butter — WorkManager import at `THREAD_PRIORITY_BACKGROUND`; SQLite **WAL** so suggest
   readers are not blocked; progress listeners post to the **main** looper; badge leaf
   owns the snapshot subscription (not map-home). See also [project-butter.md](project-butter.md).
+- Project Butter — **shared** `AddressPackSqliteStore` (`ff_shared_address_sqlite`) from `TruckieApp`
+  for import + UI; **FTS** suggest (`ff_address_pack_fts`) keeps typeahead inside the 150 ms P50 budget
+  with several states imported. FTS rows flush in **bulk at checkpoints / state finish** (not per-row
+  during insert) so QLD-scale imports do not stall; CabView / FGS show `rowsCommitted` mid-state
+  (`QLD · 15k · 0/8`). Gherkin: `features/butter_address_pack_fts.feature`.
 - `UrlAddressPackDownloader` **streams** each `.json.gz` to disk (HTTP connect/read
   timeouts + stall watchdog), gunzips, imports into SQLite (no multi‑hundred‑MiB `ByteArray` peak)
 - Autocomplete: `OwnedAddressAutocomplete` — SQLite G-NAF hits are SoT; Nominatim typeahead on miss; bootstrap street-only must not lock typeahead
