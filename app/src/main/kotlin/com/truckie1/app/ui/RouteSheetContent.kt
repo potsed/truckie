@@ -142,14 +142,27 @@ private fun NavigateRouteButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    TruckiePrimaryButton(
-        text = stringResource(R.string.navigate_route),
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("navigate_route_button"),
-    )
+    if (LocalCabViewEnabled.current) {
+        // CabView Active Route: amber high-visibility Navigate CTA (Stitch).
+        CabViewPrimaryButton(
+            text = stringResource(R.string.navigate_route),
+            onClick = onClick,
+            enabled = enabled,
+            amber = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("navigate_route_button"),
+        )
+    } else {
+        TruckiePrimaryButton(
+            text = stringResource(R.string.navigate_route),
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("navigate_route_button"),
+        )
+    }
 }
 
 @Composable
@@ -201,10 +214,11 @@ private fun CreateRouteForm(
 
     Text(
         text = stringResource(R.string.create_route_title),
-        style = if (RouteSheetPolishCatalog.createRouteUsesHeadlineTitle) {
-            MaterialTheme.typography.headlineSmall
-        } else {
-            MaterialTheme.typography.titleLarge
+        style = when {
+            LocalCabViewEnabled.current -> MaterialTheme.typography.headlineMedium
+            RouteSheetPolishCatalog.createRouteUsesHeadlineTitle ->
+                MaterialTheme.typography.headlineSmall
+            else -> MaterialTheme.typography.titleLarge
         },
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface,
@@ -585,7 +599,11 @@ private fun AddFindStopsSection(
             }
         }
     }
-    if (requireVerifiedAddress && query.isNotBlank() && suggestions.isEmpty()) {
+    if (requireVerifiedAddress &&
+        query.isNotBlank() &&
+        suggestions.isEmpty() &&
+        !LocalCabViewEnabled.current
+    ) {
         Text(
             text = stringResource(R.string.verified_address_hint),
             style = MaterialTheme.typography.bodySmall,
@@ -596,18 +614,27 @@ private fun AddFindStopsSection(
         )
     }
     Spacer(modifier = Modifier.height(12.dp))
+    val cabView = LocalCabViewEnabled.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.testTag("stop_kind_chip_row"),
     ) {
         StopKindChip(
-            label = stringResource(R.string.stop_kind_pickup_load),
+            label = stringResource(
+                if (cabView) R.string.stop_kind_pickup_cabview else R.string.stop_kind_pickup_load,
+            ),
             selected = kind == StopKind.PICKUP_LOAD,
             onClick = { kind = StopKind.PICKUP_LOAD },
             testTag = "kind_pickup_load",
         )
         StopKindChip(
-            label = stringResource(R.string.stop_kind_drop_off_unload),
+            label = stringResource(
+                if (cabView) {
+                    R.string.stop_kind_drop_off_cabview
+                } else {
+                    R.string.stop_kind_drop_off_unload
+                },
+            ),
             selected = kind == StopKind.DROP_OFF_UNLOAD,
             onClick = { kind = StopKind.DROP_OFF_UNLOAD },
             testTag = "kind_drop_off_unload",
@@ -713,7 +740,13 @@ private fun StopListSection(
                 .testTag("stop_list_empty"),
         ) {
             Text(
-                text = stringResource(R.string.no_route_stops_yet),
+                text = stringResource(
+                    if (LocalCabViewEnabled.current) {
+                        R.string.no_route_stops_yet_cabview
+                    } else {
+                        R.string.no_route_stops_yet
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),

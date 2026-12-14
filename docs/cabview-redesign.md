@@ -44,12 +44,21 @@ Shown once before driving starts with **I understand**; persisted in
    Demo isolation, or data behaviour.
 4. Keep every existing feature reachable.
 
-## Later phases
+## Phase 2
 
-2. Create route / active route sheet / stops / Trip·Optimise / blocked / list Home  
+- Create route sheet: CabView headline
+- Active route: amber Navigate CTA; short Pickup / Drop-off chips; no verified-hint commentary
+- Trip / Optimise: checkboxes + amber Optimize; no lead-in / order-summary commentary
+- Blocked route: CabView title + primary/secondary CTAs
+- List Home fallback: brand title; no Auto status line
+- Empty stop copy shortened
+
+## Later phase
+
 3. Vehicles / Vehicle edit / Driver placeholder / Licenses polish / Demo pill /
-   dialogs / empty states / bottom-nav decisions  
+   dialogs / empty states / bottom-nav decisions
 
 ## Rollback
 
-See `docs/rollback-cabview-phase1.md`.
+See `docs/rollback-cabview-phase1.md` (Phase 1). Phase 2 rolls back with the same
+flag or a revert of the Phase 2 PR after merge.

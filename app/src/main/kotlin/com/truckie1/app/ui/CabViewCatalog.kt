@@ -32,6 +32,12 @@ object CabViewCatalog {
     /** Course chevron fill when CabView is on (Stitch navy). */
     const val COURSE_POINTER_COLOR_HEX: String = "#0F1E36"
 
+    /** Active-route Navigate CTA uses amber fill when CabView is on (Stitch). */
+    const val navigateButtonUsesAmber: Boolean = true
+    const val hidesVerifiedAddressHints: Boolean = true
+    const val hidesOptimizeLeadInCopy: Boolean = true
+    const val hidesListHomeAutoStatus: Boolean = true
+
     fun isEnabled(flags: FeatureFlags): Boolean =
         flags.isEnabled(FlagKeys.CABVIEW_REDESIGN)
 
