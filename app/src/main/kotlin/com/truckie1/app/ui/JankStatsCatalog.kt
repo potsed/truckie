@@ -13,7 +13,7 @@ object JankStatsCatalog {
     const val DEFAULT_ENABLED: Boolean = false
     const val ENABLED_BY_DEFAULT_IN_DEBUG: Boolean = false
 
-    const val libraryCoordinates: String = "androidx.metrics:metrics"
+    const val libraryCoordinates: String = "androidx.metrics:metrics-performance"
     const val attachesToActivityWindow: Boolean = true
 
     fun isEnabled(flags: FeatureFlags): Boolean = flags.isEnabled(FLAG_KEY)

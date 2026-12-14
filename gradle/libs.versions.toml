@@ -72,7 +72,7 @@ roborazzi-junit-rule = { module = "io.github.takahirom.roborazzi:roborazzi-junit
 androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
-androidx-metrics = { module = "androidx.metrics:metrics", version.ref = "metrics" }
+androidx-metrics = { module = "androidx.metrics:metrics-performance", version.ref = "metrics" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

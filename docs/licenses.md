@@ -40,4 +40,4 @@ Drivers must be able to see OpenStreetMap attribution:
 2. **Licenses page** — OpenFreeMap / OpenStreetMap entry with ODbL and © OpenStreetMap contributors.
 
 - `androidx.profileinstaller:profileinstaller` — Baseline Profiles (Project Butter)
-- `androidx.metrics:metrics` — optional JankStats (`ff_jank_stats`)
+- `androidx.metrics:metrics-performance` — optional JankStats (`ff_jank_stats`)
