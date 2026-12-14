@@ -409,4 +409,13 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.MAP_FLAT_2D, true)
         assertTrue(flags.isEnabled(FlagKeys.MAP_FLAT_2D))
     }
+
+    @Test
+    fun jankStatsFlagKey() {
+        assertTrue(FlagKeys.JANK_STATS == "ff_jank_stats")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.JANK_STATS))
+        flags.setEnabled(FlagKeys.JANK_STATS, true)
+        assertTrue(flags.isEnabled(FlagKeys.JANK_STATS))
+    }
 }

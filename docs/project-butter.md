@@ -16,6 +16,7 @@ Make Truckie **feel** fast: smooth frames, snappy taps/typing, predictable cold 
 
 ## G-NAF pack import
 
+<<<<<<< HEAD
 - **Background:** `AddressPackImportWorker` (WorkManager unique work + dataSync foreground notification). Not tied to a screen.
 - **Nearest-first:** last-known location → capital-city distance; else registration state (when available); else ACT…WA catalog order.
 - **Resumable:** SQLite `import_checkpoint` every 5 000 rows; kill/resume skips committed rows; `state_meta` only when a state finishes (then searchable).
@@ -38,6 +39,35 @@ Catalog: `StartupDeferCatalog` · Gherkin: `features/startup_defer.feature`
 - #113 Pack-import lag (priority / WAL / main progress) — merged
 - #114 Autocomplete off main + stable factory — merged
 - #115 WorkManager / nearest-first / resumable import — merged (ATNA-166 FGS fix follows)
+=======
+- **Background:** `AddressPackImportWorker` (WorkManager unique work + dataSync foreground notification).
+- **Nearest-first / resumable:** capital-city order + SQLite `import_checkpoint` every 5 000 rows.
+- **Progress:** CabView indicator; listeners on main looper; SQLite WAL.
+
+## Measurement tooling
+
+Modules (this PR):
+
+- `:baselineprofile` — `BaselineProfileGenerator` (cold startup → map-home)
+- `:macrobenchmark` — `StartupBenchmark` + `ButterBudgets` (budget placeholders; hard asserts gated)
+
+Run:
+
+```bash
+./gradlew :baselineprofile:generateNonMinifiedReleaseBaselineProfile
+./gradlew :macrobenchmark:connectedDebugAndroidTest
+```
+
+StartupTracing / Perfetto: capture cold start with `adb shell am start -W …`, then inspect main-thread work in Perfetto UI against the cold-start budget above.
+
+Optional JankStats dogfood hook: `ff_jank_stats` (default off).
+
+## Related PRs
+
+- #113–#115 pack import + autocomplete — merged
+- Startup deferrals — separate PR
+- R8 / Compose metrics — separate PR
+>>>>>>> fd81a9f (Add Macrobenchmark and Baseline Profile measurement tooling.)
 
 ## Decisions still needed
 
