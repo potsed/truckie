@@ -84,6 +84,9 @@ fun SettingsScreen(
     /** ATNA-146: address pack download/import progress (CabView). */
     addressPackImportSnapshot: AddressPackImportSnapshot = AddressPackImportSnapshot.idle(),
     onRetryAddressPackImport: (() -> Unit)? = null,
+    /** ATNA-176: installed G-NAF state packs for Settings download rows. */
+    installedAddressPackStates: Set<String> = emptySet(),
+    onDownloadAddressPackState: ((String) -> Unit)? = null,
 ) {
     val cabView = featureFlags?.let { CabViewCatalog.isEnabled(it) } == true
     if (cabView) {
@@ -104,6 +107,8 @@ fun SettingsScreen(
             onAppearanceChanged = onAppearanceChanged,
             addressPackImportSnapshot = addressPackImportSnapshot,
             onRetryAddressPackImport = onRetryAddressPackImport,
+            installedAddressPackStates = installedAddressPackStates,
+            onDownloadAddressPackState = onDownloadAddressPackState,
         )
         return
     }
@@ -203,6 +208,8 @@ private fun CabViewSettingsContent(
     onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)?,
     addressPackImportSnapshot: AddressPackImportSnapshot,
     onRetryAddressPackImport: (() -> Unit)?,
+    installedAddressPackStates: Set<String>,
+    onDownloadAddressPackState: ((String) -> Unit)?,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         if (AddressPackImportCatalog.shouldShow(featureFlags, addressPackImportSnapshot)) {
@@ -210,6 +217,15 @@ private fun CabViewSettingsContent(
                 snapshot = addressPackImportSnapshot,
                 onRetry = { onRetryAddressPackImport?.invoke() },
                 featureFlags = featureFlags,
+            )
+            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+        }
+        if (AddressPackSettingsCatalog.shouldShow(featureFlags) &&
+            onDownloadAddressPackState != null
+        ) {
+            AddressPackSettingsSection(
+                installedStates = installedAddressPackStates,
+                onDownload = onDownloadAddressPackState,
             )
             Spacer(modifier = Modifier.height(CabViewSpacing.lg))
         }

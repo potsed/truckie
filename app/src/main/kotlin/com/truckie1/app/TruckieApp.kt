@@ -32,8 +32,11 @@ import com.truckie1.app.trips.AddressPackRepository
 import com.truckie1.app.trips.AddressPackSharedStoreCatalog
 import com.truckie1.app.trips.AddressPackSqliteStore
 import com.truckie1.app.trips.CachedAddressPackRepository
+import com.truckie1.app.trips.NearestAddressPackCatalog
+import com.truckie1.app.trips.NearestAddressPackSelector
 import com.truckie1.app.trips.OwnedAddressPack
 import com.truckie1.app.trips.PrefsAddressPackImportLocationSource
+import com.truckie1.app.trips.PrefsAddressPackSelectionStore
 import com.truckie1.app.trips.UserInteractionClock
 import com.truckie1.app.trips.RouteNavigateSession
 import com.truckie1.app.ui.ActiveTourCatalog
@@ -127,6 +130,9 @@ class TruckieApp : Application() {
         android.os.Handler(android.os.Looper.getMainLooper()).post(runnable)
     }
     lateinit var addressPackImportLocation: PrefsAddressPackImportLocationSource
+        private set
+    /** Requested G-NAF state packs (nearest default + Settings / prompts). */
+    lateinit var addressPackSelectionStore: PrefsAddressPackSelectionStore
         private set
 
     /**
@@ -372,6 +378,7 @@ class TruckieApp : Application() {
         AddressPackSharedStoreCatalog.seedDefault(featureFlags)
         AddressPackFtsCatalog.seedDefault(featureFlags)
         AddressPackImportThrottleCatalog.seedDefault(featureFlags)
+        NearestAddressPackCatalog.seedDefault(featureFlags)
         // ATNA-132: vehicle e-TAG serial field — defaults on.
         featureFlags.seedIfAbsent(
             FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,
@@ -512,13 +519,32 @@ class TruckieApp : Application() {
             // Vehicle profiles do not yet store jurisdiction; location / default order apply.
             registrationStateProvider = { null },
         )
+        addressPackSelectionStore = PrefsAddressPackSelectionStore(this)
         if (OwnedAddressPack.isEnabled(featureFlags)) {
+            seedDefaultAddressPackSelection()
             addressPackRepository = newAddressPackRepository()
             runCatching { AddressPackImportWorker.enqueue(this) }
                 .onFailure {
                     android.util.Log.w("TruckieApp", "Pack import enqueue failed: ${it.message}")
                 }
         }
+    }
+
+    /**
+     * When nearest-pack-only is on, seed requested states from last-known
+     * location (Brisbane default). Never shrinks an existing requested set.
+     */
+    fun seedDefaultAddressPackSelection() {
+        if (!OwnedAddressPack.isEnabled(featureFlags)) return
+        if (!NearestAddressPackCatalog.isEnabled(featureFlags)) {
+            addressPackSelectionStore.ensureRequested(OwnedAddressPack.AU_STATES)
+            return
+        }
+        val selected = NearestAddressPackSelector.selectStates(
+            location = addressPackImportLocation.lastKnownLocation(),
+            flags = featureFlags,
+        )
+        addressPackSelectionStore.ensureRequested(selected)
     }
 
     /** CabView Failed → Retry for address pack download/import. */
@@ -531,6 +557,34 @@ class TruckieApp : Application() {
             .onFailure {
                 android.util.Log.w("TruckieApp", "Pack import retry enqueue failed: ${it.message}")
             }
+    }
+
+    /**
+     * Settings / missing-pack prompt: request one more state and enqueue import.
+     * Returns false when the flag stack does not offer on-demand packs.
+     */
+    fun requestAddressPackState(state: String): Boolean {
+        if (!NearestAddressPackCatalog.shouldOfferOnDemandPacks(featureFlags)) return false
+        val normalized = state.trim().uppercase()
+        if (normalized !in OwnedAddressPack.AU_STATES) return false
+        addressPackSelectionStore.requestState(normalized)
+        if (addressPackRepository == null) {
+            addressPackRepository = newAddressPackRepository()
+        }
+        runCatching { AddressPackImportWorker.enqueue(this, replace = false) }
+            .onFailure {
+                android.util.Log.w("TruckieApp", "Pack request enqueue failed: ${it.message}")
+            }
+        return true
+    }
+
+    /**
+     * States with a completed on-device G-NAF import (Settings Installed rows).
+     * Prefs mirror only — never opens SQLite on the calling thread (ANR-safe).
+     */
+    fun installedAddressPackStates(): Set<String> {
+        if (!OwnedAddressPack.isEnabled(featureFlags)) return emptySet()
+        return addressPackSelectionStore.installedStates()
     }
 
     private fun newAddressPackRepository(): CachedAddressPackRepository {

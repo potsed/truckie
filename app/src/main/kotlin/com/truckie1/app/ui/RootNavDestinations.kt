@@ -346,6 +346,9 @@ internal fun ColumnScope.AddStopRoute(
             autocomplete = autocomplete,
             requireVerifiedAddress = requireVerified,
             creating = true,
+            installedAddressPackStates = app.installedAddressPackStates(),
+            featureFlags = app.featureFlags,
+            onRequestAddressPackState = { state -> app.requestAddressPackState(state) },
         )
         return
     }
@@ -488,6 +491,9 @@ internal fun ColumnScope.EditStopRoute(
         },
         autocomplete = autocomplete,
         requireVerifiedAddress = requireVerified,
+        installedAddressPackStates = app.installedAddressPackStates(),
+        featureFlags = app.featureFlags,
+        onRequestAddressPackState = { state -> app.requestAddressPackState(state) },
     )
 }
 
