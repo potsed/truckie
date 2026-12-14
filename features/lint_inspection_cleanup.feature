@@ -6,7 +6,7 @@ Feature: Android Studio lint inspection cleanup
   # Product toggles: none new — guideline / manifest hygiene only (ATNA-168).
 
   Scenario: Modifier is the first optional parameter on map-home sheet APIs
-    Given AddressPackImportIndicator, MapHomeScreen, MapHomeOverflowMenu,
+    Given AddressPackImportIndicator, DataPackDownloadPill, MapHomeScreen, MapHomeOverflowMenu,
       RouteSheetBody, and RouteSheetBodyWithImportProgress
     Then each declares modifier as the first optional parameter
 

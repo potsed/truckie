@@ -19,8 +19,11 @@ object MapHomeButterCatalog {
     /** Autocomplete factory must not key on uiTick. */
     const val autocompleteStableAcrossLocationFixes: Boolean = true
 
-    /** Import progress snapshot lives under the sheet leaf, not map-home root. */
-    const val importSnapshotScopedToSheetLeaf: Boolean = true
+    /**
+     * Import progress snapshot lives under the floating [DataPackDownloadPill]
+     * leaf (and Settings), never map-home / drawer (ATNA-169 / Project Butter).
+     */
+    const val importSnapshotScopedToBadgeLeaf: Boolean = true
 
     /**
      * Recenter / Navigation visibility (`followState.showsRecenter`) is read

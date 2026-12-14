@@ -141,14 +141,6 @@ fun MapHomeScreen(
     showLegalBridgeNotice: Boolean = false,
     onDismissLegalBridgeNotice: () -> Unit = {},
     cabViewEnabled: Boolean = false,
-    /**
-     * When non-null, import progress is remembered inside the sheet leaf only
-     * (Project Butter) so pack events do not recompose MapLibre.
-     */
-    addressPackImport: com.truckie1.app.trips.AddressPackImportProgress? = null,
-    addressPackImportSnapshot: com.truckie1.app.trips.AddressPackImportSnapshot =
-        com.truckie1.app.trips.AddressPackImportSnapshot.idle(),
-    onRetryAddressPackImport: (() -> Unit)? = null,
     featureFlags: com.truckie1.flags.LocalFeatureFlags? = null,
     existingRouteCountOnDate: (java.time.LocalDate) -> Int = { 0 },
 ) {
@@ -402,9 +394,7 @@ fun MapHomeScreen(
                 if (MapHomeCatalog.showsCreateRouteForm(dragState.currentValue) ||
                     MapHomeCatalog.showsStopList(dragState.currentValue)
                 ) {
-                    RouteSheetBodyWithImportProgress(
-                        addressPackImport = addressPackImport,
-                        fallbackSnapshot = addressPackImportSnapshot,
+                    RouteSheetBody(
                         route = state.route,
                         sheetValue = dragState.currentValue,
                         onCreateRoute = onCreateRoute,
@@ -422,8 +412,6 @@ fun MapHomeScreen(
                         } else {
                             state.routingGeometryNotice
                         },
-                        onRetryAddressPackImport = onRetryAddressPackImport,
-                        featureFlags = featureFlags,
                         existingRouteCountOnDate = existingRouteCountOnDate,
                         modifier = Modifier
                             .weight(1f, fill = true)

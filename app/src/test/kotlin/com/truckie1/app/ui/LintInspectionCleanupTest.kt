@@ -33,8 +33,8 @@ class LintInspectionCleanupTest {
             functionName = "RouteSheetBody",
         )
         assertModifierFirstOptional(
-            relativePath = "ui/RouteSheetContent.kt",
-            functionName = "RouteSheetBodyWithImportProgress",
+            relativePath = "ui/DataPackDownloadPill.kt",
+            functionName = "DataPackDownloadPill",
         )
     }
 

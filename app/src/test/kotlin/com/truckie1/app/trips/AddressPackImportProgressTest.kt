@@ -42,6 +42,19 @@ class AddressPackImportProgressTest {
     }
 
     @Test
+    fun bytesProgressUpdatesDownloadedWhileRunning() {
+        val progress = AddressPackImportProgress()
+        progress.begin(totalStates = 8, bytesTotal = 310L * 1024L * 1024L)
+        assertEquals(0L, progress.snapshot.bytesDownloaded)
+        assertEquals(310L * 1024L * 1024L, progress.snapshot.bytesTotal)
+        progress.bytesProgress(130L * 1024L * 1024L)
+        assertEquals(130L * 1024L * 1024L, progress.snapshot.bytesDownloaded)
+        progress.markDone(8)
+        progress.bytesProgress(999L) // ignored once not Running
+        assertEquals(310L * 1024L * 1024L, progress.snapshot.bytesDownloaded)
+    }
+
+    @Test
     fun doneIsFullWithoutRetry() {
         val progress = AddressPackImportProgress()
         progress.begin(8)
@@ -74,8 +87,10 @@ class AddressPackImportProgressTest {
         val repo = object : AddressPackRepository {
             override fun loadActive(): AddressPack = error("unused")
             override fun cachedVersion(): String? = null
-            override fun refresh(remote: AddressPackManifest): AddressPackRefreshResult =
-                error("unused")
+            override fun refresh(
+                remote: AddressPackManifest,
+                onDownloadBytes: ((Long) -> Unit)?,
+            ): AddressPackRefreshResult = error("unused")
 
             override fun refreshAllStatePacks(
                 specs: List<OwnedAddressPack.StatePackSpec>,

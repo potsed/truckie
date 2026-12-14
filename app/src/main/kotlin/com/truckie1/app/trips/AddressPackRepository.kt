@@ -35,7 +35,10 @@ sealed class AddressPackImportEvent {
 interface AddressPackRepository {
     fun loadActive(): AddressPack
     fun cachedVersion(): String?
-    fun refresh(remote: AddressPackManifest): AddressPackRefreshResult
+    fun refresh(
+        remote: AddressPackManifest,
+        onDownloadBytes: ((bytesDownloaded: Long) -> Unit)? = null,
+    ): AddressPackRefreshResult
     fun refreshAllStatePacks(
         specs: List<OwnedAddressPack.StatePackSpec> = OwnedAddressPack.statePackSpecs(),
         onProgress: ((AddressPackImportEvent) -> Unit)? = null,
@@ -83,15 +86,28 @@ class UrlAddressPackDownloader(
     /**
      * Stream a Release asset to [dest] without buffering the whole body in RAM
      * (full NSW/VIC/QLD `.json.gz` packs are 100–250 MiB compressed).
+     * Optional [onBytes] reports cumulative bytes written for badge progress.
      */
-    fun downloadToFile(manifest: AddressPackManifest, dest: File): Result<File> {
+    fun downloadToFile(
+        manifest: AddressPackManifest,
+        dest: File,
+        onBytes: ((downloaded: Long) -> Unit)? = null,
+    ): Result<File> {
         val url = requireHttpsUrl(manifest).getOrElse { return Result.failure(it) }
         return runCatching {
             if (dest.exists()) dest.delete()
             dest.parentFile?.mkdirs()
             streamFor(url).use { input ->
                 dest.outputStream().buffered().use { output ->
-                    input.copyTo(output, bufferSize = 64 * 1024)
+                    val buffer = ByteArray(64 * 1024)
+                    var downloaded = 0L
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        onBytes?.invoke(downloaded)
+                    }
                 }
             }
             dest
@@ -222,7 +238,10 @@ class CachedAddressPackRepository(
     override fun cachedVersion(): String? =
         readManifestFile()?.optString("version")?.takeIf { it.isNotBlank() }
 
-    override fun refresh(remote: AddressPackManifest): AddressPackRefreshResult {
+    override fun refresh(
+        remote: AddressPackManifest,
+        onDownloadBytes: ((bytesDownloaded: Long) -> Unit)?,
+    ): AddressPackRefreshResult {
         val current = loadActive()
         val remoteRegion = remote.region.trim().uppercase()
         if (!OwnedAddressPack.isValidPackRegion(remoteRegion)) {
@@ -260,7 +279,12 @@ class CachedAddressPackRepository(
         // Full AU state packs: stream to disk → gunzip → SQLite (never hold
         // NSW/VIC/QLD bodies as one ByteArray — phone OOM risk).
         if (isStateSlice && downloader is UrlAddressPackDownloader) {
-            return refreshStateSliceStreaming(remote, remoteRegion, current)
+            return refreshStateSliceStreaming(
+                remote = remote,
+                remoteRegion = remoteRegion,
+                current = current,
+                onDownloadBytes = onDownloadBytes,
+            )
         }
         val bytes = downloader.download(remote).getOrElse { err ->
             return AddressPackRefreshResult.Failed(
@@ -268,6 +292,7 @@ class CachedAddressPackRepository(
                 fallback = current,
             )
         }
+        onDownloadBytes?.invoke(bytes.size.toLong())
         val inflated = UrlAddressPackDownloader.maybeGunzip(
             bytes,
             remote.downloadUrl.orEmpty(),
@@ -308,12 +333,17 @@ class CachedAddressPackRepository(
         remote: AddressPackManifest,
         remoteRegion: String,
         current: AddressPack,
+        onDownloadBytes: ((bytesDownloaded: Long) -> Unit)? = null,
     ): AddressPackRefreshResult {
         val urlDownloader = downloader as UrlAddressPackDownloader
         val downloadDir = File(cacheDir, DOWNLOADS_DIR_NAME)
         val gzFile = File(downloadDir, "${remoteRegion.lowercase()}-${remote.version}.json.gz")
         val jsonFile = File(downloadDir, "${remoteRegion.lowercase()}-${remote.version}.json")
-        val downloaded = urlDownloader.downloadToFile(remote, gzFile).getOrElse { err ->
+        val downloaded = urlDownloader.downloadToFile(
+            manifest = remote,
+            dest = gzFile,
+            onBytes = onDownloadBytes,
+        ).getOrElse { err ->
             return AddressPackRefreshResult.Failed(
                 reason = err.message ?: "Download failed",
                 fallback = current,
@@ -403,7 +433,7 @@ class CachedAddressPackRepository(
                     state = spec.state,
                 ),
             )
-            val result = refresh(spec.toManifest())
+            val result = refresh(spec.toManifest(), onDownloadBytes = null)
             results += result
             onProgress?.invoke(
                 AddressPackImportEvent.StateFinished(

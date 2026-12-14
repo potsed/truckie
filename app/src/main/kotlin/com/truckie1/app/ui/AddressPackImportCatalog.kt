@@ -5,10 +5,11 @@ import com.truckie1.app.trips.OwnedAddressPack
 import com.truckie1.flags.LocalFeatureFlags
 
 /**
- * CabView address-pack download/import indicator (ATNA-146).
+ * CabView address-pack download/import indicator (ATNA-146 / ATNA-169).
  *
  * Compact progress only — percent / per-state counts, Done, Failed + Retry.
- * No instructional commentary. Shown in Settings and while adding a stop.
+ * No instructional commentary. Shown in **Settings** only; map drawer uses the
+ * floating [DataPackDownloadPill] instead (features/pack_download_badge.feature).
  *
  * Gherkin: features/owned_au_address_pack.feature
  */

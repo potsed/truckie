@@ -273,17 +273,6 @@ internal fun MapHomeRouteContent(
             legalDismissed = true
         },
         cabViewEnabled = cabViewEnabled,
-        addressPackImport = if (MapHomeButterCatalog.importSnapshotScopedToSheetLeaf) {
-            app.addressPackImport
-        } else {
-            null
-        },
-        addressPackImportSnapshot = if (MapHomeButterCatalog.importSnapshotScopedToSheetLeaf) {
-            com.truckie1.app.trips.AddressPackImportSnapshot.idle()
-        } else {
-            rememberAddressPackImportSnapshot(app.addressPackImport)
-        },
-        onRetryAddressPackImport = { app.retryAddressPackImport() },
         featureFlags = app.featureFlags,
         existingRouteCountOnDate = { date ->
             app.routeSession.countRoutesOnDate(date.toEpochDay())

@@ -91,7 +91,8 @@ Use this when diagnosing cold start or jank outside Macrobenchmark.
 - **Background:** `AddressPackImportWorker` (WorkManager unique work + dataSync foreground notification). Not tied to a screen.
 - **Nearest-first:** last-known location → capital-city distance; else registration state (when available); else ACT…WA catalog order.
 - **Resumable:** SQLite `import_checkpoint` every 5 000 rows; kill/resume skips committed rows; `state_meta` only when a state finishes (then searchable).
-- **Progress:** CabView indicator uses completed/total across resume.
+- **Progress:** Floating `DataPackDownloadPill` (packs + MB) owns the snapshot
+  subscription; Settings keeps the detailed indicator + Retry. Not in the map drawer.
 - **FGS contract (ATNA-166):** expedited `CoroutineWorker` **must** override `getForegroundInfo()`; app manifest merges `SystemForegroundService` with `foregroundServiceType="dataSync"`. Missing either crashes cold start after #115. Play Console justification lives in [`docs/play-console.md`](play-console.md) (Foreground service types).
 
 ## Cold-start deferrals (`startup_defer`)

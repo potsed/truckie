@@ -5,10 +5,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 /**
  * Observable cold-start / retry progress for full AU G-NAF address packs.
  *
- * Shown in CabView Settings and while adding a stop — compact per-state /
- * percent status only (no commentary). Failed exposes Retry.
+ * Settings keeps the compact per-state indicator + Retry. Map chrome uses the
+ * floating [com.truckie1.app.ui.DataPackDownloadPill] (packs + MB) — not the drawer.
  *
- * Gherkin: features/owned_au_address_pack.feature
+ * Gherkin: features/owned_au_address_pack.feature, features/pack_download_badge.feature
  */
 enum class AddressPackImportPhase {
     Idle,
@@ -23,6 +23,10 @@ data class AddressPackImportSnapshot(
     val totalStates: Int = 0,
     val currentState: String? = null,
     val failedState: String? = null,
+    /** Bytes downloaded so far across queued packs (0 when unknown / idle). */
+    val bytesDownloaded: Long = 0L,
+    /** Aggregate expected download size; null when any pack size is unknown. */
+    val bytesTotal: Long? = null,
 ) {
     val fraction: Float
         get() = when {
@@ -74,7 +78,7 @@ class AddressPackImportProgress(
         return { listeners -= listener }
     }
 
-    fun begin(totalStates: Int) {
+    fun begin(totalStates: Int, bytesTotal: Long? = null) {
         publish(
             AddressPackImportSnapshot(
                 phase = AddressPackImportPhase.Running,
@@ -82,13 +86,16 @@ class AddressPackImportProgress(
                 totalStates = totalStates.coerceAtLeast(0),
                 currentState = null,
                 failedState = null,
+                bytesDownloaded = 0L,
+                bytesTotal = bytesTotal?.takeIf { it > 0L },
             ),
         )
     }
 
     fun stateStarted(state: String, completedStates: Int, totalStates: Int) {
+        val current = snapshot
         publish(
-            AddressPackImportSnapshot(
+            current.copy(
                 phase = AddressPackImportPhase.Running,
                 completedStates = completedStates.coerceAtLeast(0),
                 totalStates = totalStates.coerceAtLeast(0),
@@ -99,8 +106,9 @@ class AddressPackImportProgress(
     }
 
     fun stateCompleted(completedStates: Int, totalStates: Int, currentState: String? = null) {
+        val current = snapshot
         publish(
-            AddressPackImportSnapshot(
+            current.copy(
                 phase = AddressPackImportPhase.Running,
                 completedStates = completedStates.coerceAtLeast(0),
                 totalStates = totalStates.coerceAtLeast(0),
@@ -110,7 +118,17 @@ class AddressPackImportProgress(
         )
     }
 
+    /** Absolute downloaded-byte progress for the badge MB figure. */
+    fun bytesProgress(bytesDownloaded: Long) {
+        val current = snapshot
+        if (current.phase != AddressPackImportPhase.Running) return
+        publish(
+            current.copy(bytesDownloaded = bytesDownloaded.coerceAtLeast(0L)),
+        )
+    }
+
     fun markDone(totalStates: Int) {
+        val current = snapshot
         publish(
             AddressPackImportSnapshot(
                 phase = AddressPackImportPhase.Done,
@@ -118,11 +136,14 @@ class AddressPackImportProgress(
                 totalStates = totalStates.coerceAtLeast(0),
                 currentState = null,
                 failedState = null,
+                bytesDownloaded = current.bytesTotal ?: current.bytesDownloaded,
+                bytesTotal = current.bytesTotal,
             ),
         )
     }
 
     fun markFailed(failedState: String?, completedStates: Int, totalStates: Int) {
+        val current = snapshot
         publish(
             AddressPackImportSnapshot(
                 phase = AddressPackImportPhase.Failed,
@@ -130,6 +151,8 @@ class AddressPackImportProgress(
                 totalStates = totalStates.coerceAtLeast(0),
                 currentState = null,
                 failedState = failedState?.trim()?.uppercase(),
+                bytesDownloaded = current.bytesDownloaded,
+                bytesTotal = current.bytesTotal,
             ),
         )
     }
@@ -157,8 +180,12 @@ object AddressPackImportRunner {
         progress: AddressPackImportProgress,
         specs: List<OwnedAddressPack.StatePackSpec> = OwnedAddressPack.statePackSpecs(),
     ): List<AddressPackRefreshResult> {
-        progress.begin(specs.size)
+        progress.begin(
+            totalStates = specs.size,
+            bytesTotal = OwnedAddressPack.aggregateCompressedBytes(specs),
+        )
         var failed = false
+        var completedBytes = 0L
         val results = repository.refreshAllStatePacks(specs) { event ->
             when (event) {
                 is AddressPackImportEvent.StateStarted -> {
@@ -182,6 +209,12 @@ object AddressPackImportRunner {
                         }
                         else -> {
                             if (!failed) {
+                                val specBytes = specs.getOrNull(event.index)
+                                    ?.expectedCompressedBytes
+                                if (specBytes != null) {
+                                    completedBytes += specBytes
+                                    progress.bytesProgress(completedBytes)
+                                }
                                 progress.stateCompleted(
                                     completedStates = event.index + 1,
                                     totalStates = event.total,

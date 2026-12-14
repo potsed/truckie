@@ -86,6 +86,7 @@ object CabViewCopyAudit {
         "Trip",
         "Vehicles",
         DemoModePillCatalog.LABEL,
+        DataPackDownloadPillCatalog.TITLE,
         LegalBridgeNoticeCatalog.SETTINGS_LINE,
         LegalBridgeNoticeCatalog.BODY,
         LegalBridgeNoticeCatalog.UNDERSTAND_LABEL,
