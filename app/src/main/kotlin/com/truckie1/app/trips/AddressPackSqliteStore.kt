@@ -137,28 +137,25 @@ class AddressPackSqliteStore(
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return emptyList()
         val premise = AddressPremiseParser.parse(trimmed)
-        val tokens = trimmed.lowercase()
-            .split(Regex("\\s+"))
-            .filter { it.length >= 2 }
-            .take(6)
+        val tokens = AddressStreetTokens.queryTokens(trimmed)
         if (tokens.isEmpty()) return emptyList()
 
-        val like = tokens.joinToString(" ") { "%$it%" }
-        // Prefer locality + street + number when parsed; fall back to search blob.
+        // AND of per-token LIKE — one joined pattern missed unordered / abbr matches.
         val sql = buildString {
             append(
                 """
                 SELECT id, formatted, lat, lon, precision, number, street, locality, unit
                 FROM addresses
-                WHERE search LIKE ?
+                WHERE 1=1
                 """.trimIndent(),
             )
+            tokens.forEach { _ -> append(" AND search LIKE ?") }
             premise.locality?.let { append(" AND locality LIKE ?") }
             premise.houseNumber?.let { append(" AND number = ?") }
-            append(" LIMIT ${limit.coerceIn(1, 25)}")
+            append(" LIMIT ${limit.coerceIn(1, 40)}")
         }
         val args = buildList {
-            add(like)
+            tokens.forEach { add("%$it%") }
             premise.locality?.let { add("%${it.trim()}%") }
             premise.houseNumber?.let { add(it.trim()) }
         }.toTypedArray()
@@ -189,15 +186,18 @@ class AddressPackSqliteStore(
                     source = AddressPackIndex.SOURCE_ID,
                 )
                 var score = 10
-                val street = c.getString(streetIdx).lowercase()
+                val street = c.getString(streetIdx)
                 val locality = c.getString(localityIdx).lowercase()
                 val number = c.getString(numberIdx)
                 val unit = c.getString(unitIdx)
                 premise.streetName?.let { sn ->
-                    if (street.contains(sn.lowercase().substringBefore(" "))) score += 15
+                    if (AddressStreetTokens.streetMatches(street, sn)) score += 15
                 }
                 premise.locality?.let { loc ->
-                    if (locality == loc.lowercase()) score += 20
+                    val locL = loc.lowercase()
+                    if (locality == locL || locality.startsWith(locL) || locality.contains(locL)) {
+                        score += 20
+                    }
                 }
                 val house = premise.houseNumber
                 if (house != null && !number.equals(house, ignoreCase = true)) {
@@ -207,7 +207,10 @@ class AddressPackSqliteStore(
                 premise.unit?.let { u ->
                     val want = unitDigits(u)
                     val have = unitDigits(unit.orEmpty())
-                    if (want.isNotEmpty() && want == have) score += 50
+                    when {
+                        want.isNotEmpty() && want == have -> score += 50
+                        !unit.isNullOrBlank() && want.isNotEmpty() -> continue
+                    }
                 }
                 scored += score to suggestion
             }
@@ -258,9 +261,17 @@ class AddressPackSqliteStore(
         val precision: String,
     ) {
         fun toBindArgs(): Array<Any?> {
-            val search = listOfNotNull(unit, number, street, locality, state, postcode, formatted)
-                .joinToString(" ")
-                .lowercase()
+            val aliases = AddressStreetTokens.searchAliases(street)
+            val search = listOfNotNull(
+                unit,
+                number,
+                street,
+                aliases.takeIf { it.isNotBlank() },
+                locality,
+                state,
+                postcode,
+                formatted,
+            ).joinToString(" ").lowercase()
             return arrayOf(
                 id, state, formatted, number, street, locality, postcode, unit, lat, lon, precision, search,
             )

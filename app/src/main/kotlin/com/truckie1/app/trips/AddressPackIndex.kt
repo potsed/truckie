@@ -30,16 +30,25 @@ class AddressPackIndex(
         val q = rawQuery.lowercase()
         val street = addr.street.lowercase()
         val locality = addr.locality.lowercase()
-        if (street.isNotBlank() && q.contains(street.substringBefore(" ").lowercase())) {
+        val tokens = AddressStreetTokens.queryTokens(rawQuery)
+        if (
+            tokens.any { token ->
+                token !in AddressStreetTokens.streetTypeWords &&
+                    (street.contains(token) || street.contains(AddressStreetTokens.expand(token)))
+            }
+        ) {
             score += 5
         }
         premise.streetName?.let { sn ->
-            if (street.contains(sn.lowercase().substringBefore(" "))) score += 15
+            if (AddressStreetTokens.streetMatches(addr.street, sn)) score += 15
         }
         premise.locality?.let { loc ->
-            if (locality == loc.lowercase()) score += 20
+            val locL = loc.lowercase()
+            if (locality == locL || locality.startsWith(locL) || locality.contains(locL)) {
+                score += 20
+            }
         } ?: run {
-            if (q.contains(locality)) score += 10
+            if (locality.isNotBlank() && q.contains(locality)) score += 10
         }
         premise.houseNumber?.let { house ->
             if (addr.number.equals(house, ignoreCase = true)) score += 40
@@ -67,8 +76,8 @@ class AddressPackIndex(
         Regex("""(?i)(?:unit\s*|u)?(\d+[A-Za-z]?)""").find(raw)?.groupValues?.get(1).orEmpty()
 
     companion object {
-        const val DEFAULT_LIMIT = 5
-        const val SOURCE_ID = "gnaf"
+        const val DEFAULT_LIMIT: Int = 5
+        const val SOURCE_ID: String = "gnaf"
 
         fun fromPack(pack: AddressPack): AddressPackIndex =
             AddressPackIndex(pack.addresses.filter { it.isPremisePrecise })

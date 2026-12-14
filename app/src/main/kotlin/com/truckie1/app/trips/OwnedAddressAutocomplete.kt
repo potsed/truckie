@@ -3,11 +3,10 @@ package com.truckie1.app.trips
 /**
  * G-NAF owned-pack SoT autocomplete (ATNA-111 / ATNA-146).
  *
- * When the pack covers the query, verified suggestions come from G-NAF only.
- * Full state packs prefer the derived [AddressPackSqliteStore] index; the
- * in-memory bootstrap [AddressPackIndex] covers dogfood until import finishes.
- * Nominatim may supply typeahead labels while the driver types, but must not
- * supply Navigate coordinates once a pack hit resolves.
+ * Full AU state packs live in [AddressPackSqliteStore]. Bootstrap sample is
+ * dogfood-only until import finishes — street-only sample hits must not lock
+ * out Nominatim typeahead. When SQLite has imported states, pack/SQLite hits
+ * are exclusive SoT; Nominatim remains typeahead on miss only.
  *
  * Gherkin: features/owned_au_address_pack.feature
  */
@@ -20,16 +19,27 @@ class OwnedAddressAutocomplete(
     override suspend fun suggest(query: String): List<AddressSuggestion> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return emptyList()
+
         val sqliteHits = sqlite?.suggest(trimmed).orEmpty()
         if (sqliteHits.isNotEmpty()) {
             return sqliteHits
         }
+        // Imported AU slices are the SoT index — miss → Nominatim typeahead only.
+        if (sqlite != null && sqlite.importedStates().isNotEmpty()) {
+            return nominatim.suggest(trimmed)
+        }
+
+        val premise = AddressPremiseParser.parse(trimmed)
         val packHits = pack.suggest(trimmed)
-        if (packHits.isNotEmpty()) {
-            // Pack is SoT — do not mix Nominatim street centroids into the hit list.
+        // Premise-precise bootstrap hits (unit/house) are usable before full import.
+        if (packHits.isNotEmpty() && premise.hasPremise) {
             return packHits
         }
-        // Typeahead-only until a G-NAF pack hit resolves.
-        return nominatim.suggest(trimmed)
+        // Street-only / partial against the tiny sample must not degrade typeahead.
+        val nominatimHits = nominatim.suggest(trimmed)
+        if (nominatimHits.isNotEmpty()) {
+            return nominatimHits
+        }
+        return packHits
     }
 }

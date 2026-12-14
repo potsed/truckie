@@ -17,12 +17,28 @@ import java.util.zip.GZIPInputStream
  *
  * Gherkin: features/owned_au_address_pack.feature
  */
+sealed class AddressPackImportEvent {
+    data class StateStarted(
+        val index: Int,
+        val total: Int,
+        val state: String,
+    ) : AddressPackImportEvent()
+
+    data class StateFinished(
+        val index: Int,
+        val total: Int,
+        val state: String,
+        val result: AddressPackRefreshResult,
+    ) : AddressPackImportEvent()
+}
+
 interface AddressPackRepository {
     fun loadActive(): AddressPack
     fun cachedVersion(): String?
     fun refresh(remote: AddressPackManifest): AddressPackRefreshResult
     fun refreshAllStatePacks(
         specs: List<OwnedAddressPack.StatePackSpec> = OwnedAddressPack.statePackSpecs(),
+        onProgress: ((AddressPackImportEvent) -> Unit)? = null,
     ): List<AddressPackRefreshResult>
 }
 
@@ -42,25 +58,58 @@ object NoOpAddressPackDownloader : AddressPackDownloader {
 }
 
 class UrlAddressPackDownloader(
-    private val openStream: (String) -> ByteArray = { url ->
-        java.net.URI.create(url).toURL().openStream().use { it.readBytes() }
-    },
+    /**
+     * Optional test double that returns a full body. When set without
+     * [openStreamRaw], downloads wrap those bytes; production leaves both null
+     * and streams HTTPS bodies directly.
+     */
+    private val openStream: ((String) -> ByteArray)? = null,
+    private val openStreamRaw: ((String) -> java.io.InputStream)? = null,
 ) : AddressPackDownloader {
+    private fun streamFor(url: String): java.io.InputStream {
+        openStreamRaw?.let { return it(url) }
+        openStream?.let { return java.io.ByteArrayInputStream(it(url)) }
+        return java.net.URI.create(url).toURL().openStream()
+    }
+
     override fun download(manifest: AddressPackManifest): Result<ByteArray> {
-        val url = manifest.downloadUrl?.trim().orEmpty()
-        if (url.isEmpty()) {
-            return Result.failure(IllegalStateException("Address pack downloadUrl missing"))
-        }
-        if (!url.startsWith("https://")) {
-            return Result.failure(IllegalStateException("Address pack URL must be HTTPS"))
-        }
+        val url = requireHttpsUrl(manifest).getOrElse { return Result.failure(it) }
         return runCatching {
-            val raw = openStream(url)
+            val raw = streamFor(url).use { it.readBytes() }
             maybeGunzip(raw, url)
         }
     }
 
+    /**
+     * Stream a Release asset to [dest] without buffering the whole body in RAM
+     * (full NSW/VIC/QLD `.json.gz` packs are 100–250 MiB compressed).
+     */
+    fun downloadToFile(manifest: AddressPackManifest, dest: File): Result<File> {
+        val url = requireHttpsUrl(manifest).getOrElse { return Result.failure(it) }
+        return runCatching {
+            if (dest.exists()) dest.delete()
+            dest.parentFile?.mkdirs()
+            streamFor(url).use { input ->
+                dest.outputStream().buffered().use { output ->
+                    input.copyTo(output, bufferSize = 64 * 1024)
+                }
+            }
+            dest
+        }
+    }
+
     companion object {
+        fun requireHttpsUrl(manifest: AddressPackManifest): Result<String> {
+            val url = manifest.downloadUrl?.trim().orEmpty()
+            if (url.isEmpty()) {
+                return Result.failure(IllegalStateException("Address pack downloadUrl missing"))
+            }
+            if (!url.startsWith("https://")) {
+                return Result.failure(IllegalStateException("Address pack URL must be HTTPS"))
+            }
+            return Result.success(url)
+        }
+
         /**
          * Inflate gzip payloads (ATNA-146 `.json.gz` Release assets).
          * Uses gzip magic bytes only so already-inflated JSON is never
@@ -72,6 +121,25 @@ class UrlAddressPackDownloader(
                 raw[1] == 0x8b.toByte()
             if (!magicGzip) return raw
             return GZIPInputStream(ByteArrayInputStream(raw)).use { it.readBytes() }
+        }
+
+        /** Stream-gunzip [src] into [dest] (full AU state packs). */
+        fun gunzipFile(src: File, dest: File): File {
+            if (dest.exists()) dest.delete()
+            dest.parentFile?.mkdirs()
+            val magic = src.inputStream().use { input ->
+                val header = ByteArray(2)
+                val read = input.read(header)
+                read == 2 && header[0] == 0x1f.toByte() && header[1] == 0x8b.toByte()
+            }
+            if (!magic) {
+                src.copyTo(dest, overwrite = true)
+                return dest
+            }
+            GZIPInputStream(src.inputStream().buffered()).use { gis ->
+                dest.outputStream().buffered().use { out -> gis.copyTo(out, bufferSize = 64 * 1024) }
+            }
+            return dest
         }
     }
 }
@@ -189,6 +257,11 @@ class CachedAddressPackRepository(
                 return AddressPackRefreshResult.Unchanged(fromCache)
             }
         }
+        // Full AU state packs: stream to disk → gunzip → SQLite (never hold
+        // NSW/VIC/QLD bodies as one ByteArray — phone OOM risk).
+        if (isStateSlice && downloader is UrlAddressPackDownloader) {
+            return refreshStateSliceStreaming(remote, remoteRegion, current)
+        }
         val bytes = downloader.download(remote).getOrElse { err ->
             return AddressPackRefreshResult.Failed(
                 reason = err.message ?: "Download failed",
@@ -199,40 +272,25 @@ class CachedAddressPackRepository(
             bytes,
             remote.downloadUrl.orEmpty(),
         )
-        // Full state packs are huge — stream into SQLite instead of merging
-        // millions of rows into one in-memory AU AddressPack (ATNA-146).
         if (isStateSlice && inflated.size > AddressPackSqliteStore.IN_MEMORY_MERGE_LIMIT_BYTES) {
-            writeStateSliceBytes(cacheDir, remoteRegion, inflated)
-            val imported = runCatching {
-                sqliteStore().importStateJson(remoteRegion, remote.version, inflated)
-            }.getOrElse { err ->
-                return AddressPackRefreshResult.Failed(
-                    reason = err.message ?: "SQLite import failed",
-                    fallback = current,
-                )
-            }
-            val bumped = current.copy(
-                manifest = current.manifest.copy(
-                    region = OwnedAddressPack.REGION,
-                    version = remote.version,
-                    recordCount = current.addresses.size,
-                    downloadUrl = remote.downloadUrl ?: current.manifest.downloadUrl,
-                    source = remote.source,
-                    generatedAt = remote.generatedAt,
-                ),
-                source = AddressPackSource.CACHE,
+            return importLargeStateSlice(
+                remote = remote,
+                remoteRegion = remoteRegion,
+                current = current,
+                inflated = inflated,
             )
-            writeCache(bumped)
-            writeStateSliceVersion(remoteRegion, remote.version, imported)
-            return AddressPackRefreshResult.Updated(bumped)
         }
         val remotePack = AddressPackJson.parse(inflated.toString(Charsets.UTF_8)).copy(
             manifest = remote.copy(region = remoteRegion),
             source = AddressPackSource.CACHE,
         )
-        // Keep a per-state snapshot for dogfood / size inspection (ATNA-146).
         if (isStateSlice) {
             writeStateSlice(remotePack)
+            // Small fixtures also land in SQLite so autocomplete uses one index.
+            runCatching {
+                sqliteStore().importStateJson(remoteRegion, remote.version, inflated)
+            }
+            writeStateSliceVersion(remoteRegion, remote.version, remotePack.addresses.size)
         }
         val toStore = if (isStateSlice) {
             AddressPackMerge.mergeStateSlice(current, remotePack)
@@ -246,14 +304,122 @@ class CachedAddressPackRepository(
         return AddressPackRefreshResult.Updated(toStore)
     }
 
+    private fun refreshStateSliceStreaming(
+        remote: AddressPackManifest,
+        remoteRegion: String,
+        current: AddressPack,
+    ): AddressPackRefreshResult {
+        val urlDownloader = downloader as UrlAddressPackDownloader
+        val downloadDir = File(cacheDir, DOWNLOADS_DIR_NAME)
+        val gzFile = File(downloadDir, "${remoteRegion.lowercase()}-${remote.version}.json.gz")
+        val jsonFile = File(downloadDir, "${remoteRegion.lowercase()}-${remote.version}.json")
+        val downloaded = urlDownloader.downloadToFile(remote, gzFile).getOrElse { err ->
+            return AddressPackRefreshResult.Failed(
+                reason = err.message ?: "Download failed",
+                fallback = current,
+            )
+        }
+        val inflatedFile = runCatching {
+            UrlAddressPackDownloader.gunzipFile(downloaded, jsonFile)
+        }.getOrElse { err ->
+            return AddressPackRefreshResult.Failed(
+                reason = err.message ?: "Gunzip failed",
+                fallback = current,
+            )
+        }
+        val imported = runCatching {
+            inflatedFile.inputStream().buffered().use { input ->
+                sqliteStore().importStateJson(remoteRegion, remote.version, input)
+            }
+        }.getOrElse { err ->
+            return AddressPackRefreshResult.Failed(
+                reason = err.message ?: "SQLite import failed",
+                fallback = current,
+            )
+        }
+        // Drop inflated JSON after import — SQLite is the search index.
+        runCatching { inflatedFile.delete() }
+        val bumped = current.copy(
+            manifest = current.manifest.copy(
+                region = OwnedAddressPack.REGION,
+                version = remote.version,
+                recordCount = current.addresses.size,
+                downloadUrl = remote.downloadUrl ?: current.manifest.downloadUrl,
+                source = remote.source,
+                generatedAt = remote.generatedAt,
+            ),
+            source = AddressPackSource.CACHE,
+        )
+        writeCache(bumped)
+        writeStateSliceVersion(remoteRegion, remote.version, imported)
+        return AddressPackRefreshResult.Updated(bumped)
+    }
+
+    private fun importLargeStateSlice(
+        remote: AddressPackManifest,
+        remoteRegion: String,
+        current: AddressPack,
+        inflated: ByteArray,
+    ): AddressPackRefreshResult {
+        val imported = runCatching {
+            sqliteStore().importStateJson(remoteRegion, remote.version, inflated)
+        }.getOrElse { err ->
+            return AddressPackRefreshResult.Failed(
+                reason = err.message ?: "SQLite import failed",
+                fallback = current,
+            )
+        }
+        val bumped = current.copy(
+            manifest = current.manifest.copy(
+                region = OwnedAddressPack.REGION,
+                version = remote.version,
+                recordCount = current.addresses.size,
+                downloadUrl = remote.downloadUrl ?: current.manifest.downloadUrl,
+                source = remote.source,
+                generatedAt = remote.generatedAt,
+            ),
+            source = AddressPackSource.CACHE,
+        )
+        writeCache(bumped)
+        writeStateSliceVersion(remoteRegion, remote.version, imported)
+        return AddressPackRefreshResult.Updated(bumped)
+    }
+
     /**
      * Cold-start refresh of every AU full G-NAF state Release asset (ATNA-146).
      * One G-NAF path only — merges each state slice into the AU cache.
+     * Optional [onProgress] reports per-state start/finish for CabView UI.
      */
     override fun refreshAllStatePacks(
         specs: List<OwnedAddressPack.StatePackSpec>,
-    ): List<AddressPackRefreshResult> =
-        specs.map { refresh(it.toManifest()) }
+        onProgress: ((AddressPackImportEvent) -> Unit)?,
+    ): List<AddressPackRefreshResult> {
+        val results = ArrayList<AddressPackRefreshResult>(specs.size)
+        specs.forEachIndexed { index, spec ->
+            onProgress?.invoke(
+                AddressPackImportEvent.StateStarted(
+                    index = index,
+                    total = specs.size,
+                    state = spec.state,
+                ),
+            )
+            val result = refresh(spec.toManifest())
+            results += result
+            onProgress?.invoke(
+                AddressPackImportEvent.StateFinished(
+                    index = index,
+                    total = specs.size,
+                    state = spec.state,
+                    result = result,
+                ),
+            )
+            // Fail-fast so CabView Retry can re-run remaining states cleanly.
+            if (result is AddressPackRefreshResult.Failed) {
+                return results
+            }
+        }
+        return results
+    }
 
     private fun readCache(): AddressPack? {
         val manifestObj = readManifestFile() ?: return null
@@ -331,5 +497,6 @@ class CachedAddressPackRepository(
         const val MANIFEST_FILE: String = "manifest.json"
         const val ADDRESSES_FILE: String = "addresses.json"
         const val STATES_DIR_NAME: String = "states"
+        const val DOWNLOADS_DIR_NAME: String = "downloads"
     }
 }

@@ -15,10 +15,11 @@ import com.truckie1.flags.FlagKeys
  * other address datasets. Nominatim = typeahead UI at most until G-NAF resolves
  * the hit (not SoT).
  *
- * National coverage uses **full G-NAF state slices** (ACT…WA) as gzipped
- * GitHub Release JSON. APK still ships a tiny multi-state sample only — never
- * a full national dump. Cold start refreshes every state pack into the on-device
- * AU cache (bridges pattern).
+ * National coverage uses **full G-NAF state slices for every AU state/territory**
+ * (ACT…WA) as gzipped GitHub Release JSON. APK still ships a tiny multi-state
+ * sample only — never a full national dump. Cold start streams every state pack
+ * into the on-device SQLite index (bridges pattern). Lookup scope is **all of
+ * Australia**, not a QLD-only dogfood slice.
  */
 object OwnedAddressPack {
     const val FLAG_KEY: String = FlagKeys.OWNED_ADDRESS_PACK

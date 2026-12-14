@@ -52,8 +52,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.truckie1.app.R
 import com.truckie1.app.trips.AddressAutocomplete
+import com.truckie1.app.trips.AddressPackImportSnapshot
 import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.app.trips.NoOpAddressAutocomplete
+import com.truckie1.flags.LocalFeatureFlags
 import com.truckie1.trips.DefaultRouteName
 import com.truckie1.trips.Route
 import com.truckie1.trips.RouteDateChoice
@@ -89,6 +91,9 @@ internal fun RouteSheetBody(
     routingGeometryNotice: String? = null,
     /** Existing routes on a calendar day for default name letter (A/B/C…). */
     existingRouteCountOnDate: (LocalDate) -> Int = { 0 },
+    addressPackImportSnapshot: AddressPackImportSnapshot = AddressPackImportSnapshot.idle(),
+    onRetryAddressPackImport: (() -> Unit)? = null,
+    featureFlags: LocalFeatureFlags? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.testTag("route_sheet_body")) {
@@ -104,6 +109,14 @@ internal fun RouteSheetBody(
             )
         }
         if (route == null && MapHomeCatalog.showsCreateRouteForm(sheetValue)) {
+            if (AddressPackImportCatalog.shouldShow(featureFlags, addressPackImportSnapshot)) {
+                AddressPackImportIndicator(
+                    snapshot = addressPackImportSnapshot,
+                    onRetry = { onRetryAddressPackImport?.invoke() },
+                    featureFlags = featureFlags,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
             CreateRouteForm(
                 onCreateRoute = onCreateRoute,
                 autocomplete = autocomplete,
@@ -121,6 +134,14 @@ internal fun RouteSheetBody(
             if (MapHomeCatalog.showsCreateRouteForm(sheetValue)) {
                 if (route.hasEndpoints) {
                     RouteEndpointsSummary(route = route)
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                if (AddressPackImportCatalog.shouldShow(featureFlags, addressPackImportSnapshot)) {
+                    AddressPackImportIndicator(
+                        snapshot = addressPackImportSnapshot,
+                        onRetry = { onRetryAddressPackImport?.invoke() },
+                        featureFlags = featureFlags,
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
                 AddFindStopsSection(

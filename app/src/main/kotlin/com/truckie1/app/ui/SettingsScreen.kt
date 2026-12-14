@@ -37,6 +37,7 @@ import com.truckie1.app.settings.NavigationAppStore
 import com.truckie1.app.settings.ThemeAppearanceMode
 import com.truckie1.app.settings.ThemeAppearanceStore
 import com.truckie1.app.settings.TollPreferenceRepository
+import com.truckie1.app.trips.AddressPackImportSnapshot
 import com.truckie1.flags.LocalFeatureFlags
 import com.truckie1.routing.TollPreference
 import com.truckie1.routing.TollPreferencePolicy
@@ -80,6 +81,9 @@ fun SettingsScreen(
     tollPreferenceStore: TollPreferenceRepository? = null,
     themeAppearanceStore: ThemeAppearanceStore? = null,
     onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)? = null,
+    /** ATNA-146: address pack download/import progress (CabView). */
+    addressPackImportSnapshot: AddressPackImportSnapshot = AddressPackImportSnapshot.idle(),
+    onRetryAddressPackImport: (() -> Unit)? = null,
 ) {
     val cabView = featureFlags?.let { CabViewCatalog.isEnabled(it) } == true
     if (cabView) {
@@ -100,6 +104,8 @@ fun SettingsScreen(
             tollPreferenceStore = tollPreferenceStore,
             themeAppearanceStore = themeAppearanceStore,
             onAppearanceChanged = onAppearanceChanged,
+            addressPackImportSnapshot = addressPackImportSnapshot,
+            onRetryAddressPackImport = onRetryAddressPackImport,
         )
         return
     }
@@ -197,8 +203,18 @@ private fun CabViewSettingsContent(
     tollPreferenceStore: TollPreferenceRepository?,
     themeAppearanceStore: ThemeAppearanceStore?,
     onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)?,
+    addressPackImportSnapshot: AddressPackImportSnapshot,
+    onRetryAddressPackImport: (() -> Unit)?,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
+        if (AddressPackImportCatalog.shouldShow(featureFlags, addressPackImportSnapshot)) {
+            AddressPackImportIndicator(
+                snapshot = addressPackImportSnapshot,
+                onRetry = { onRetryAddressPackImport?.invoke() },
+                featureFlags = featureFlags,
+            )
+            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+        }
         if (showNavigationAppPicker && navigationAppStore != null && navigationAppQuery != null) {
             NavigationAppPickerSection(
                 store = navigationAppStore,

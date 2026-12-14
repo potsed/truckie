@@ -86,7 +86,7 @@ class FullGnafAddressPackTest {
             }
         """.trimIndent()
         val gzipped = gzip(json.toByteArray(Charsets.UTF_8))
-        val downloader = UrlAddressPackDownloader { gzipped }
+        val downloader = UrlAddressPackDownloader(openStream = { gzipped })
         val manifest = OwnedAddressPack.statePackSpecs()
             .first { it.state == "ACT" }
             .toManifest()
