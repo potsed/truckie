@@ -144,7 +144,7 @@ class PackageManagerNavigationAppQuery(
                 val pkg = info.activityInfo?.packageName ?: continue
                 if (pkg == "com.truckie1.app") continue
                 if (seen.containsKey(pkg)) continue
-                val label = info.loadLabel(packageManager)?.toString()?.takeIf { it.isNotBlank() } ?: pkg
+                val label = info.loadLabel(packageManager).toString().takeIf { it.isNotBlank() } ?: pkg
                 seen[pkg] = InstalledNavigationApp(packageName = pkg, label = label)
             }
         }
