@@ -24,6 +24,12 @@ Feature: Async Valhalla and Nominatim routing I/O
     Then suggestions resolve via a coroutine / LaunchedEffect path
     And the Nominatim HTTP client is not invoked from Compose remember
 
+  Scenario: Owned G-NAF pack suggest also hops off main (Project Butter)
+    Given ff_owned_address_pack and ff_async_routing_io are enabled
+    When the driver types an address on map home
+    Then OwnedAddressAutocomplete.suggest hops to an IO dispatcher before SQLite
+    And MapHomeRoute does not recreate the autocomplete factory on every uiTick
+
   Scenario: Map polyline and Navigate use async PathRouter legs
     Given ff_async_routing_io is enabled
     And an active route with verified endpoints and vehicle

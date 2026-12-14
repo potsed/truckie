@@ -219,7 +219,9 @@ internal fun MapHomeRouteContent(
         canNavigatePrimary = { destination ->
             NavChromeCatalog.canNavigate(destination, app.featureFlags)
         },
-        autocomplete = remember(app, uiTick) {
+        // Project Butter: do not recreate on uiTick — opening SQLite + loadActive
+        // on every GPS bump caused main-thread jank while typing / panning.
+        autocomplete = remember(app, app.featureFlags) {
             AddressAutocompleteFactory.create(
                 context = context,
                 flags = app.featureFlags,

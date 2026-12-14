@@ -21,7 +21,7 @@ import java.nio.charset.StandardCharsets
 class AddressPackSqliteStore(
     context: Context,
     dbName: String = DB_NAME,
-) {
+) : AddressPackSqliteSuggest {
     private val db: SQLiteDatabase =
         context.applicationContext.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null)
 
@@ -68,7 +68,7 @@ class AddressPackSqliteStore(
         )
     }
 
-    fun importedStates(): Set<String> {
+    override fun importedStates(): Set<String> {
         val out = linkedSetOf<String>()
         db.rawQuery("SELECT state FROM state_meta", null).use { c ->
             while (c.moveToNext()) out += c.getString(0)
@@ -140,7 +140,7 @@ class AddressPackSqliteStore(
         return count
     }
 
-    fun suggest(query: String, limit: Int = AddressPackIndex.DEFAULT_LIMIT): List<AddressSuggestion> {
+    override fun suggest(query: String, limit: Int): List<AddressSuggestion> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return emptyList()
         val premise = AddressPremiseParser.parse(trimmed)
