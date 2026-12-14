@@ -111,12 +111,14 @@ merging millions of rows into one in-memory AU list.
 Client (`ff_owned_address_pack` on by default):
 
 - `loadActive` — on-device only (bundled sample → `filesDir/address_packs/`)
-- Cold start (`TruckieApp`) — `AddressPackImportRunner.refreshAll` downloads every
-  full state `.json.gz` when newer than the per-state snapshot
+- Cold start (`TruckieApp`) — enqueues `AddressPackImportWorker` (WorkManager +
+  foreground notification). Nearest-first state order from last-known location;
+  chunked SQLite checkpoints resume after kill; finished states are searchable immediately.
 - CabView progress — `AddressPackImportIndicator` in **Settings** and while **adding a stop**
   (per-state `QLD · 3/8` / percent bar; Done `8/8`; Failed + **Retry**). No commentary copy.
-- Project Butter — import thread uses `THREAD_PRIORITY_BACKGROUND`; SQLite **WAL** so suggest
-  readers are not blocked by long per-state writes; progress listeners post to the **main** looper.
+- Project Butter — WorkManager import at `THREAD_PRIORITY_BACKGROUND`; SQLite **WAL** so suggest
+  readers are not blocked; progress listeners post to the **main** looper.
+  See also [project-butter.md](project-butter.md).
 - `UrlAddressPackDownloader` **streams** each `.json.gz` to disk, gunzips, imports into SQLite (no multi‑hundred‑MiB `ByteArray` peak)
 - Autocomplete: `OwnedAddressAutocomplete` — SQLite G-NAF hits are SoT; Nominatim typeahead on miss; bootstrap street-only must not lock typeahead
 - One search path: `AddressPackSqliteStore` (full AU) + bootstrap `AddressPackIndex` until import finishes

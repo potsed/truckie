@@ -149,3 +149,12 @@ Feature: Owned AU address pack (G-NAF source of truth)
     And the G-NAF SQLite index uses write-ahead logging
     And progress listener callbacks are posted to the main looper
     And suggest readers are not blocked by default journal locking during import
+
+  Scenario: Pack import is background resumable and nearest-first (Project Butter)
+    Given ff_owned_address_pack is enabled
+    When the app schedules G-NAF pack import
+    Then import runs via WorkManager with a foreground notification (not tied to a screen)
+    And states are ordered nearest-first from last-known location (else rego state, else catalog order)
+    And each state commits chunk checkpoints so a kill resumes without restarting from zero
+    And a finished state is immediately searchable while others continue
+    And progress completed/total stays accurate across resume
