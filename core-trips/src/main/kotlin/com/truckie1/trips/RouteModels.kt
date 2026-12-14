@@ -17,6 +17,7 @@ enum class RouteStatus {
     DRAFT,
     ACTIVE,
     COMPLETED,
+    CANCELLED,
 }
 
 enum class RouteDateChoice {
@@ -61,6 +62,8 @@ data class Route(
     val start: RouteEndpoint? = null,
     val end: RouteEndpoint? = null,
     val stops: List<RouteStop> = emptyList(),
+    /** Active vehicle rego when the route was created or last opened; null if unknown. */
+    val vehicleRego: String? = null,
 ) {
     val hasEndpoints: Boolean
         get() = start != null && end != null

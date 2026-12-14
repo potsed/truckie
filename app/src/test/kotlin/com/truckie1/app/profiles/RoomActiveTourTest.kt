@@ -104,4 +104,33 @@ class RoomActiveTourTest {
         assertTrue(second.stops().isEmpty())
         assertNull(second.lastOptimizeMode)
     }
+
+    @Test
+    fun keepsPreviousRouteInLibraryWhenCreatingAnother() {
+        val first = RoomActiveTour(db.activeTourDao())
+        first.createRoute(
+            name = "First job",
+            dateChoice = RouteDateChoice.TODAY,
+            today = today,
+            start = RouteEndpoint("A", -27.0, 153.0),
+            end = RouteEndpoint("B", -27.1, 153.1),
+            vehicleRego = "ABC123",
+        )
+        first.createRoute(
+            name = "Second job",
+            dateChoice = RouteDateChoice.TOMORROW,
+            today = today,
+            start = RouteEndpoint("C", -27.2, 153.2),
+            end = RouteEndpoint("D", -27.3, 153.3),
+            vehicleRego = "ABC123",
+        )
+        assertEquals(2, first.listRoutes().size)
+        assertEquals("Second job", first.activeRoute()!!.name)
+
+        val second = RoomActiveTour(db.activeTourDao())
+        assertEquals(2, second.listRoutes().size)
+        assertEquals("Second job", second.activeRoute()!!.name)
+        assertTrue(second.openRoute(second.listRoutes().first { it.name == "First job" }.id))
+        assertEquals("First job", second.activeRoute()!!.name)
+    }
 }

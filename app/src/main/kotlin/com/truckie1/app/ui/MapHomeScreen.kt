@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.BottomSheetDefaults
@@ -162,6 +163,7 @@ fun MapHomeScreen(
         com.truckie1.app.trips.AddressPackImportSnapshot.idle(),
     onRetryAddressPackImport: (() -> Unit)? = null,
     featureFlags: com.truckie1.flags.LocalFeatureFlags? = null,
+    existingRouteCountOnDate: (java.time.LocalDate) -> Int = { 0 },
     modifier: Modifier = Modifier,
 ) {
     var followState by remember { mutableStateOf(MapLocationFollow.initial()) }
@@ -253,6 +255,7 @@ fun MapHomeScreen(
             onNavigatePrimary = onNavigatePrimary,
             canNavigatePrimary = canNavigatePrimary,
             cabViewEnabled = cabViewEnabled,
+            featureFlags = featureFlags,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .statusBarsPadding()
@@ -404,6 +407,7 @@ fun MapHomeScreen(
                         addressPackImportSnapshot = addressPackImportSnapshot,
                         onRetryAddressPackImport = onRetryAddressPackImport,
                         featureFlags = featureFlags,
+                        existingRouteCountOnDate = existingRouteCountOnDate,
                         modifier = Modifier
                             .weight(1f, fill = true)
                             .fillMaxWidth()
@@ -535,6 +539,7 @@ private fun MapHomeOverflowMenu(
     onNavigatePrimary: (TruckiePrimaryDestination) -> Unit,
     canNavigatePrimary: (TruckiePrimaryDestination) -> Boolean,
     cabViewEnabled: Boolean = false,
+    featureFlags: com.truckie1.flags.FeatureFlags? = null,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -566,44 +571,19 @@ private fun MapHomeOverflowMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            val items = buildList {
-                add(
-                    Triple(
-                        TruckiePrimaryDestination.PLAN_TRIP,
-                        Icons.Filled.Place,
-                        R.string.nav_plan_trip,
-                    ),
-                )
-                add(
-                    Triple(
-                        TruckiePrimaryDestination.VEHICLES,
-                        Icons.Filled.DirectionsCar,
-                        R.string.nav_vehicles,
-                    ),
-                )
-                if (cabViewEnabled) {
-                    add(
-                        Triple(
-                            TruckiePrimaryDestination.DRIVER,
-                            Icons.Filled.Person,
-                            R.string.nav_driver,
-                        ),
-                    )
-                }
-                add(
-                    Triple(
-                        TruckiePrimaryDestination.SETTINGS,
-                        Icons.Filled.Settings,
-                        R.string.nav_settings,
-                    ),
-                )
-            }
-            items.forEach { (destination, icon, labelRes) ->
+            val destinations = ViewCancelRoutesCatalog.overflowDestinations(
+                cabViewEnabled = cabViewEnabled,
+                flags = featureFlags,
+            )
+            destinations.forEach { destination ->
                 val enabled = canNavigatePrimary(destination)
                 DropdownMenuItem(
-                    text = { Text(stringResource(labelRes)) },
+                    text = { Text(stringResource(destination.labelRes)) },
                     leadingIcon = {
-                        Icon(imageVector = icon, contentDescription = null)
+                        Icon(
+                            imageVector = overflowIcon(destination),
+                            contentDescription = null,
+                        )
                     },
                     enabled = enabled,
                     onClick = {
@@ -614,6 +594,15 @@ private fun MapHomeOverflowMenu(
             }
         }
     }
+}
+
+private fun overflowIcon(destination: TruckiePrimaryDestination): ImageVector = when (destination) {
+    TruckiePrimaryDestination.VEHICLES -> Icons.Filled.DirectionsCar
+    TruckiePrimaryDestination.ROUTES -> Icons.Filled.Route
+    TruckiePrimaryDestination.PLAN_TRIP -> Icons.Filled.Place
+    TruckiePrimaryDestination.DRIVER -> Icons.Filled.Person
+    TruckiePrimaryDestination.SETTINGS -> Icons.Filled.Settings
+    TruckiePrimaryDestination.HOME -> Icons.Filled.Place
 }
 
 internal fun nearestSheetValue(fraction: Float): RouteSheetValue {

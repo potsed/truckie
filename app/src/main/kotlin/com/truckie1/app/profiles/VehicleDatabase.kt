@@ -12,8 +12,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  *
  * Version 2 adds route persistence. Version 3 adds boolean electronic toll tag
  * (ATNA-131). Version 4 replaces that boolean with optional e-TAG serial
- * [electronicTollTagSerial] (ATNA-132). Migrations are the primary upgrade
- * path; destructive fallback is **not** the sole migration story.
+ * [electronicTollTagSerial] (ATNA-132). Version 5 adds [RouteEntity.vehicleRego]
+ * for Routes list (ATNA-161). Migrations are the primary upgrade path;
+ * destructive fallback is **not** the sole migration story.
  * Production builder does **not** [allowMainThreadQueries] — DAOs are suspend.
  *
  * Schema JSON is exported under `app/schemas/` (`exportSchema = true`).
@@ -27,7 +28,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RouteCargoEntity::class,
         ActiveTourMetaEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class VehicleDatabase : RoomDatabase() {
@@ -38,8 +39,8 @@ abstract class VehicleDatabase : RoomDatabase() {
         /** On-device Room file — excluded from cloud backup (ATNA-96 / PlayBackupPolicy). */
         const val DATABASE_NAME: String = "truckie_vehicles.db"
 
-        /** Schema version with electronic toll tag serial on vehicles (ATNA-132). */
-        const val VERSION: Int = 4
+        /** Schema version with route vehicleRego (ATNA-161). */
+        const val VERSION: Int = 5
         /**
          * Vehicles-only v1 → v2 with routes / stops / cargo / active_tour_meta.
          * Existing vehicle rows are preserved.
@@ -177,9 +178,19 @@ abstract class VehicleDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v4 → v5: optional vehicleRego on routes for Routes list (ATNA-161).
+         * Existing rows stay NULL until the driver creates or opens a route.
+         */
+        val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `routes` ADD COLUMN `vehicleRego` TEXT")
+            }
+        }
+
         fun build(context: Context, name: String = DATABASE_NAME): VehicleDatabase =
             Room.databaseBuilder(context.applicationContext, VehicleDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
 
         /**

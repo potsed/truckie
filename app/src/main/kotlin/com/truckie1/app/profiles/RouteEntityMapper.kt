@@ -26,6 +26,7 @@ object RouteEntityMapper {
         endAddress = route.end?.addressLabel,
         endLatitude = route.end?.latitude,
         endLongitude = route.end?.longitude,
+        vehicleRego = route.vehicleRego,
     )
 
     fun toStopEntities(routeId: String, stops: List<RouteStop>): List<RouteStopEntity> =
@@ -76,6 +77,7 @@ object RouteEntityMapper {
             entity.endLatitude,
             entity.endLongitude,
         ),
+        vehicleRego = entity.vehicleRego,
         stops = stopEntities.sortedBy { it.stopOrder }.map { stop ->
             RouteStop(
                 id = stop.id,

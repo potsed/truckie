@@ -24,6 +24,8 @@ enum class TruckiePrimaryDestination(
         R.string.nav_plan_trip_cd,
     ),
     VEHICLES("vehicles", R.string.nav_vehicles, R.string.vehicle_profiles),
+    /** Routes list — overflow menu (ATNA-161); product area between Vehicles and Navigation. */
+    ROUTES("routes", R.string.nav_routes, R.string.routes_title, R.string.nav_routes_cd),
     DRIVER("driver", R.string.nav_driver, R.string.driver_title),
     SETTINGS("settings", R.string.nav_settings, R.string.settings),
 }
@@ -75,6 +77,7 @@ object NavChromeCatalog {
     fun requiredFlag(destination: TruckiePrimaryDestination): String? = when (destination) {
         TruckiePrimaryDestination.PLAN_TRIP -> FlagKeys.MULTI_STOP
         TruckiePrimaryDestination.VEHICLES -> FlagKeys.VEHICLE_PROFILES
+        TruckiePrimaryDestination.ROUTES -> FlagKeys.VIEW_CANCEL_ROUTES
         TruckiePrimaryDestination.DRIVER -> FlagKeys.CABVIEW_REDESIGN
         TruckiePrimaryDestination.HOME,
         TruckiePrimaryDestination.SETTINGS,
@@ -90,6 +93,7 @@ object NavChromeCatalog {
         TruckiePrimaryDestination.HOME -> TruckieRoutes.HOME
         TruckiePrimaryDestination.PLAN_TRIP -> TruckieRoutes.PLAN_TRIP
         TruckiePrimaryDestination.VEHICLES -> TruckieRoutes.VEHICLES
+        TruckiePrimaryDestination.ROUTES -> TruckieRoutes.ROUTES
         TruckiePrimaryDestination.DRIVER -> TruckieRoutes.DRIVER
         TruckiePrimaryDestination.SETTINGS -> TruckieRoutes.SETTINGS
     }
@@ -107,6 +111,7 @@ object NavChromeCatalog {
             TruckieRoutes.VEHICLES,
             TruckieRoutes.VEHICLE_EDIT,
             -> TruckiePrimaryDestination.VEHICLES
+            TruckieRoutes.ROUTES -> TruckiePrimaryDestination.ROUTES
             TruckieRoutes.DRIVER -> TruckiePrimaryDestination.DRIVER
             TruckieRoutes.SETTINGS,
             TruckieRoutes.LICENSES,
@@ -149,8 +154,8 @@ object NavChromeCatalog {
         showGlobalChromeForRoute(route, mapHomeEnabled)
 
     /**
-     * CabView map-first: primary tabs (Trip / Vehicles / Settings / Driver) opened
-     * from the overflow menu still show Up so the driver can return to the map.
+     * CabView map-first: primary tabs (Trip / Vehicles / Routes / Settings / Driver)
+     * opened from the overflow menu still show Up so the driver can return to the map.
      * Flag off keeps the prior bottom-nav rule (no Up on primary roots).
      */
     fun canNavigateUp(route: String?, cabViewEnabled: Boolean = false): Boolean {
@@ -165,6 +170,8 @@ object TruckieRoutes {
     const val HOME = "home"
     const val PLAN_TRIP = "plan_trip"
     const val VEHICLES = "vehicles"
+    /** Routes list (`ff_view_cancel_routes`, ATNA-161) — overflow menu. */
+    const val ROUTES = "routes"
     const val SETTINGS = "settings"
     /** CabView Driver placeholder. */
     const val DRIVER = "driver"

@@ -136,6 +136,12 @@ class ReadOnlyActiveTour(
 ) : ActiveTourFacade {
     override fun activeRoute(): Route? = inner.activeRoute()
 
+    override fun listRoutes(): List<Route> = inner.listRoutes()
+
+    override fun routeById(id: String): Route? = inner.routeById(id)
+
+    override fun countRoutesOnDate(epochDay: Long): Int = inner.countRoutesOnDate(epochDay)
+
     override fun createRoute(
         name: String?,
         dateChoice: RouteDateChoice,
@@ -143,6 +149,7 @@ class ReadOnlyActiveTour(
         customDate: LocalDate?,
         start: RouteEndpoint?,
         end: RouteEndpoint?,
+        vehicleRego: String?,
     ): Route {
         return inner.activeRoute()
             ?: error("Demo route repository has no active route")
@@ -167,6 +174,12 @@ class ReadOnlyActiveTour(
     override fun replaceActive(route: Route?) {
         // Demo mode: structural writes blocked.
     }
+
+    override fun openRoute(id: String): Boolean = inner.openRoute(id)
+
+    override fun cancelRoute(id: String): Boolean = false
+
+    override fun deleteRoute(id: String): Boolean = false
 
     override var lastOptimizeMode: OptimizeMode?
         get() = inner.lastOptimizeMode

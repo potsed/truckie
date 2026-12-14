@@ -70,6 +70,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_settings_disclaimer` | Settings safety disclaimer (ATNA-96): not a permit; roadside signs override packs; verify with NHVR / road authorities; on-board weight is guidance only (not a hard lock). Play / select-user | **on** (defaults on) |
 | `ff_licenses_page` | Settings → Licenses (ATNA-116): curated third-party inventory from `assets/licenses/third_party.json`; OSM/OFM attribution also on map. Legal / attribution surface | **on** (defaults on) |
 | `ff_cabview_redesign` | CabView Stitch redesign (ATNA-149): navy/amber cab-mount UI, Plus Jakarta Sans + Inter, Map home / Navigate / Settings restyle, dismissible legal bridge notice, commentary-free chrome. Flag off restores previous Material look. See `docs/cabview-redesign.md` | **off** (on in debug; seed in prod once approved) |
+| `ff_view_cancel_routes` | View and cancel routes (ATNA-161): app-menu Routes entry + list (name, date, start–end, stops count, vehicle); open sets active; cancel/delete with confirm (including active). Room keeps saved-routes library. See `docs/view-cancel-routes.md`, `features/view_cancel_routes.feature` | **on** (defaults on; on in debug) |
 
 ## Architecture (not a separate ship toggle)
 

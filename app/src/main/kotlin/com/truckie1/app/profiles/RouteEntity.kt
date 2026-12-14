@@ -21,6 +21,8 @@ data class RouteEntity(
     val endAddress: String?,
     val endLatitude: Double?,
     val endLongitude: Double?,
+    /** Vehicle rego stamped at create / open; null on legacy rows. */
+    val vehicleRego: String? = null,
 )
 
 /**

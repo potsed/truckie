@@ -36,6 +36,7 @@ class MapHomeController(
     private val activeVehicleHeightM: () -> Double?,
     private val clearanceBufferM: () -> Double,
     private val stopIdFactory: () -> String = { newStopId() },
+    private val activeVehicleRego: () -> String? = { null },
 ) {
     var sheetValue: RouteSheetValue = RouteSheetValue.Peek
         private set
@@ -105,6 +106,7 @@ class MapHomeController(
             customDate = input.customDate,
             start = start,
             end = end,
+            vehicleRego = activeVehicleRego(),
         )
         navigateSession.clear()
         polylineSession.clear()
