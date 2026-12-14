@@ -57,6 +57,7 @@ import com.truckie1.app.ui.MapOverlayZOrderCatalog
 import com.truckie1.app.ui.SettingsDisclaimerCatalog
 import com.truckie1.app.ui.StopCrudCatalog
 import com.truckie1.app.ui.TollsCatalog
+import com.truckie1.app.ui.ViewCancelRoutesCatalog
 import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
 import com.truckie1.maps.MapLibreNativeEngine
@@ -290,6 +291,11 @@ class TruckieApp : Application() {
         featureFlags.seedIfAbsent(
             FlagKeys.STOP_CRUD,
             StopCrudCatalog.DEFAULT_ENABLED,
+        )
+        // ATNA-161: view / cancel routes list — defaults on.
+        featureFlags.seedIfAbsent(
+            FlagKeys.VIEW_CANCEL_ROUTES,
+            ViewCancelRoutesCatalog.DEFAULT_ENABLED,
         )
         // ATNA-7: Toll preferences Settings + Valhalla costing — defaults on.
         featureFlags.seedIfAbsent(

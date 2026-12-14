@@ -68,8 +68,10 @@ object PrimaryNavigation {
             TruckieRoutes.SETTINGS,
             TruckieRoutes.LICENSES,
             -> TruckieRoutes.SETTINGS
-            // Driver is overflow-only; deep links still mount under Home start.
-            TruckieRoutes.DRIVER -> TruckieRoutes.HOME
+            // Routes / Driver are overflow-only; deep links still mount under Home start.
+            TruckieRoutes.ROUTES,
+            TruckieRoutes.DRIVER,
+            -> TruckieRoutes.HOME
             else -> TruckieRoutes.HOME
         }
     }

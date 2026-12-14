@@ -46,6 +46,7 @@ internal fun MapHomeRouteContent(
                     ?.let { app.vehicleProfiles.findByRego(it)?.heightM }
             },
             clearanceBufferM = { app.clearanceBufferM },
+            activeVehicleRego = { app.vehicleProfiles.activeRego },
         )
     }
     // Force recomposition when controller mutates (plain vars, not Snapshot state).
@@ -262,6 +263,9 @@ internal fun MapHomeRouteContent(
         addressPackImportSnapshot = rememberAddressPackImportSnapshot(app.addressPackImport),
         onRetryAddressPackImport = { app.retryAddressPackImport() },
         featureFlags = app.featureFlags,
+        existingRouteCountOnDate = { date ->
+            app.routeSession.countRoutesOnDate(date.toEpochDay())
+        },
         modifier = Modifier.fillMaxSize(),
     )
 }

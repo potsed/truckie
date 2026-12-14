@@ -41,9 +41,9 @@ See also: `features/settings_home_nav.feature`, `features/legacy_activity_retire
 | Vehicles | Vehicles | `vehicles` | `ff_vehicle_profiles` |
 | Settings | Settings | `settings` | — |
 
-Secondary routes (no bottom bar; TopAppBar back): `add_stop`, `vehicle_edit`, `blocked_route/...`.
+Secondary routes (no bottom bar; TopAppBar back): `add_stop`, `vehicle_edit`, `blocked_route/...`, `routes` (`ff_view_cancel_routes`, ATNA-161 — overflow menu; product areas Vehicles → Routes → Trip → Driver → Settings).
 
-Header titles: Truckie · Trip stops · Vehicle profiles · Settings.
+Header titles: Truckie · Trip stops · Vehicle profiles · Routes · Settings.
 
 When `ff_map_home` is off, Home is the list-first summary **inside** the same NavHost
 (not a parallel Activity host).

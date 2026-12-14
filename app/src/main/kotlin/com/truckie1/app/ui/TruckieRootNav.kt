@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -247,6 +248,15 @@ fun TruckieRootApp(
                     )
                 }
             }
+            composable(TruckieRoutes.ROUTES) {
+                RootFillBody {
+                    RoutesListRoute(
+                        app = app,
+                        demoRevision = demoRevision,
+                        onOpened = { goPrimary(TruckiePrimaryDestination.HOME) },
+                    )
+                }
+            }
             composable(TruckieRoutes.SETTINGS) {
                 val addressPackImportSnapshot = rememberAddressPackImportSnapshot(app.addressPackImport)
                 RootScrollBody {
@@ -402,6 +412,7 @@ private fun rootTitle(baseRoute: String): String = when (baseRoute) {
     TruckieRoutes.HOME -> stringResource(R.string.home_title)
     TruckieRoutes.PLAN_TRIP -> stringResource(R.string.trip_stops)
     TruckieRoutes.VEHICLES -> stringResource(R.string.vehicle_profiles)
+    TruckieRoutes.ROUTES -> stringResource(R.string.routes_title)
     TruckieRoutes.DRIVER -> stringResource(R.string.driver_title)
     TruckieRoutes.SETTINGS -> stringResource(R.string.settings)
     TruckieRoutes.LICENSES -> stringResource(R.string.licenses_title)
@@ -455,6 +466,7 @@ private fun TruckiePrimaryDestination.rootIcon(): ImageVector = when (this) {
     TruckiePrimaryDestination.HOME -> Icons.Filled.Home
     TruckiePrimaryDestination.PLAN_TRIP -> Icons.Filled.Place
     TruckiePrimaryDestination.VEHICLES -> Icons.Filled.DirectionsCar
+    TruckiePrimaryDestination.ROUTES -> Icons.Filled.Route
     TruckiePrimaryDestination.DRIVER -> Icons.Filled.Person
     TruckiePrimaryDestination.SETTINGS -> Icons.Filled.Settings
 }
@@ -485,7 +497,9 @@ private fun openStartRoute(
         TruckieRoutes.BLOCKED_ROUTE,
         -> TruckieRoutes.PLAN_TRIP
         TruckieRoutes.VEHICLE_EDIT -> TruckieRoutes.VEHICLES
-        TruckieRoutes.DRIVER -> TruckieRoutes.HOME
+        TruckieRoutes.ROUTES,
+        TruckieRoutes.DRIVER,
+        -> TruckieRoutes.HOME
         TruckieRoutes.LICENSES -> TruckieRoutes.SETTINGS
         else -> TruckieRoutes.HOME
     }

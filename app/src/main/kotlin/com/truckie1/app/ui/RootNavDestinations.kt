@@ -240,6 +240,56 @@ internal fun ColumnScope.VehicleListRoute(
 }
 
 @Composable
+internal fun ColumnScope.RoutesListRoute(
+    app: TruckieApp,
+    demoRevision: Int = 0,
+    onOpened: () -> Unit,
+) {
+    var rows by remember { mutableStateOf(emptyList<com.truckie1.trips.RouteListRow>()) }
+    val allowCancel = ViewCancelRoutesCatalog.allowsCancelOrDelete(app.featureFlags)
+
+    fun bindList() {
+        val activeId = app.routeSession.activeRoute()?.id
+        rows = app.routeSession.listRoutes().map { route ->
+            val vehicleLabel = route.vehicleRego
+                ?.let { rego ->
+                    app.vehicleProfiles.findByRego(rego)
+                        ?.let { "${it.rego} · ${it.nickname}" }
+                        ?: rego
+                }
+                .orEmpty()
+            com.truckie1.trips.RouteListRow.from(
+                route = route,
+                vehicleLabel = vehicleLabel,
+                isActive = route.id == activeId,
+            )
+        }
+    }
+
+    LaunchedEffect(demoRevision) { bindList() }
+
+    RoutesListScreen(
+        rows = rows,
+        allowCancelOrDelete = allowCancel,
+        onOpen = { row ->
+            if (!ViewCancelRoutesCatalog.allowsOpen(app.featureFlags)) return@RoutesListScreen
+            if (app.routeSession.openRoute(row.id)) {
+                onOpened()
+            }
+        },
+        onCancelOrDelete = { row ->
+            if (!allowCancel) return@RoutesListScreen
+            if (row.isActive) {
+                app.routeSession.cancelRoute(row.id)
+            } else {
+                app.routeSession.deleteRoute(row.id)
+            }
+            bindList()
+        },
+    )
+}
+
+@Composable
 internal fun ColumnScope.AddStopRoute(
     app: TruckieApp,
     onSaved: () -> Unit,

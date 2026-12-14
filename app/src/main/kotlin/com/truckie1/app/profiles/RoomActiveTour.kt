@@ -14,13 +14,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
 /**
- * Room-backed [ActiveTourFacade] (ATNA-89 / P1-4).
+ * Room-backed [ActiveTourFacade] (ATNA-89 / P1-4 / ATNA-161).
  *
- * [ActiveTourSession] remains the in-process editable SoT; every mutation
- * write-throughs to [ActiveTourDao] on [io]. Hydrates once at construction
- * so process death restores the active route. Demo mode does **not** use this.
+ * [ActiveTourSession] remains the in-process editable SoT (active + saved library);
+ * every mutation write-throughs to [ActiveTourDao] on [io]. Hydrates once at
+ * construction so process death restores saved routes and the active pointer.
+ * Demo mode does **not** use this.
  *
- * Gherkin: features/room_route_persist.feature
+ * Gherkin: features/room_route_persist.feature, features/view_cancel_routes.feature
  */
 class RoomActiveTour(
     private val dao: ActiveTourDao,
@@ -34,14 +35,15 @@ class RoomActiveTour(
 
     private fun hydrate() {
         val snapshot = db { dao.loadActiveTour() }
-        session.replaceActive(snapshot.route)
+        session.replaceLibrary(snapshot.routes, snapshot.route?.id)
         session.lastOptimizeMode = snapshot.lastOptimizeMode
     }
 
     private fun persist() {
         db {
-            dao.replaceActiveTour(
-                route = session.activeRoute(),
+            dao.persistLibrary(
+                routes = session.listRoutes(),
+                activeRouteId = session.activeRoute()?.id,
                 lastOptimizeMode = session.lastOptimizeMode,
             )
         }
@@ -53,6 +55,12 @@ class RoomActiveTour(
 
     override fun activeRoute(): Route? = session.activeRoute()
 
+    override fun listRoutes(): List<Route> = session.listRoutes()
+
+    override fun routeById(id: String): Route? = session.routeById(id)
+
+    override fun countRoutesOnDate(epochDay: Long): Int = session.countRoutesOnDate(epochDay)
+
     override fun createRoute(
         name: String?,
         dateChoice: RouteDateChoice,
@@ -60,6 +68,7 @@ class RoomActiveTour(
         customDate: LocalDate?,
         start: RouteEndpoint?,
         end: RouteEndpoint?,
+        vehicleRego: String?,
     ): Route {
         val route = session.createRoute(
             name = name,
@@ -68,6 +77,7 @@ class RoomActiveTour(
             customDate = customDate,
             start = start,
             end = end,
+            vehicleRego = vehicleRego,
         )
         persist()
         return route
@@ -96,6 +106,24 @@ class RoomActiveTour(
     override fun replaceActive(route: Route?) {
         session.replaceActive(route)
         persist()
+    }
+
+    override fun openRoute(id: String): Boolean {
+        val ok = session.openRoute(id)
+        if (ok) persist()
+        return ok
+    }
+
+    override fun cancelRoute(id: String): Boolean {
+        val ok = session.cancelRoute(id)
+        if (ok) persist()
+        return ok
+    }
+
+    override fun deleteRoute(id: String): Boolean {
+        val ok = session.deleteRoute(id)
+        if (ok) persist()
+        return ok
     }
 
     // --- TripRepository ---

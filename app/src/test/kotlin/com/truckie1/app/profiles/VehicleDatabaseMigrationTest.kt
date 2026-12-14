@@ -33,7 +33,7 @@ class VehicleDatabaseMigrationTest {
         assertFalse(RoomRoutePersistCatalog.destructiveMigrationIsSoleStory)
         assertFalse(RoomRoutePersistCatalog.productionAllowsMainThreadQueries)
         assertTrue(RoomRoutePersistCatalog.exportSchemaEnabled)
-        assertEquals(4, VehicleDatabase.VERSION)
+        assertEquals(5, VehicleDatabase.VERSION)
     }
 
     @Test
@@ -111,6 +111,7 @@ class VehicleDatabaseMigrationTest {
                 VehicleDatabase.MIGRATION_1_2,
                 VehicleDatabase.MIGRATION_2_3,
                 VehicleDatabase.MIGRATION_3_4,
+                VehicleDatabase.MIGRATION_4_5,
             )
             .build()
 
@@ -128,11 +129,14 @@ class VehicleDatabaseMigrationTest {
                 today = LocalDate.of(2026, 11, 28),
                 start = RouteEndpoint("Start", -27.4, 153.0),
                 end = RouteEndpoint("End", -27.5, 153.1),
+                vehicleRego = "ABC123",
             )
             assertEquals("After migrate", tour.activeRoute()!!.name)
+            assertEquals("ABC123", tour.activeRoute()!!.vehicleRego)
 
             val hydrated = RoomActiveTour(roomDb.activeTourDao())
             assertEquals("After migrate", hydrated.activeRoute()!!.name)
+            assertEquals("ABC123", hydrated.activeRoute()!!.vehicleRego)
             assertEquals("ABC123", vehicles.activeRego)
         } finally {
             roomDb.close()
@@ -213,7 +217,7 @@ class VehicleDatabaseMigrationTest {
         FrameworkSQLiteOpenHelperFactory().create(config).writableDatabase.close()
 
         val roomDb = Room.databaseBuilder(context, VehicleDatabase::class.java, dbName)
-            .addMigrations(VehicleDatabase.MIGRATION_3_4)
+            .addMigrations(VehicleDatabase.MIGRATION_3_4, VehicleDatabase.MIGRATION_4_5)
             .build()
 
         try {

@@ -81,6 +81,7 @@ class CabViewPhase3CatalogTest {
     @Test
     fun cabViewUpNavigationFromPrimaryTabs() {
         assertTrue(NavChromeCatalog.canNavigateUp(TruckieRoutes.VEHICLES, cabViewEnabled = true))
+        assertTrue(NavChromeCatalog.canNavigateUp(TruckieRoutes.ROUTES, cabViewEnabled = true))
         assertTrue(NavChromeCatalog.canNavigateUp(TruckieRoutes.SETTINGS, cabViewEnabled = true))
         assertTrue(NavChromeCatalog.canNavigateUp(TruckieRoutes.DRIVER, cabViewEnabled = true))
         assertFalse(NavChromeCatalog.canNavigateUp(TruckieRoutes.HOME, cabViewEnabled = true))

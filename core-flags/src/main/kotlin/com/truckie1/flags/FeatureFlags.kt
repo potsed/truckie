@@ -290,6 +290,12 @@ object FlagKeys {
      * once approved. Flag off restores the previous Material look.
      */
     const val CABVIEW_REDESIGN = "ff_cabview_redesign"
+    /**
+     * View and cancel routes (ATNA-161): Routes menu entry + list (name, date,
+     * start–end, stops count, vehicle), open to make active, cancel/delete with
+     * confirm (including active). Defaults on (prod + debug).
+     */
+    const val VIEW_CANCEL_ROUTES = "ff_view_cancel_routes"
 }
 
 /**
