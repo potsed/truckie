@@ -59,6 +59,8 @@ internal class MapLibreHost(
     private var lastFollowFix: Location? = null
     /** Avoid redundant applyStyle when appearance is unchanged. */
     private var appliedAppearance: NavigateLocationPointerCatalog.LocationAppearance? = null
+    /** Project Butter: skip unchanged bridge/stop/route GeoJSON payloads. */
+    private val geoJsonGate = OverlayGeoJsonApplyGate()
 
     companion object {
         /** MapLibreMap must call [applyOverlays] — not a parallel inline bind sequence. */
@@ -172,6 +174,7 @@ internal class MapLibreHost(
             appliedAppearance = null
         }
         followGesturesBound = false
+        geoJsonGate.clear()
     }
 
     fun bindStops(
@@ -183,7 +186,7 @@ internal class MapLibreHost(
         mapRef = map
         // Numbered style-image sprites for this stop list (MapLibre addImage atlas).
         MapStopMarkersCatalog.ensureStopMarkerImages(style, stops)
-        MapStyleOverlayBind.bindStops(style, stops)
+        MapStyleOverlayBind.bindStops(style, stops, gate = geoJsonGate)
     }
 
     fun bindRoutePath(
@@ -193,7 +196,7 @@ internal class MapLibreHost(
         points: List<LatLngPoint>,
     ) {
         mapRef = map
-        MapStyleOverlayBind.bindRoute(style, points)
+        MapStyleOverlayBind.bindRoute(style, points, gate = geoJsonGate)
     }
 
     fun bindBridges(
@@ -206,7 +209,7 @@ internal class MapLibreHost(
         BridgeMarkersCatalog.ensureBridgeMarkerImage(style, context)
         // ATNA-73 / ATNA-90 / ATNA-117: Compose already filtered + pre-labelled —
         // host does not look up TruckieApp flags or re-filter.
-        MapStyleOverlayBind.bindBridges(style, bridges)
+        MapStyleOverlayBind.bindBridges(style, bridges, gate = geoJsonGate)
     }
 
     /**

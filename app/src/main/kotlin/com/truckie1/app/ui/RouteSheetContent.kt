@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.truckie1.app.R
 import com.truckie1.app.trips.AddressAutocomplete
+import com.truckie1.app.trips.AddressPackImportProgress
 import com.truckie1.app.trips.AddressPackImportSnapshot
 import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.app.trips.NoOpAddressAutocomplete
@@ -73,6 +74,59 @@ import java.util.Locale
  *
  * Gherkin: features/map_home_orchestration.feature, features/route_sheet_polish.feature
  */
+
+/**
+ * Sheet-leaf wrapper: remembers [AddressPackImportProgress] here so import
+ * publish events recompose the sheet only — not MapLibre (Project Butter).
+ */
+@Composable
+internal fun RouteSheetBodyWithImportProgress(
+    addressPackImport: AddressPackImportProgress?,
+    fallbackSnapshot: AddressPackImportSnapshot,
+    route: Route?,
+    sheetValue: RouteSheetValue,
+    onCreateRoute: (CreateRouteInput) -> Unit,
+    onAddStop: (addressLabel: String, kind: StopKind, suggestion: AddressSuggestion?) -> Unit,
+    onNavigateRoute: () -> Unit = {},
+    autocomplete: AddressAutocomplete = NoOpAddressAutocomplete,
+    requireVerifiedAddress: Boolean = false,
+    requireStartEnd: Boolean = false,
+    showNavigateAction: Boolean = false,
+    stopCrudEnabled: Boolean = false,
+    onViewStop: (RouteStop) -> Unit = {},
+    onDeleteStop: (RouteStop) -> Unit = {},
+    routingGeometryNotice: String? = null,
+    existingRouteCountOnDate: (LocalDate) -> Int = { 0 },
+    onRetryAddressPackImport: (() -> Unit)? = null,
+    featureFlags: LocalFeatureFlags? = null,
+    modifier: Modifier = Modifier,
+) {
+    val snapshot = if (addressPackImport != null) {
+        rememberAddressPackImportSnapshot(addressPackImport)
+    } else {
+        fallbackSnapshot
+    }
+    RouteSheetBody(
+        route = route,
+        sheetValue = sheetValue,
+        onCreateRoute = onCreateRoute,
+        onAddStop = onAddStop,
+        onNavigateRoute = onNavigateRoute,
+        autocomplete = autocomplete,
+        requireVerifiedAddress = requireVerifiedAddress,
+        requireStartEnd = requireStartEnd,
+        showNavigateAction = showNavigateAction,
+        stopCrudEnabled = stopCrudEnabled,
+        onViewStop = onViewStop,
+        onDeleteStop = onDeleteStop,
+        routingGeometryNotice = routingGeometryNotice,
+        existingRouteCountOnDate = existingRouteCountOnDate,
+        addressPackImportSnapshot = snapshot,
+        onRetryAddressPackImport = onRetryAddressPackImport,
+        featureFlags = featureFlags,
+        modifier = modifier,
+    )
+}
 
 @Composable
 internal fun RouteSheetBody(

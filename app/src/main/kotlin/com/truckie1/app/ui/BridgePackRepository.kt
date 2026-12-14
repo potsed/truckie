@@ -31,11 +31,27 @@ class CachedBridgePackRepository(
     private val cacheDir: File = File(context.filesDir, CACHE_DIR_NAME),
 ) : BridgePackRepository {
 
+    @Volatile
+    private var memoryPack: BridgePack? = null
+
+    /** How many times [loadActive] hit disk/asset parse (Project Butter). */
+    var diskLoadCount: Int = 0
+        private set
+
     /**
      * On-device only — never calls [BridgePackDownloader].
      * Bundled sample → disk cache; re-seeds when bootstrap `-sample` stamp advances.
+     * In-memory cache avoids re-parsing bridges.json on every composition tick.
      */
     override fun loadActive(): BridgePack {
+        memoryPack?.let { return it }
+        diskLoadCount += 1
+        val pack = loadActiveFromDiskOrSeed()
+        memoryPack = pack
+        return pack
+    }
+
+    private fun loadActiveFromDiskOrSeed(): BridgePack {
         val cached = readCache()
         if (cached != null) {
             // Advance baked-in sample: re-seed when bootstrap stamp is newer than cache.
@@ -48,6 +64,11 @@ class CachedBridgePackRepository(
             return cached
         }
         return seedFromBundled()
+    }
+
+    private fun remember(pack: BridgePack): BridgePack {
+        memoryPack = pack
+        return pack
     }
 
     private fun seedFromBundled(): BridgePack {
@@ -81,7 +102,7 @@ class CachedBridgePackRepository(
         val currentVersion = cachedVersion() ?: current.manifest.version
         if (!BridgePackMerge.shouldFetch(remote.version, currentVersion)) {
             val fromCache = readCache() ?: current.copy(source = BridgePackSource.CACHE)
-            return BridgePackRefreshResult.Unchanged(fromCache)
+            return BridgePackRefreshResult.Unchanged(remember(fromCache))
         }
         val bytes = downloader.download(remote).getOrElse { err ->
             return BridgePackRefreshResult.Failed(
@@ -99,23 +120,21 @@ class CachedBridgePackRepository(
             }
             is BridgePackApplyAction.Replace -> {
                 writeCache(remote, action.bridges)
-                return BridgePackRefreshResult.Updated(
-                    BridgePack(
-                        manifest = remote,
-                        bridges = action.bridges,
-                        source = BridgePackSource.CACHE,
-                    ),
+                val updated = BridgePack(
+                    manifest = remote,
+                    bridges = action.bridges,
+                    source = BridgePackSource.CACHE,
                 )
+                return BridgePackRefreshResult.Updated(remember(updated))
             }
             is BridgePackApplyAction.Merge -> {
                 writeCache(remote, action.bridges)
-                return BridgePackRefreshResult.Updated(
-                    BridgePack(
-                        manifest = remote,
-                        bridges = action.bridges,
-                        source = BridgePackSource.CACHE,
-                    ),
+                val updated = BridgePack(
+                    manifest = remote,
+                    bridges = action.bridges,
+                    source = BridgePackSource.CACHE,
                 )
+                return BridgePackRefreshResult.Updated(remember(updated))
             }
         }
     }
