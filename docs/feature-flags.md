@@ -53,6 +53,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_stop_markers` | Route stop markers on MapLibre home (ATNA-81 / ATNA-117 / ATNA-121): numbered pickup/drop-off style-image sprites + one symbol layer from active AppDataSource route; shares bridge GeoJSON / style lifecycle bind path | off (on in debug) |
 | `ff_map_route_polyline` | Active route polyline on MapLibre home (ATNA-82 / ATNA-117): PathRouter / MultiStopTourComposer constrained geometry via shared style line layer with Navigate; Fastest + Cost Effective checkboxes both on by default (AND); stub geometry only when stub PathRouter is active | off (on in debug) |
 | `ff_map_overlay_z_order` | Map overlay z-order (ATNA-122 + puck topmost): LocationComponent blue puck above stop symbols, route line next, bridges / other overlays below via MapLibre native `Style.addLayerAbove` / `addLayerBelow` (not Annotation zIndex). See `features/map_overlay_z_order.feature` | **on** (defaults on; on in debug) |
+| `ff_map_controls_under_drawer` | Map-home Recenter + Navigation (orientation lock) attach to the map layer under the route drag sheet (ATNA-170). Compose Box draw order places those controls before the sheet Surface so the drawer paints over them. Sizes / spacing / styling unchanged. See `features/map_controls_under_drawer.feature` | **on** (defaults on; on in debug) |
 | `ff_map_flat_2d` | Flat 2D map presentation (ATNA-133): TextureView MapView (no SurfaceView stack), camera pitch 0, hide OpenFreeMap Liberty `building-3d`, disable NavHost crossfade so Settings → Home remount and Navigate never flash a dual/3D map. No globe. See `features/map_flat_2d.feature` | **on** (defaults on; on in debug) |
 | `ff_next_destination_display` | While navigating, show upcoming stop / end address (ATNA-83): compact optional phone chip; **must** show clearly on Android Auto when ATNA-10 lands. Human-driver first-class destination (not turn-only). No route overlay changes | off (on in debug) |
 | `ff_verified_cbd_clearances` | Verified CBD sample clearances (ATNA-42): labels only for published road heights; unknown / not_applicable omit invented mocks | off (on in debug) |
@@ -194,6 +195,11 @@ enablement. Catalogs encode the contracts; Gherkin lives under `features/`.
     blue puck topmost**, then **stops**, **route line**, **bridges / other layers below**
     (not Annotation zIndex). `MapLibreHost.applyOverlays` reconciles after LocationComponent
     mid-bind (lifts `mapbox-location-*-layer` above Truckie stops).
+12c2. Map controls under drawer (`ff_map_controls_under_drawer`, ATNA-170): Recenter and
+    Navigation (orientation lock) compose as **map-layer** chrome **before** the route
+    drag sheet so the drawer paints over them. [MapChromeIconControls] sizes / spacing /
+    styling unchanged; `followState.showsRecenter` reads stay in the map-controls leaf
+    (Project Butter).
 12d. Flat 2D presentation (`ff_map_flat_2d`, ATNA-133): TextureView MapView, pitch 0,
     hide Liberty `building-3d`, NavHost crossfade off — one map on Settings remount /
     Navigate (no dual SurfaceView / 3D flash).

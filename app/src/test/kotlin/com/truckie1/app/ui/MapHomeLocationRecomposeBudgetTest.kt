@@ -28,4 +28,9 @@ class MapHomeLocationRecomposeBudgetTest {
         assertEquals(10, fixes * beforeBumpsPerFix)
         assertEquals(0, fixes * afterBumpsPerFix)
     }
+
+    @Test
+    fun mapControlsFollowReadsStayInLeaf() {
+        assertTrue(MapHomeButterCatalog.mapControlsStateReadsScopedToLeaf)
+    }
 }

@@ -223,6 +223,22 @@ fun MapHomeScreen(
                 .testTag("map_libre_surface"),
         )
 
+        // ATNA-170: Recenter + Navigation are map-layer content — composed
+        // before the sheet so the drawer paints over them (not above it).
+        if (locationFollowEnabled && showLocationPuck) {
+            MapHomeMapLayerControls(
+                showOrientationLock = showOrientationLock,
+                headingUpEnabled = headingUpEnabled,
+                onOrientationLockChange = onOrientationLockChange,
+                followState = followState,
+                onRecenter = {
+                    followState = MapLocationFollow.onRecenter(followState)
+                    recenterToken += 1
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
         MapHomeOverflowMenu(
             onNavigatePrimary = onNavigatePrimary,
             canNavigatePrimary = canNavigatePrimary,
@@ -430,29 +446,54 @@ fun MapHomeScreen(
                     .padding(bottom = 88.dp),
             )
         }
+    }
+}
 
-        if (showOrientationLock && locationFollowEnabled && showLocationPuck) {
-            val lockBottom = if (followState.showsRecenter) 160.dp else 96.dp
+/**
+ * Recenter + Navigation (orientation lock) as map-layer chrome.
+ *
+ * [followState.showsRecenter] is read here only (Project Butter leaf scope).
+ * Padding / styling match [MapChromeIconControls] / [MapControlsUnderDrawerCatalog].
+ */
+@Composable
+private fun MapHomeMapLayerControls(
+    showOrientationLock: Boolean,
+    headingUpEnabled: Boolean,
+    onOrientationLockChange: (Boolean) -> Unit,
+    followState: MapFollowState,
+    onRecenter: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier) {
+        if (showOrientationLock) {
+            val lockBottom = if (followState.showsRecenter) {
+                MapControlsUnderDrawerCatalog.orientationLockBottomPaddingWhenRecenterVisibleDp.dp
+            } else {
+                MapControlsUnderDrawerCatalog.orientationLockBottomPaddingWhenRecenterHiddenDp.dp
+            }
             MapOrientationLockButton(
                 locked = headingUpEnabled,
                 onClick = { onOrientationLockChange(!headingUpEnabled) },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .navigationBarsPadding()
-                    .padding(end = 16.dp, bottom = lockBottom),
+                    .padding(
+                        end = MapControlsUnderDrawerCatalog.endPaddingDp.dp,
+                        bottom = lockBottom,
+                    ),
             )
         }
 
-        if (locationFollowEnabled && showLocationPuck && followState.showsRecenter) {
+        if (followState.showsRecenter) {
             MapRecenterButton(
-                onClick = {
-                    followState = MapLocationFollow.onRecenter(followState)
-                    recenterToken += 1
-                },
+                onClick = onRecenter,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .navigationBarsPadding()
-                    .padding(end = 16.dp, bottom = 96.dp),
+                    .padding(
+                        end = MapControlsUnderDrawerCatalog.endPaddingDp.dp,
+                        bottom = MapControlsUnderDrawerCatalog.recenterBottomPaddingDp.dp,
+                    ),
             )
         }
     }
