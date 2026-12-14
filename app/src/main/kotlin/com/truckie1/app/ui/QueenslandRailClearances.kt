@@ -36,7 +36,7 @@ object QueenslandRailClearances {
     }
 
     /**
-     * When [ff_queensland_rail_clearances][FlagKeys.QUEENSLAND_RAIL_CLEARANCES] is
+     * When [ff_queensland_rail_clearances][com.truckie1.flags.FlagKeys.QUEENSLAND_RAIL_CLEARANCES] is
      * off, drop QR pack rows so verified BCC CBD crossings still show.
      */
     fun visibleBridges(bridges: List<BridgePoint>, flags: FeatureFlags): List<BridgePoint> {

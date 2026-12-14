@@ -33,7 +33,7 @@ object TmrStructureClearances {
     }
 
     /**
-     * When [ff_tmr_structure_clearances][FlagKeys.TMR_STRUCTURE_CLEARANCES] is
+     * When [ff_tmr_structure_clearances][com.truckie1.flags.FlagKeys.TMR_STRUCTURE_CLEARANCES] is
      * off, drop TMR pack rows so CBD / QR / BCC GIS still load per their flags.
      */
     fun visibleBridges(bridges: List<BridgePoint>, flags: FeatureFlags): List<BridgePoint> {

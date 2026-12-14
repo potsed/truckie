@@ -23,7 +23,7 @@ import com.truckie1.maps.MapCameraTarget
  * Steady follow: LocationComponent TRACKING / TRACKING_GPS owns the camera via
  * forceLocationUpdate — no GPS moveCamera (keeps Recenter single-path).
  *
- * With [ff_map_heading_up][FlagKeys.MAP_HEADING_UP], follow uses course-up
+ * With [ff_map_heading_up][com.truckie1.flags.FlagKeys.MAP_HEADING_UP], follow uses course-up
  * (MapLibre `TRACKING_GPS`) so the map orients to the direction of travel.
  *
  * Host wiring goes through [MapFollowReconcile] only (ATNA-69) — one command path

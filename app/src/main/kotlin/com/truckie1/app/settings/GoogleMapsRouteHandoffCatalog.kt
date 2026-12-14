@@ -14,7 +14,7 @@ import com.truckie1.flags.LocalFeatureFlags
  * on PathRouter / Valhalla tour composition — in-app constrained geometry still
  * draws on MapLibre in parallel. Never substitutes Google Maps for in-app routing.
  *
- * Defaults **on**. Requires [FlagKeys.NAVIGATE] for the Navigate action.
+ * Defaults **on**. Requires [com.truckie1.flags.FlagKeys.NAVIGATE] for the Navigate action.
  * Settings [NavigationAppPreference] still decides whether an external app opens.
  *
  * Gherkin: features/google_maps_route_handoff.feature

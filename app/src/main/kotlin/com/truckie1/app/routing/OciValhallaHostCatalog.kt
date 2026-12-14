@@ -6,7 +6,7 @@ import com.truckie1.flags.FlagKeys
  * Config catalog for self-hosted Valhalla on OCI Free Tier (ATNA-9).
  *
  * Deploy is app-independent under [STACK_PATH]; the Android client only
- * needs [FlagKeys.VALHALLA_LIVE] + [ValhallaLiveCatalog] base URL wiring.
+ * needs [com.truckie1.flags.FlagKeys.VALHALLA_LIVE] + [ValhallaLiveCatalog] base URL wiring.
  *
  * QLD-first / SEQ dogfood tiles fit Always Free Ampere; full AU is a
  * documented next step (same spirit as G-NAF QLD pack slice).
