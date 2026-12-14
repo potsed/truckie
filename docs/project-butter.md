@@ -104,11 +104,70 @@ Catalog: `StartupDeferCatalog` · Gherkin: `features/startup_defer.feature`
 | `RoomActiveTour` ctor `runBlocking` hydrate on Application main | Hydrate on **first** tour read/write |
 | `AddressAutocompleteFactory.create` opens SQLite + parses pack during map-home compose | Deferred until address-field **focus** / first suggest; pack **import** still starts at cold start |
 
-## Not in this PR
+## Measurement follow-ups
 
-- R8 `isMinifyEnabled=true` / Compose compiler metrics CI (separate Butter release-hygiene PR).
-- Map-home / startup code fixes (defer pack load, recompose, autocomplete IO — other Butter PRs).
 - Enabling hard Macrobenchmark budget fails in CI (needs device farm + recorded baseline).
+
+## Release hygiene (R8 + Compose metrics)
+
+### R8 minify (release)
+
+- **Before:** `release { isMinifyEnabled = false }` (main / pre-Butter PR6).
+- **After:** `isMinifyEnabled = true` and `isShrinkResources = true` with lean
+  `app/proguard-rules.pro` (MapLibre / Room / WorkManager rely primarily on
+  library consumer rules; app file is a safety net only).
+- Catalog: `ReleaseHygieneCatalog` + `ReleaseHygieneCatalogTest`.
+- Verify locally: `./gradlew :app:assembleRelease` (unsigned APK under
+  `app/build/outputs/apk/release/`).
+
+Same-commit unsigned APK measurement (dogfood machine):
+
+| | Minify off | Minify + shrink on | Delta |
+| --- | ---: | ---: | ---: |
+| APK | 68.61 MiB | 51.76 MiB | −16.85 MiB (−24.6%) |
+| DEX (uncompressed in APK) | 59.17 MiB (4 dex) | 3.97 MiB (1 dex) | −55.20 MiB |
+
+Native MapLibre `.so`s still dominate APK size; R8’s win is mostly DEX/Java.
+
+### Compose compiler stability / metrics (CI artifact)
+
+Reports are written under the `:app` build directory:
+
+| Artifact tree | Path |
+| --- | --- |
+| **CI upload glob** | `app/build/reports/compose/` |
+| Module-relative | `build/reports/compose/` (`ReleaseHygieneCatalog.composeReportsRelativePath`) |
+
+Enable/disable:
+
+```bash
+# Default: metrics ON for :app compiles
+./gradlew :app:compileReleaseKotlin
+
+# Opt out when iterating locally
+./gradlew :app:compileReleaseKotlin -Ptruckie.composeMetrics=false
+```
+
+Typical files (names vary by AGP/Kotlin):
+
+- `*-module.json` — stable / unstable class counts, skippable composables
+- `*-composables.txt` / `*-classes.txt` — per-composable stability reports
+
+Baseline snapshot from `:app` release compile (`app-module.json`):
+
+| Metric | Value |
+| --- | ---: |
+| skippable / total composables | 89 / 134 |
+| knownStable / knownUnstable / unknownStable args | 2248 / 30 / 77 |
+| effectivelyStable / inferredUnstable classes | 32 / 14 |
+
+CI should archive `app/build/reports/compose/` after a release (or debug) Kotlin
+compile so Butter follow-ups can chase unstable params without re-running locally.
+
+### Notes
+
+- Macrobenchmark / Baseline Profile modules: #118.
+- JankStats dogfood hook: `ff_jank_stats` (default off).
 
 ## Related PRs
 
@@ -120,8 +179,9 @@ Catalog: `StartupDeferCatalog` · Gherkin: `features/startup_defer.feature`
 | View / cancel routes | #116 |
 | Startup deferrals | #117 |
 | ATNA-166 FGS crash fix | #120 |
-| **Macrobenchmark + Baseline Profiles** | This tooling PR (#118) |
-| R8 minify + Compose metrics | Separate release-hygiene PR (#121) |
+| Macrobenchmark + Baseline Profiles | #118 |
+| Map-home recompose / overlays | #119 |
+| **R8 minify + Compose metrics** | This PR (#121) |
 
 ## Decisions still needed
 

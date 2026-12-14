@@ -74,7 +74,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Project Butter: R8 minify + resource shrink for release (PR6).
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -109,6 +111,20 @@ android {
 // Built-in Kotlin (AGP 9): jvmTarget defaults to compileOptions.targetCompatibility.
 kotlin {
     jvmToolchain(21)
+}
+
+// Compose compiler stability / metrics reports (Project Butter).
+// Default on so local + CI compiles write artifacts; disable with
+// -Ptruckie.composeMetrics=false. Upload path: app/build/reports/compose/
+// See docs/project-butter.md.
+composeCompiler {
+    val composeMetricsEnabled =
+        (project.findProperty("truckie.composeMetrics") as String?)
+            ?.equals("false", ignoreCase = true) != true
+    if (composeMetricsEnabled) {
+        reportsDestination.set(layout.buildDirectory.dir("reports/compose"))
+        metricsDestination.set(layout.buildDirectory.dir("reports/compose"))
+    }
 }
 
 // Room schema export for Migration / exportSchema = true (ATNA-89).
