@@ -240,6 +240,11 @@ internal fun MapHomeRouteContent(
         },
         onLocationFixChange = { fix ->
             controller.onLocationFix(fix)
+            if (fix != null) {
+                app.addressPackImportLocation.remember(
+                    com.truckie1.app.trips.GeoPoint(fix.latitude, fix.longitude),
+                )
+            }
             bump()
         },
         bridges = bridges,

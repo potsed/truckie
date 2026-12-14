@@ -24,12 +24,12 @@ import com.truckie1.app.routing.PathBlockDetourCatalog
 import com.truckie1.app.routing.RoutingBridgePackMapper
 import com.truckie1.app.routing.ValhallaLiveCatalog
 import com.truckie1.app.routing.ValhallaOptimizedCatalog
-import com.truckie1.app.trips.AddressPackImportPerfCatalog
 import com.truckie1.app.trips.AddressPackImportProgress
-import com.truckie1.app.trips.AddressPackImportRunner
+import com.truckie1.app.trips.AddressPackImportWorker
 import com.truckie1.app.trips.AddressPackRepository
 import com.truckie1.app.trips.CachedAddressPackRepository
 import com.truckie1.app.trips.OwnedAddressPack
+import com.truckie1.app.trips.PrefsAddressPackImportLocationSource
 import com.truckie1.app.trips.RouteNavigateSession
 import com.truckie1.app.ui.ActiveTourCatalog
 import com.truckie1.app.ui.AuLowBridgesPack
@@ -106,7 +106,7 @@ class TruckieApp : Application() {
     lateinit var tollRoadPackRepository: TollRoadPackRepository
         private set
     /**
-     * AU G-NAF address packs (ATNA-146) — shared for cold-start refresh + Retry.
+     * AU G-NAF address packs (ATNA-146) — shared for WorkManager import + Retry.
      * Null when `ff_owned_address_pack` is off.
      */
     var addressPackRepository: AddressPackRepository? = null
@@ -118,9 +118,12 @@ class TruckieApp : Application() {
     val addressPackImport: AddressPackImportProgress = AddressPackImportProgress { runnable ->
         android.os.Handler(android.os.Looper.getMainLooper()).post(runnable)
     }
-    private val addressPackRefreshLock = Any()
-    @Volatile
-    private var addressPackRefreshRunning: Boolean = false
+    lateinit var addressPackImportLocation: PrefsAddressPackImportLocationSource
+        private set
+
+    fun bindAddressPackRepository(repository: AddressPackRepository) {
+        addressPackRepository = repository
+    }
 
     /**
      * Active vehicle/route/trip stores — swap with [dataSource] when
@@ -443,15 +446,22 @@ class TruckieApp : Application() {
                 "au-toll-roads-pack-refresh",
             ).apply { isDaemon = true }.start()
         }
-        // AU G-NAF address packs: local-first bootstrap sample → full per-state
-        // Release assets (ATNA-146). loadActive never networks; cold start
-        // refreshes every AU state when ff_owned_address_pack is on.
+        // AU G-NAF address packs: local-first bootstrap → WorkManager import
+        // (nearest-first, resumable checkpoints). Not tied to any screen.
+        addressPackImportLocation = PrefsAddressPackImportLocationSource(
+            context = this,
+            // Vehicle profiles do not yet store jurisdiction; location / default order apply.
+            registrationStateProvider = { null },
+        )
         if (OwnedAddressPack.isEnabled(featureFlags)) {
             addressPackRepository = CachedAddressPackRepository(
                 context = this@TruckieApp,
                 downloader = OwnedAddressPack.downloaderFor(featureFlags),
             )
-            startAddressPackRefresh()
+            runCatching { AddressPackImportWorker.enqueue(this) }
+                .onFailure {
+                    android.util.Log.w("TruckieApp", "Pack import enqueue failed: ${it.message}")
+                }
         }
     }
 
@@ -464,53 +474,9 @@ class TruckieApp : Application() {
                 downloader = OwnedAddressPack.downloaderFor(featureFlags),
             )
         }
-        startAddressPackRefresh()
-    }
-
-    private fun startAddressPackRefresh() {
-        val repo = addressPackRepository ?: return
-        Thread(
-            {
-                // Yield CPU to map / Compose / Valhalla while streaming ~773MiB.
-                AddressPackImportPerfCatalog.applyImportThreadPriority()
-                val shouldRun = synchronized(addressPackRefreshLock) {
-                    if (addressPackRefreshRunning) {
-                        false
-                    } else {
-                        addressPackRefreshRunning = true
-                        true
-                    }
-                }
-                if (shouldRun) {
-                    try {
-                        runCatching {
-                            AddressPackImportRunner.refreshAll(
-                                repository = repo,
-                                progress = addressPackImport,
-                                specs = OwnedAddressPack.statePackSpecs(),
-                            )
-                        }.onFailure { error ->
-                            val snap = addressPackImport.snapshot
-                            addressPackImport.markFailed(
-                                failedState = snap.currentState ?: snap.failedState,
-                                completedStates = snap.completedStates,
-                                totalStates = snap.totalStates.coerceAtLeast(
-                                    OwnedAddressPack.AU_STATES.size,
-                                ),
-                            )
-                            android.util.Log.w(
-                                "TruckieApp",
-                                "Address pack refresh failed: ${error.message}",
-                            )
-                        }
-                    } finally {
-                        synchronized(addressPackRefreshLock) {
-                            addressPackRefreshRunning = false
-                        }
-                    }
-                }
-            },
-            "au-gnaf-address-pack-refresh",
-        ).apply { isDaemon = true }.start()
+        runCatching { AddressPackImportWorker.enqueue(this, replace = true) }
+            .onFailure {
+                android.util.Log.w("TruckieApp", "Pack import retry enqueue failed: ${it.message}")
+            }
     }
 }

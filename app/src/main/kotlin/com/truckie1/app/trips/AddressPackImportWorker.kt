@@ -1,0 +1,167 @@
+package com.truckie1.app.trips
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Process
+import androidx.core.app.NotificationCompat
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import com.truckie1.app.R
+import com.truckie1.app.TruckieApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Process-independent G-NAF pack import (Project Butter).
+ *
+ * Runs as unique WorkManager work with a foreground notification so Android
+ * does not tie import lifetime to a screen. Resumes from SQLite checkpoints;
+ * nearest-first state order via [AddressPackImportPlanner].
+ */
+class AddressPackImportWorker(
+    appContext: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        val app = applicationContext as? TruckieApp
+            ?: return@withContext Result.failure()
+        if (!OwnedAddressPack.isEnabled(app.featureFlags)) {
+            return@withContext Result.success()
+        }
+        setForeground(createForegroundInfo(progressLabel = "0/8"))
+        val repo = app.addressPackRepository
+            ?: CachedAddressPackRepository(
+                context = applicationContext,
+                downloader = OwnedAddressPack.downloaderFor(app.featureFlags),
+            ).also { app.bindAddressPackRepository(it) }
+        val locationSource = app.addressPackImportLocation
+        val store = AddressPackSqliteStore.open(applicationContext)
+        try {
+            val specs = OwnedAddressPack.statePackSpecs()
+            val plan = AddressPackImportPlanner.plan(
+                specs = specs,
+                completedVersions = store.completedVersions(),
+                checkpoints = store.allCheckpoints(),
+                location = locationSource.lastKnownLocation(),
+                registrationState = locationSource.registrationState(),
+            )
+            app.addressPackImport.begin(plan.totalStates)
+            if (plan.alreadyComplete > 0) {
+                app.addressPackImport.stateCompleted(
+                    completedStates = plan.alreadyComplete,
+                    totalStates = plan.totalStates,
+                )
+            }
+            if (plan.pending.isEmpty()) {
+                app.addressPackImport.markDone(plan.totalStates)
+                return@withContext Result.success()
+            }
+            var completed = plan.alreadyComplete
+            for (spec in plan.pending) {
+                if (isStopped) {
+                    return@withContext Result.retry()
+                }
+                val label = "${spec.state} · $completed/${plan.totalStates}"
+                setForeground(createForegroundInfo(progressLabel = label))
+                app.addressPackImport.stateStarted(
+                    state = spec.state,
+                    completedStates = completed,
+                    totalStates = plan.totalStates,
+                )
+                val result = repo.refresh(spec.toManifest())
+                when (result) {
+                    is AddressPackRefreshResult.Failed -> {
+                        app.addressPackImport.markFailed(
+                            failedState = spec.state,
+                            completedStates = completed,
+                            totalStates = plan.totalStates,
+                        )
+                        return@withContext Result.retry()
+                    }
+                    else -> {
+                        completed += 1
+                        app.addressPackImport.stateCompleted(
+                            completedStates = completed,
+                            totalStates = plan.totalStates,
+                            currentState = spec.state,
+                        )
+                    }
+                }
+            }
+            app.addressPackImport.markDone(plan.totalStates)
+            Result.success()
+        } catch (t: Throwable) {
+            val snap = app.addressPackImport.snapshot
+            app.addressPackImport.markFailed(
+                failedState = snap.currentState ?: snap.failedState,
+                completedStates = snap.completedStates,
+                totalStates = snap.totalStates.coerceAtLeast(OwnedAddressPack.AU_STATES.size),
+            )
+            Result.retry()
+        } finally {
+            store.close()
+        }
+    }
+
+    private fun createForegroundInfo(progressLabel: String): ForegroundInfo {
+        val channelId = CHANNEL_ID
+        val nm = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE)
+            as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    channelId,
+                    "Address pack import",
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
+            )
+        }
+        val notification: Notification = NotificationCompat.Builder(applicationContext, channelId)
+            .setContentTitle(applicationContext.getString(R.string.address_pack_import_notification_title))
+            .setContentText(progressLabel)
+            .setSmallIcon(R.drawable.ic_launcher)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+        return if (Build.VERSION.SDK_INT >= 29) {
+            ForegroundInfo(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+            )
+        } else {
+            ForegroundInfo(NOTIFICATION_ID, notification)
+        }
+    }
+
+    companion object {
+        const val UNIQUE_WORK_NAME: String = "au-gnaf-address-pack-import"
+        const val CHANNEL_ID: String = "address_pack_import"
+        const val NOTIFICATION_ID: Int = 14601
+
+        fun enqueue(context: Context, replace: Boolean = false) {
+            val request = OneTimeWorkRequestBuilder<AddressPackImportWorker>()
+                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                .setInputData(workDataOf())
+                .addTag(UNIQUE_WORK_NAME)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                UNIQUE_WORK_NAME,
+                if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+                request,
+            )
+        }
+    }
+}

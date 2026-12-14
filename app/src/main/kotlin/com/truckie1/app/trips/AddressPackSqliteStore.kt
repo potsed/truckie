@@ -26,7 +26,7 @@ class AddressPackSqliteStore(
         context.applicationContext.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null)
 
     init {
-        // Project Butter: WAL so long per-state import writes do not block suggest().
+        // Project Butter: WAL so chunk commits / long imports do not block suggest().
         if (AddressPackImportPerfCatalog.usesWriteAheadLogging && !db.isWriteAheadLoggingEnabled) {
             db.enableWriteAheadLogging()
         }
@@ -39,6 +39,15 @@ class AddressPackSqliteStore(
               state TEXT PRIMARY KEY NOT NULL,
               version TEXT NOT NULL,
               record_count INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS import_checkpoint (
+              state TEXT PRIMARY KEY NOT NULL,
+              version TEXT NOT NULL,
+              rows_committed INTEGER NOT NULL
             )
             """.trimIndent(),
         )
@@ -89,18 +98,53 @@ class AddressPackSqliteStore(
     }
 
     /**
-     * Replace one state's rows from a G-NAF pack JSON envelope (streamed).
+     * Replace / resume one state's rows from a G-NAF pack JSON envelope (streamed).
+     *
+     * Commits every [commitEveryRows] so a killed process resumes from the last
+     * checkpoint (skip already-imported rows) without corrupt partial journals.
+     * Completed states write [state_meta] and clear the checkpoint — searchable
+     * immediately. [maxRowsThisPass] caps new rows this call (tests / cooperative cancel).
      */
     fun importStateJson(state: String, version: String, json: ByteArray): Int =
         importStateJson(state, version, ByteArrayInputStream(json))
 
-    fun importStateJson(state: String, version: String, input: InputStream): Int {
+    fun importStateJson(
+        state: String,
+        version: String,
+        input: InputStream,
+        commitEveryRows: Int = COMMIT_EVERY_ROWS,
+        maxRowsThisPass: Int = Int.MAX_VALUE,
+    ): Int {
         val stateU = state.trim().uppercase()
-        var count = 0
+        val commitEvery = commitEveryRows.coerceAtLeast(BATCH)
+        val existing = importCheckpoint(stateU)
+        val resumeFrom = if (
+            existing != null &&
+            existing.version == version &&
+            existing.rowsCommitted > 0
+        ) {
+            existing.rowsCommitted
+        } else {
+            0
+        }
+        if (resumeFrom == 0) {
+            db.beginTransaction()
+            try {
+                db.execSQL("DELETE FROM addresses WHERE state = ?", arrayOf(stateU))
+                db.execSQL("DELETE FROM state_meta WHERE state = ?", arrayOf(stateU))
+                db.execSQL("DELETE FROM import_checkpoint WHERE state = ?", arrayOf(stateU))
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        }
+
+        var totalForState = resumeFrom
+        var importedThisPass = 0
+        var skipped = 0
+        var sinceCommit = 0
         db.beginTransaction()
         try {
-            db.execSQL("DELETE FROM addresses WHERE state = ?", arrayOf(stateU))
-            db.execSQL("DELETE FROM state_meta WHERE state = ?", arrayOf(stateU))
             JsonReader(InputStreamReader(input, StandardCharsets.UTF_8)).use { reader ->
                 reader.beginObject()
                 while (reader.hasNext()) {
@@ -111,16 +155,41 @@ class AddressPackSqliteStore(
                             while (reader.hasNext()) {
                                 val row = readAddressObject(reader) ?: continue
                                 if (!row.state.equals(stateU, ignoreCase = true)) continue
+                                if (skipped < resumeFrom) {
+                                    skipped += 1
+                                    continue
+                                }
+                                if (importedThisPass >= maxRowsThisPass) {
+                                    // Flush batch then stop — checkpoint already or below.
+                                    break
+                                }
                                 batch += row.toBindArgs()
                                 if (batch.size >= BATCH) {
                                     insertBatch(batch)
-                                    count += batch.size
+                                    totalForState += batch.size
+                                    importedThisPass += batch.size
+                                    sinceCommit += batch.size
                                     batch.clear()
+                                    if (sinceCommit >= commitEvery) {
+                                        writeCheckpoint(stateU, version, totalForState)
+                                        db.setTransactionSuccessful()
+                                        db.endTransaction()
+                                        db.beginTransaction()
+                                        sinceCommit = 0
+                                    }
                                 }
                             }
-                            if (batch.isNotEmpty()) {
-                                insertBatch(batch)
-                                count += batch.size
+                            if (batch.isNotEmpty() && importedThisPass < maxRowsThisPass) {
+                                val room = maxRowsThisPass - importedThisPass
+                                val toWrite = batch.take(room)
+                                insertBatch(toWrite)
+                                totalForState += toWrite.size
+                                importedThisPass += toWrite.size
+                                sinceCommit += toWrite.size
+                            }
+                            // Drain remaining JSON if we hit maxRowsThisPass early.
+                            while (reader.hasNext()) {
+                                reader.skipValue()
                             }
                             reader.endArray()
                         }
@@ -129,15 +198,80 @@ class AddressPackSqliteStore(
                 }
                 reader.endObject()
             }
-            db.execSQL(
-                "INSERT OR REPLACE INTO state_meta(state, version, record_count) VALUES(?,?,?)",
-                arrayOf<Any?>(stateU, version, count),
-            )
+            // Finished when we did not hit the cooperative pass cap.
+            val hitCap = maxRowsThisPass != Int.MAX_VALUE && importedThisPass >= maxRowsThisPass
+            if (!hitCap) {
+                db.execSQL(
+                    "INSERT OR REPLACE INTO state_meta(state, version, record_count) VALUES(?,?,?)",
+                    arrayOf<Any?>(stateU, version, totalForState),
+                )
+                db.execSQL("DELETE FROM import_checkpoint WHERE state = ?", arrayOf(stateU))
+            } else if (importedThisPass > 0) {
+                writeCheckpoint(stateU, version, totalForState)
+            }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
-        return count
+        return totalForState
+    }
+
+    fun importCheckpoint(state: String): AddressPackImportCheckpoint? {
+        db.rawQuery(
+            "SELECT state, version, rows_committed FROM import_checkpoint WHERE state = ? LIMIT 1",
+            arrayOf(state.trim().uppercase()),
+        ).use { c ->
+            if (!c.moveToFirst()) return null
+            return AddressPackImportCheckpoint(
+                state = c.getString(0),
+                version = c.getString(1),
+                rowsCommitted = c.getInt(2),
+            )
+        }
+    }
+
+    fun allCheckpoints(): Map<String, AddressPackImportCheckpoint> {
+        val out = linkedMapOf<String, AddressPackImportCheckpoint>()
+        db.rawQuery(
+            "SELECT state, version, rows_committed FROM import_checkpoint",
+            null,
+        ).use { c ->
+            while (c.moveToNext()) {
+                val state = c.getString(0)
+                out[state] = AddressPackImportCheckpoint(
+                    state = state,
+                    version = c.getString(1),
+                    rowsCommitted = c.getInt(2),
+                )
+            }
+        }
+        return out
+    }
+
+    fun completedVersions(): Map<String, String> {
+        val out = linkedMapOf<String, String>()
+        db.rawQuery("SELECT state, version FROM state_meta", null).use { c ->
+            while (c.moveToNext()) {
+                out[c.getString(0)] = c.getString(1)
+            }
+        }
+        return out
+    }
+
+    fun rawAddressCount(state: String): Int {
+        db.rawQuery(
+            "SELECT COUNT(*) FROM addresses WHERE state = ?",
+            arrayOf(state.trim().uppercase()),
+        ).use { c ->
+            return if (c.moveToFirst()) c.getInt(0) else 0
+        }
+    }
+
+    private fun writeCheckpoint(state: String, version: String, rows: Int) {
+        db.execSQL(
+            "INSERT OR REPLACE INTO import_checkpoint(state, version, rows_committed) VALUES(?,?,?)",
+            arrayOf<Any?>(state, version, rows),
+        )
     }
 
     override fun suggest(query: String, limit: Int): List<AddressSuggestion> {
@@ -343,6 +477,8 @@ class AddressPackSqliteStore(
     companion object {
         const val DB_NAME: String = "gnaf_address_packs.db"
         const val BATCH: Int = 500
+        /** Durable commit interval for kill/resume (rows). */
+        const val COMMIT_EVERY_ROWS: Int = 5_000
 
         /** Above this inflated JSON size, prefer SQLite import over in-memory merge. */
         const val IN_MEMORY_MERGE_LIMIT_BYTES: Int = 2 * 1024 * 1024

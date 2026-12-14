@@ -175,6 +175,7 @@
     <string name="add_stop_hint_cabview">Add stop</string>
     <string name="route_name_cabview">Route name</string>
     <string name="add_or_find_stops_cabview">Add stop</string>
+    <string name="address_pack_import_notification_title">Importing AU addresses</string>
     <string name="address_pack_import_retry">Retry</string>
     <string name="move_up_cabview">Up</string>
     <string name="move_down_cabview">Down</string>
