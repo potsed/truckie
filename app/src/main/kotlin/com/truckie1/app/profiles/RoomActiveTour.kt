@@ -73,11 +73,20 @@ class RoomActiveTour(
         return session.activeRoute()
     }
 
-    override fun listRoutes(): List<Route> = session.listRoutes()
+    override fun listRoutes(): List<Route> {
+        ensureHydrated()
+        return session.listRoutes()
+    }
 
-    override fun routeById(id: String): Route? = session.routeById(id)
+    override fun routeById(id: String): Route? {
+        ensureHydrated()
+        return session.routeById(id)
+    }
 
-    override fun countRoutesOnDate(epochDay: Long): Int = session.countRoutesOnDate(epochDay)
+    override fun countRoutesOnDate(epochDay: Long): Int {
+        ensureHydrated()
+        return session.countRoutesOnDate(epochDay)
+    }
 
     override fun createRoute(
         name: String?,
@@ -133,18 +142,21 @@ class RoomActiveTour(
     }
 
     override fun openRoute(id: String): Boolean {
+        ensureHydrated()
         val ok = session.openRoute(id)
         if (ok) persist()
         return ok
     }
 
     override fun cancelRoute(id: String): Boolean {
+        ensureHydrated()
         val ok = session.cancelRoute(id)
         if (ok) persist()
         return ok
     }
 
     override fun deleteRoute(id: String): Boolean {
+        ensureHydrated()
         val ok = session.deleteRoute(id)
         if (ok) persist()
         return ok

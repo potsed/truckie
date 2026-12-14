@@ -60,4 +60,22 @@ class RoomActiveTourDeferHydrateTest {
         assertEquals(routeId, restored!!.id)
         assertEquals("Deferred", restored.name)
     }
+
+    @Test
+    fun listRoutesHydratesLibraryWithoutCtorLoad() {
+        val seed = RoomActiveTour(db.activeTourDao())
+        seed.createRoute(
+            name = "Library",
+            dateChoice = RouteDateChoice.TODAY,
+            today = today,
+            start = RouteEndpoint("A", -27.0, 153.0),
+            end = RouteEndpoint("B", -27.1, 153.1),
+        )
+
+        val next = RoomActiveTour(db.activeTourDao())
+        assertFalse(next.isHydrated)
+        assertEquals(1, next.listRoutes().size)
+        assertTrue(next.isHydrated)
+        assertEquals("Library", next.listRoutes().single().name)
+    }
 }
