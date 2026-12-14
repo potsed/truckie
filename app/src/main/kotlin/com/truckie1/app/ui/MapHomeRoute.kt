@@ -116,15 +116,37 @@ internal fun MapHomeRouteContent(
         controller.nextDestinationAddress()
     }
 
+    val cabViewEnabled = CabViewCatalog.isEnabled(app.featureFlags)
     val routingGeometryNotice = remember(
         app.featureFlags,
         controller.navigateNotice,
         uiTick,
+        cabViewEnabled,
     ) {
-        // Prefer Navigate block reason over Valhalla degraded stub notice.
-        controller.navigateNotice
-            ?: ValhallaLiveCatalog.homeSheetDegradedNotice(app.featureFlags).ifBlank { null }
+        if (cabViewEnabled) {
+            // CabView: no stub/status commentary; block reasons still via navigateNotice only when needed.
+            controller.navigateNotice
+        } else {
+            // Prefer Navigate block reason over Valhalla degraded stub notice.
+            controller.navigateNotice
+                ?: ValhallaLiveCatalog.homeSheetDegradedNotice(app.featureFlags).ifBlank { null }
+        }
     }
+    val vehiclePill = remember(activeVehicle, uiTick) {
+        VehicleProfilePillFormatter.format(
+            heightM = activeVehicle?.heightM,
+            massT = activeVehicle?.gvmT,
+        )
+    }
+    var legalDismissed by remember {
+        mutableStateOf(app.legalBridgeNoticeStore.isDismissed())
+    }
+    val navigating = NavigateLocationPointerCatalog.isNavigating(displayPathPoints.size)
+    val showLegal = LegalBridgeNoticeCatalog.shouldShowCard(
+        cabViewEnabled = cabViewEnabled,
+        navigating = navigating,
+        dismissed = legalDismissed,
+    )
     MapHomeScreen(
         state = controller.uiState(displayPathPoints = displayPathPoints).copy(
             routingGeometryNotice = routingGeometryNotice,
@@ -223,6 +245,13 @@ internal fun MapHomeRouteContent(
         showStopMarkers = showStopMarkers,
         prioritiseStreetLabels = prioritiseStreetLabels,
         nextDestinationAddress = nextDestinationAddress,
+        vehicleProfilePillLabel = if (cabViewEnabled) vehiclePill else null,
+        showLegalBridgeNotice = showLegal,
+        onDismissLegalBridgeNotice = {
+            app.legalBridgeNoticeStore.dismiss()
+            legalDismissed = true
+        },
+        cabViewEnabled = cabViewEnabled,
         modifier = Modifier.fillMaxSize(),
     )
 }

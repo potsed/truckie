@@ -102,7 +102,19 @@ object NextDestinationDisplayCatalog {
 fun NextDestinationBanner(
     address: String,
     modifier: Modifier = Modifier,
+    cabViewEnabled: Boolean = false,
 ) {
+    val shape = if (cabViewEnabled) CabViewShapes.pill else RoundedCornerShape(8.dp)
+    val bg = if (cabViewEnabled) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+    }
+    val fg = if (cabViewEnabled) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -111,23 +123,24 @@ fun NextDestinationBanner(
                 contentDescription =
                     "${NextDestinationDisplayCatalog.LABEL}: $address"
             }
-            .background(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                shape = RoundedCornerShape(8.dp),
-            )
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .background(color = bg, shape = shape)
+            .padding(horizontal = if (cabViewEnabled) 16.dp else 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "${NextDestinationDisplayCatalog.LABEL} · ",
+            text = if (cabViewEnabled) {
+                "${NextDestinationDisplayCatalog.LABEL}: "
+            } else {
+                "${NextDestinationDisplayCatalog.LABEL} · "
+            },
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            color = if (cabViewEnabled) fg else fg.copy(alpha = 0.7f),
         )
         Text(
             text = address,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.labelLarge,
+            color = fg,
             maxLines = NextDestinationDisplayCatalog.phoneMaxAddressLines,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),

@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -30,6 +34,8 @@ import com.truckie1.app.settings.InstalledNavigationAppQuery
 import com.truckie1.app.settings.NavigationAppPreference
 import com.truckie1.app.settings.NavigationAppSelection
 import com.truckie1.app.settings.NavigationAppStore
+import com.truckie1.app.settings.ThemeAppearanceMode
+import com.truckie1.app.settings.ThemeAppearanceStore
 import com.truckie1.app.settings.TollPreferenceRepository
 import com.truckie1.flags.LocalFeatureFlags
 import com.truckie1.routing.TollPreference
@@ -57,6 +63,7 @@ fun SettingsScreen(
     /**
      * ATNA-96: Play safety disclaimer (`ff_settings_disclaimer`).
      * Null → derive from [featureFlags] via [SettingsDisclaimerCatalog.shouldShow].
+     * Hidden when CabView is on (replaced by short legal line).
      */
     showDisclaimer: Boolean? = null,
     /**
@@ -71,7 +78,32 @@ fun SettingsScreen(
      */
     showTollPreferences: Boolean? = null,
     tollPreferenceStore: TollPreferenceRepository? = null,
+    themeAppearanceStore: ThemeAppearanceStore? = null,
+    onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)? = null,
 ) {
+    val cabView = featureFlags?.let { CabViewCatalog.isEnabled(it) } == true
+    if (cabView) {
+        CabViewSettingsContent(
+            showNavigationAppPicker = showNavigationAppPicker,
+            navigationAppStore = navigationAppStore,
+            navigationAppQuery = navigationAppQuery,
+            featureFlags = featureFlags,
+            showDemoModeSwitch = showDemoModeSwitch,
+            onDemoModeChanged = onDemoModeChanged,
+            showLicensesEntry = showLicensesEntry
+                ?: featureFlags?.let { LicensesCatalog.shouldShow(it) }
+                ?: false,
+            onOpenLicenses = onOpenLicenses,
+            showTollPreferences = showTollPreferences
+                ?: featureFlags?.let { TollsCatalog.shouldShow(it) }
+                ?: false,
+            tollPreferenceStore = tollPreferenceStore,
+            themeAppearanceStore = themeAppearanceStore,
+            onAppearanceChanged = onAppearanceChanged,
+        )
+        return
+    }
+
     TruckieBody(text = stringResource(R.string.clearance_buffer_label))
     Spacer(modifier = Modifier.height(8.dp))
     TruckieBody(text = stringResource(R.string.settings_buffer_value, "%.2f".format(bufferM)))
@@ -103,7 +135,7 @@ fun SettingsScreen(
         ?: false
     if (tollsVisible && tollPreferenceStore != null) {
         Spacer(modifier = Modifier.height(16.dp))
-        TollPreferencesSection(store = tollPreferenceStore)
+        TollPreferencesSection(store = tollPreferenceStore, commentary = true)
     }
     val geometryStatus = routingGeometryStatus
         ?: featureFlags?.let { ValhallaLiveCatalog.routingGeometryStatus(it) }
@@ -137,6 +169,7 @@ fun SettingsScreen(
         DemoModeSwitchSection(
             flags = featureFlags,
             onDemoModeChanged = onDemoModeChanged,
+            commentary = true,
         )
     }
 
@@ -145,25 +178,153 @@ fun SettingsScreen(
         NavigationAppPickerSection(
             store = navigationAppStore,
             query = navigationAppQuery,
+            commentary = true,
         )
     }
 }
 
 @Composable
-private fun TollPreferencesSection(store: TollPreferenceRepository) {
+private fun CabViewSettingsContent(
+    showNavigationAppPicker: Boolean,
+    navigationAppStore: NavigationAppStore?,
+    navigationAppQuery: InstalledNavigationAppQuery?,
+    featureFlags: LocalFeatureFlags?,
+    showDemoModeSwitch: Boolean,
+    onDemoModeChanged: ((Boolean) -> Unit)?,
+    showLicensesEntry: Boolean,
+    onOpenLicenses: (() -> Unit)?,
+    showTollPreferences: Boolean,
+    tollPreferenceStore: TollPreferenceRepository?,
+    themeAppearanceStore: ThemeAppearanceStore?,
+    onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)?,
+) {
+    if (showNavigationAppPicker && navigationAppStore != null && navigationAppQuery != null) {
+        NavigationAppPickerSection(
+            store = navigationAppStore,
+            query = navigationAppQuery,
+            commentary = false,
+            sectionTitle = stringResource(R.string.settings_nav_app_section_cabview),
+        )
+        Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+    }
+    if (showTollPreferences && tollPreferenceStore != null) {
+        TollPreferencesSection(
+            store = tollPreferenceStore,
+            commentary = false,
+            sectionTitle = stringResource(R.string.settings_toll_section_cabview),
+        )
+        Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+    }
+    if (themeAppearanceStore != null) {
+        AppearanceSection(
+            store = themeAppearanceStore,
+            onAppearanceChanged = onAppearanceChanged,
+        )
+        Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+    }
+    if (showDemoModeSwitch && featureFlags != null) {
+        DemoModeSwitchSection(
+            flags = featureFlags,
+            onDemoModeChanged = onDemoModeChanged,
+            commentary = false,
+        )
+        Spacer(modifier = Modifier.height(CabViewSpacing.sm))
+    }
+    if (showLicensesEntry) {
+        SettingsLicensesEntryCabView(
+            onOpen = {
+                val open = requireNotNull(onOpenLicenses) {
+                    "Licenses entry requires onOpenLicenses"
+                }
+                open()
+            },
+        )
+        Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+    }
+    Text(
+        text = LegalBridgeNoticeCatalog.SETTINGS_LINE,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.testTag(LegalBridgeNoticeCatalog.SETTINGS_LINE_TEST_TAG),
+    )
+}
+
+@Composable
+private fun AppearanceSection(
+    store: ThemeAppearanceStore,
+    onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)?,
+) {
     var selected by remember { mutableStateOf(store.mode()) }
     Text(
-        text = stringResource(R.string.settings_toll_label),
+        text = stringResource(R.string.settings_appearance_label),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.testTag("settings_appearance_section"),
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Column {
+        ThemeAppearanceMode.entries.forEach { mode ->
+            val label = when (mode) {
+                ThemeAppearanceMode.SYSTEM -> stringResource(R.string.settings_appearance_system)
+                ThemeAppearanceMode.LIGHT -> stringResource(R.string.settings_appearance_light)
+                ThemeAppearanceMode.DARK -> stringResource(R.string.settings_appearance_dark)
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(CabViewSpacing.listRowMin)
+                    .selectable(
+                        selected = selected == mode,
+                        onClick = {
+                            selected = mode
+                            store.setMode(mode)
+                            onAppearanceChanged?.invoke(mode)
+                        },
+                        role = Role.RadioButton,
+                    )
+                    .testTag("settings_appearance_${mode.name.lowercase()}"),
+            ) {
+                RadioButton(
+                    selected = selected == mode,
+                    onClick = {
+                        selected = mode
+                        store.setMode(mode)
+                        onAppearanceChanged?.invoke(mode)
+                    },
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TollPreferencesSection(
+    store: TollPreferenceRepository,
+    commentary: Boolean,
+    sectionTitle: String = stringResource(R.string.settings_toll_label),
+) {
+    var selected by remember { mutableStateOf(store.mode()) }
+    Text(
+        text = sectionTitle,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.testTag(TollsCatalog.SETTINGS_SECTION_TAG),
     )
-    Spacer(modifier = Modifier.height(4.dp))
-    Text(
-        text = stringResource(R.string.settings_toll_note),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onBackground,
-    )
+    if (commentary) {
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.settings_toll_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    }
     Spacer(modifier = Modifier.height(12.dp))
     Column {
         TollPreferencePolicy.modes.forEach { mode ->
@@ -194,6 +355,7 @@ private fun TollModeRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .height(if (LocalCabViewEnabled.current) CabViewSpacing.listRowMin else 48.dp)
             .selectable(
                 selected = selected,
                 onClick = onSelect,
@@ -253,15 +415,43 @@ private fun SettingsLicensesEntry(onOpen: () -> Unit) {
 }
 
 @Composable
+private fun SettingsLicensesEntryCabView(onOpen: () -> Unit) {
+    HorizontalDivider(color = CabViewPalette.Divider)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(CabViewSpacing.listRowMin)
+            .clickable(onClick = onOpen)
+            .testTag(LicensesCatalog.SETTINGS_ENTRY_TAG),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_licenses_label),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    HorizontalDivider(color = CabViewPalette.Divider)
+}
+
+@Composable
 private fun DemoModeSwitchSection(
     flags: LocalFeatureFlags,
     onDemoModeChanged: ((Boolean) -> Unit)? = null,
+    commentary: Boolean,
 ) {
     var enabled by remember { mutableStateOf(DemoModeCatalog.isEnabled(flags)) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .height(if (!commentary) CabViewSpacing.listRowMin else 72.dp)
             .padding(vertical = 4.dp)
             .testTag("settings_demo_mode_row"),
     ) {
@@ -271,12 +461,14 @@ private fun DemoModeSwitchSection(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.settings_demo_mode_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+            if (commentary) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.settings_demo_mode_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
         }
         Switch(
             checked = enabled,
@@ -297,27 +489,35 @@ private fun DemoModeSwitchSection(
 private fun NavigationAppPickerSection(
     store: NavigationAppStore,
     query: InstalledNavigationAppQuery,
+    commentary: Boolean,
+    sectionTitle: String = stringResource(R.string.settings_nav_app_label),
 ) {
     val options = remember(query) { NavigationAppPreference.options(query) }
     var selectedPackage by remember { mutableStateOf(store.packageName()) }
 
     Text(
-        text = stringResource(R.string.settings_nav_app_label),
+        text = sectionTitle,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.testTag("settings_nav_app_label"),
     )
-    Spacer(modifier = Modifier.height(8.dp))
-    Text(
-        text = stringResource(R.string.settings_nav_app_note),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onBackground,
-    )
+    if (commentary) {
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.settings_nav_app_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    }
     Spacer(modifier = Modifier.height(12.dp))
     Column(modifier = Modifier.testTag("settings_nav_app_options")) {
         options.forEach { option ->
             val label = if (option is NavigationAppSelection.InAppTruckie) {
-                stringResource(R.string.settings_nav_app_in_app)
+                if (commentary) {
+                    stringResource(R.string.settings_nav_app_in_app)
+                } else {
+                    stringResource(R.string.settings_nav_app_truckie_cabview)
+                }
             } else {
                 option.label
             }
@@ -325,6 +525,7 @@ private fun NavigationAppPickerSection(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(if (!commentary) CabViewSpacing.listRowMin else 48.dp)
                     .selectable(
                         selected = selectedPackage == option.packageName,
                         onClick = {

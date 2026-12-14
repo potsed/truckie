@@ -324,7 +324,7 @@ internal class MapLibreHost(
             .pulseMaxRadius(MapLocationPuck.PULSE_MAX_RADIUS)
             .pulseSingleDuration(MapLocationPuck.PULSE_SINGLE_DURATION_MS)
         if (appearance.applyGpsDrawable) {
-            builder.gpsDrawable(R.drawable.map_location_course_pointer)
+            builder.gpsDrawable(appearance.coursePointerDrawableRes)
         }
         if (appearance.applyBluePuckTint) {
             builder

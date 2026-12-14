@@ -71,6 +71,8 @@ class VerifiedAddressComposeTest {
         }
 
         composeRule.onNodeWithTag("add_find_stops_field").performTextInput("Queen")
+        composeRule.mainClock.advanceTimeBy(300)
+        composeRule.waitForIdle()
         composeRule.onNodeWithText(brisbane.label).assertIsDisplayed()
         composeRule.onNodeWithTag("add_stop_button").assertIsNotEnabled()
 

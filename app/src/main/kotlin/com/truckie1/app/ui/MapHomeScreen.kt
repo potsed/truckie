@@ -154,6 +154,13 @@ fun MapHomeScreen(
      * (`ff_next_destination_display`). Null hides the banner.
      */
     nextDestinationAddress: String? = null,
+    /** CabView Vehicle limit pill label (e.g. `4.3m  42.5t`). */
+    vehicleProfilePillLabel: String? = null,
+    vehicleRestrictionDetected: Boolean = false,
+    /** CabView dismissible legal notice (Navigate, once). */
+    showLegalBridgeNotice: Boolean = false,
+    onDismissLegalBridgeNotice: () -> Unit = {},
+    cabViewEnabled: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var followState by remember { mutableStateOf(MapLocationFollow.initial()) }
@@ -239,6 +246,7 @@ fun MapHomeScreen(
         MapHomeOverflowMenu(
             onNavigatePrimary = onNavigatePrimary,
             canNavigatePrimary = canNavigatePrimary,
+            cabViewEnabled = cabViewEnabled,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .statusBarsPadding()
@@ -250,6 +258,7 @@ fun MapHomeScreen(
             // Compact phone chip — Auto gets a clearer surface at ATNA-10.
             NextDestinationBanner(
                 address = nextAddress,
+                cabViewEnabled = cabViewEnabled,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
@@ -258,8 +267,16 @@ fun MapHomeScreen(
         }
 
         val sheetShape = RoundedCornerShape(
-            topStart = RouteSheetPolishCatalog.topCornerRadiusDp.dp,
-            topEnd = RouteSheetPolishCatalog.topCornerRadiusDp.dp,
+            topStart = if (cabViewEnabled) {
+                24.dp
+            } else {
+                RouteSheetPolishCatalog.topCornerRadiusDp.dp
+            },
+            topEnd = if (cabViewEnabled) {
+                24.dp
+            } else {
+                RouteSheetPolishCatalog.topCornerRadiusDp.dp
+            },
         )
         val contentPad = RouteSheetPolishCatalog.contentHorizontalPaddingDp.dp
         // Visible-height sheet: top offset + height = container bottom. Scroll and
@@ -320,24 +337,41 @@ fun MapHomeScreen(
                 }
 
                 if (MapHomeCatalog.showsSummaryStrip(dragState.currentValue)) {
-                    Text(
-                        text = state.summaryStrip,
-                        style = if (RouteSheetPolishCatalog.summaryUsesTitleSmall) {
-                            MaterialTheme.typography.titleSmall
-                        } else {
-                            MaterialTheme.typography.bodyMedium
-                        },
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = contentPad)
                             .padding(
                                 top = RouteSheetPolishCatalog.peekContentVerticalPaddingDp.dp,
                                 bottom = 8.dp,
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = state.summaryStrip,
+                            style = if (cabViewEnabled) {
+                                MaterialTheme.typography.headlineMedium
+                            } else if (RouteSheetPolishCatalog.summaryUsesTitleSmall) {
+                                MaterialTheme.typography.titleSmall
+                            } else {
+                                MaterialTheme.typography.bodyMedium
+                            },
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .testTag("route_summary_strip"),
+                        )
+                        val pill = vehicleProfilePillLabel
+                        if (cabViewEnabled && !pill.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            VehicleProfilePill(
+                                label = pill,
+                                restrictionDetected = vehicleRestrictionDetected,
                             )
-                            .testTag("route_summary_strip"),
-                    )
+                        }
+                    }
                 }
 
                 if (MapHomeCatalog.showsCreateRouteForm(dragState.currentValue) ||
@@ -356,7 +390,11 @@ fun MapHomeScreen(
                         stopCrudEnabled = stopCrudEnabled,
                         onViewStop = onViewStop,
                         onDeleteStop = onDeleteStop,
-                        routingGeometryNotice = state.routingGeometryNotice,
+                        routingGeometryNotice = if (cabViewEnabled) {
+                            null
+                        } else {
+                            state.routingGeometryNotice
+                        },
                         modifier = Modifier
                             .weight(1f, fill = true)
                             .fillMaxWidth()
@@ -366,6 +404,17 @@ fun MapHomeScreen(
                     )
                 }
             }
+        }
+
+        if (showLegalBridgeNotice) {
+            LegalBridgeNoticeCard(
+                onDismiss = onDismissLegalBridgeNotice,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(bottom = 88.dp),
+            )
         }
 
         if (showOrientationLock && locationFollowEnabled && showLocationPuck) {
@@ -433,6 +482,7 @@ private fun MapRecenterButton(
 /**
  * Shared primary circle FAB used by Recenter and orientation lock.
  * Core requirement: consistent visual treatment — only the glyph differs.
+ * CabView: surface circle + ambient shadow (Stitch floating controls).
  */
 @Composable
 private fun MapChromeIconButton(
@@ -442,6 +492,17 @@ private fun MapChromeIconButton(
     testTag: String,
     modifier: Modifier = Modifier,
 ) {
+    val cabView = LocalCabViewEnabled.current
+    if (cabView) {
+        CabViewFloatingMapControl(
+            onClick = onClick,
+            imageVector = imageVector,
+            contentDescription = contentDescription,
+            testTag = testTag,
+            modifier = modifier,
+        )
+        return
+    }
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.primary,
@@ -515,22 +576,32 @@ private fun sheetNestedScrollConnection(
 private fun MapHomeOverflowMenu(
     onNavigatePrimary: (TruckiePrimaryDestination) -> Unit,
     canNavigatePrimary: (TruckiePrimaryDestination) -> Boolean,
+    cabViewEnabled: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary,
-            shadowElevation = 4.dp,
-            modifier = Modifier.testTag("map_home_menu"),
-        ) {
-            IconButton(onClick = { expanded = true }) {
-                Icon(
-                    imageVector = Icons.Filled.Menu,
-                    contentDescription = stringResource(R.string.map_home_menu),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                )
+        if (cabViewEnabled) {
+            CabViewFloatingMapControl(
+                onClick = { expanded = true },
+                imageVector = Icons.Filled.Menu,
+                contentDescription = stringResource(R.string.map_home_menu),
+                testTag = "map_home_menu",
+            )
+        } else {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                shadowElevation = 4.dp,
+                modifier = Modifier.testTag("map_home_menu"),
+            ) {
+                IconButton(onClick = { expanded = true }) {
+                    Icon(
+                        imageVector = Icons.Filled.Menu,
+                        contentDescription = stringResource(R.string.map_home_menu),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
             }
         }
         DropdownMenu(

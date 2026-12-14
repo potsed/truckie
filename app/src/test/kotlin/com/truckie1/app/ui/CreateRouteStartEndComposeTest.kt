@@ -83,8 +83,12 @@ class CreateRouteStartEndComposeTest {
         composeRule.onNodeWithTag("confirm_route_button").performScrollTo().assertIsNotEnabled()
 
         composeRule.onNodeWithTag("route_start_field").performTextInput("Depot")
+        composeRule.mainClock.advanceTimeBy(300)
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("route_start_suggestion").performClick()
         composeRule.onNodeWithTag("route_end_field").performScrollTo().performTextInput("Eagle")
+        composeRule.mainClock.advanceTimeBy(300)
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("route_end_suggestion").performClick()
         composeRule.onNodeWithTag("confirm_route_button").performScrollTo().assertIsEnabled()
         composeRule.onNodeWithTag("confirm_route_button").performClick()
@@ -116,6 +120,8 @@ class CreateRouteStartEndComposeTest {
             }
         }
         composeRule.onNodeWithTag("route_start_field").performTextInput("Depot")
+        composeRule.mainClock.advanceTimeBy(300)
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("route_start_suggestion").performClick()
         composeRule.onNodeWithTag("route_round_trip_checkbox").performScrollTo().performClick()
         composeRule.onNodeWithTag("confirm_route_button").performScrollTo().assertIsEnabled()

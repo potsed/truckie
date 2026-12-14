@@ -6,11 +6,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.truckie1.app.settings.ThemeAppearanceMode
 
 /**
  * High-contrast Truckie palette (PR #6 intent): navy chrome/text, sky surfaces,
- * white labels on filled primary buttons.
+ * white labels on filled primary buttons. Retained when CabView is off.
  */
 object TruckiePalette {
     val Navy = Color(0xFF0B1F33)
@@ -62,17 +65,46 @@ object ComposeScreenCatalog {
     const val usesEdgeToEdgeInsets: Boolean = true
 }
 
+/** True when CabView redesign tokens / components are active. */
+val LocalCabViewEnabled = staticCompositionLocalOf { false }
+
+/**
+ * Resolves whether dark colors should apply for CabView Appearance.
+ */
+object CabViewThemeResolver {
+    fun useDark(
+        mode: ThemeAppearanceMode,
+        systemDark: Boolean,
+    ): Boolean = when (mode) {
+        ThemeAppearanceMode.SYSTEM -> systemDark
+        ThemeAppearanceMode.LIGHT -> false
+        ThemeAppearanceMode.DARK -> true
+    }
+}
+
 @Composable
 fun TruckieTheme(
-    @Suppress("UNUSED_PARAMETER") darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    cabViewEnabled: Boolean = false,
+    appearanceMode: ThemeAppearanceMode = ThemeAppearanceMode.SYSTEM,
     content: @Composable () -> Unit,
 ) {
-    // Product UI is the light high-contrast scheme regardless of system dark mode
-    // until a dedicated dark palette ships.
-    val colorScheme = TruckieColorScheme.light()
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography(),
-        content = content,
-    )
+    val colorScheme: ColorScheme
+    val typography: Typography
+    if (cabViewEnabled) {
+        val dark = CabViewThemeResolver.useDark(appearanceMode, darkTheme)
+        colorScheme = if (dark) CabViewColorScheme.dark() else CabViewColorScheme.light()
+        typography = CabViewTypographyTokens.material()
+    } else {
+        // Legacy product UI is the light high-contrast scheme until CabView is on.
+        colorScheme = TruckieColorScheme.light()
+        typography = Typography()
+    }
+    CompositionLocalProvider(LocalCabViewEnabled provides cabViewEnabled) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = typography,
+            content = content,
+        )
+    }
 }

@@ -29,6 +29,8 @@ In-app: **Settings → Licenses** (`ff_licenses_page`, defaults **on**). Gherkin
 | Kotlin / kotlinx.coroutines | Apache-2.0 | Async routing I/O |
 | Nominatim (OSM) | ODbL / Nominatim usage policy | Typeahead UI at most until G-NAF resolves |
 | AU road sign W5-8 (low bridge marker icon) | Public domain | Wikimedia Commons [`AU_road_sign_W5-8.svg`](https://commons.wikimedia.org/wiki/File:AU_road_sign_W5-8.svg). Attribution not required; source recorded |
+| Plus Jakarta Sans (`res/font/plus_jakarta_sans_*.ttf`) | OFL-1.1 | CabView headlines; bundled. Licence text: `assets/licenses/OFL-PlusJakartaSans.txt` |
+| Inter (`res/font/inter_*.ttf`) | OFL-1.1 | CabView body/labels; bundled. Licence text: `assets/licenses/OFL-Inter.txt` |
 
 ## OSM / OpenFreeMap attribution
 

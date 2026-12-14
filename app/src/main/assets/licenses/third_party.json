@@ -159,6 +159,26 @@
       "url": "https://commons.wikimedia.org/wiki/File:AU_road_sign_W5-8.svg",
       "notes": "Standards Australia / AS 1743; Wikimedia Commons. Attribution not required; source recorded here.",
       "attributionRequired": false
+    },
+    {
+      "id": "plus-jakarta-sans",
+      "name": "Plus Jakarta Sans",
+      "component": "res/font/plus_jakarta_sans_*.ttf (CabView headlines)",
+      "license": "OFL-1.1",
+      "copyright": "Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)",
+      "url": "https://github.com/tokotype/PlusJakartaSans",
+      "notes": "Bundled OFL fonts for CabView. Full licence text: assets/licenses/OFL-PlusJakartaSans.txt",
+      "attributionRequired": false
+    },
+    {
+      "id": "inter-font",
+      "name": "Inter",
+      "component": "res/font/inter_*.ttf (CabView body/labels)",
+      "license": "OFL-1.1",
+      "copyright": "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)",
+      "url": "https://github.com/rsms/inter",
+      "notes": "Bundled OFL fonts for CabView. Full licence text: assets/licenses/OFL-Inter.txt",
+      "attributionRequired": false
     }
   ]
 }
