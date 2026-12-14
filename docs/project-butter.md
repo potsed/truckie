@@ -110,8 +110,53 @@ Catalog: `StartupDeferCatalog` · Gherkin: `features/startup_defer.feature`
 - Map-home / startup code fixes (defer pack load, recompose, autocomplete IO — other Butter PRs).
 - Enabling hard Macrobenchmark budget fails in CI (needs device farm + recorded baseline).
 
+## Release hygiene (R8 + Compose metrics)
+
+### R8 minify (release)
+
+- **Before:** `release { isMinifyEnabled = false }` (main / pre-Butter PR6).
+- **After:** `isMinifyEnabled = true` and `isShrinkResources = true` with lean
+  `app/proguard-rules.pro` (MapLibre / Room / WorkManager rely primarily on
+  library consumer rules; app file is a safety net only).
+- Catalog: `ReleaseHygieneCatalog` + `ReleaseHygieneCatalogTest`.
+- Verify locally: `./gradlew :app:assembleRelease` (unsigned APK under
+  `app/build/outputs/apk/release/`).
+
+### Compose compiler stability / metrics (CI artifact)
+
+Reports are written under the `:app` build directory:
+
+| Artifact tree | Path |
+| --- | --- |
+| **CI upload glob** | `app/build/reports/compose/` |
+| Module-relative | `build/reports/compose/` (`ReleaseHygieneCatalog.composeReportsRelativePath`) |
+
+Enable/disable:
+
+```bash
+# Default: metrics ON for :app compiles
+./gradlew :app:compileReleaseKotlin
+
+# Opt out when iterating locally
+./gradlew :app:compileReleaseKotlin -Ptruckie.composeMetrics=false
+```
+
+Typical files (names vary by AGP/Kotlin):
+
+- `*-module.json` — stable / unstable class counts, skippable composables
+- `*-composables.txt` / `*-classes.txt` — per-composable stability reports
+
+CI should archive `app/build/reports/compose/` after a release (or debug) Kotlin
+compile so Butter follow-ups can chase unstable params without re-running locally.
+
+### Not in this PR
+
+- Macrobenchmark / Baseline Profile modules (separate Butter PR).
+- JankStats runtime hook (optional follow-up).
+
 ## Related PRs
 
+<<<<<<< HEAD
 | Area | Notes |
 | --- | --- |
 | Pack import lag / priority / WAL | #113 |
@@ -122,6 +167,12 @@ Catalog: `StartupDeferCatalog` · Gherkin: `features/startup_defer.feature`
 | ATNA-166 FGS crash fix | #120 |
 | **Macrobenchmark + Baseline Profiles** | This tooling PR (#118) |
 | R8 minify + Compose metrics | Separate release-hygiene PR (#121) |
+=======
+- Pack-import lag (priority / WAL / main progress) — separate PR
+- Autocomplete off main + stable factory — separate PR
+- WorkManager + nearest-first + resumable checkpoints — merged
+- **R8 minify + Compose metrics** — this PR
+>>>>>>> 2e1eacc (Enable release R8 minify and Compose compiler metrics.)
 
 ## Decisions still needed
 
