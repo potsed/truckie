@@ -77,6 +77,11 @@ object OwnedAddressPack {
          * Null when unknown — aggregate badge MB figure is then omitted.
          */
         val expectedCompressedBytes: Long? = expectedCompressedBytesFor(state),
+        /**
+         * Expected address row count for import-phase badge progress
+         * (checkpoint heartbeats). Null when unknown — row figure omitted.
+         */
+        val expectedRecordCount: Int? = expectedRecordCountFor(state),
     ) {
         fun toManifest(
             generatedAt: String = "2026-12-04",
@@ -113,6 +118,23 @@ object OwnedAddressPack {
     }
 
     /**
+     * Full G-NAF Nov 2026 row counts (docs/owned-address-pack.md). Used so the
+     * badge can show import progress between download end and pack completion
+     * (ATNA-173 — Daniel's 6 min QLD plateau at 21%).
+     */
+    fun expectedRecordCountFor(state: String): Int? = when (state.trim().uppercase()) {
+        "ACT" -> 284_601
+        "NSW" -> 5_242_331
+        "NT" -> 120_476
+        "QLD" -> 3_593_588
+        "SA" -> 1_292_693
+        "TAS" -> 377_422
+        "VIC" -> 4_432_279
+        "WA" -> 1_686_741
+        else -> null
+    }
+
+    /**
      * Sum of expected compressed sizes. Null if any spec lacks a size
      * (badge must omit MB rather than invent a partial total).
      */
@@ -137,6 +159,7 @@ object OwnedAddressPack {
                     "${state.lowercase()}-gnaf-$version.json.gz",
                 coverage = COVERAGE,
                 expectedCompressedBytes = expectedCompressedBytesFor(state),
+                expectedRecordCount = expectedRecordCountFor(state),
             )
         }
 

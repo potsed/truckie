@@ -38,6 +38,7 @@ interface AddressPackRepository {
     fun refresh(
         remote: AddressPackManifest,
         onDownloadBytes: ((bytesDownloaded: Long) -> Unit)? = null,
+        onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
     ): AddressPackRefreshResult
     fun refreshAllStatePacks(
         specs: List<OwnedAddressPack.StatePackSpec> = OwnedAddressPack.statePackSpecs(),
@@ -68,17 +69,51 @@ class UrlAddressPackDownloader(
      */
     private val openStream: ((String) -> ByteArray)? = null,
     private val openStreamRaw: ((String) -> java.io.InputStream)? = null,
+    private val connectTimeoutMs: Int = AddressPackDownloadPolicy.CONNECT_TIMEOUT_MS,
+    private val readTimeoutMs: Int = AddressPackDownloadPolicy.READ_TIMEOUT_MS,
+    private val stallTimeoutMs: Long = AddressPackDownloadPolicy.STALL_TIMEOUT_MS,
+    private val clockMs: () -> Long = { System.currentTimeMillis() },
 ) : AddressPackDownloader {
     private fun streamFor(url: String): java.io.InputStream {
         openStreamRaw?.let { return it(url) }
         openStream?.let { return java.io.ByteArrayInputStream(it(url)) }
-        return java.net.URI.create(url).toURL().openStream()
+        return openHttpStream(url)
+    }
+
+    /**
+     * Production HTTPS path with connect/read timeouts (ATNA-173).
+     * [java.net.URL.openStream] has neither — a stalled CDN hung the badge.
+     */
+    private fun openHttpStream(url: String): java.io.InputStream {
+        val connection = (java.net.URI.create(url).toURL().openConnection()
+            as java.net.HttpURLConnection).apply {
+            connectTimeout = connectTimeoutMs
+            readTimeout = readTimeoutMs
+            instanceFollowRedirects = true
+            requestMethod = "GET"
+        }
+        val code = connection.responseCode
+        if (code !in 200..299) {
+            connection.disconnect()
+            throw java.io.IOException("Address pack HTTP $code for $url")
+        }
+        return object : java.io.FilterInputStream(connection.inputStream) {
+            override fun close() {
+                try {
+                    super.close()
+                } finally {
+                    connection.disconnect()
+                }
+            }
+        }
     }
 
     override fun download(manifest: AddressPackManifest): Result<ByteArray> {
         val url = requireHttpsUrl(manifest).getOrElse { return Result.failure(it) }
         return runCatching {
-            val raw = streamFor(url).use { it.readBytes() }
+            val raw = streamFor(url).use { input ->
+                readAllBytesWithStallWatchdog(input)
+            }
             maybeGunzip(raw, url)
         }
     }
@@ -87,6 +122,7 @@ class UrlAddressPackDownloader(
      * Stream a Release asset to [dest] without buffering the whole body in RAM
      * (full NSW/VIC/QLD `.json.gz` packs are 100–250 MiB compressed).
      * Optional [onBytes] reports cumulative bytes written for badge progress.
+     * Fails on connect/read timeout or [AddressPackDownloadPolicy] stall watchdog.
      */
     fun downloadToFile(
         manifest: AddressPackManifest,
@@ -101,17 +137,44 @@ class UrlAddressPackDownloader(
                 dest.outputStream().buffered().use { output ->
                     val buffer = ByteArray(64 * 1024)
                     var downloaded = 0L
+                    var lastProgressAt = clockMs()
                     while (true) {
+                        AddressPackDownloadPolicy.checkStall(
+                            lastProgressAtMs = lastProgressAt,
+                            nowMs = clockMs(),
+                            stallTimeoutMs = stallTimeoutMs,
+                        )
                         val read = input.read(buffer)
                         if (read < 0) break
+                        if (read == 0) continue
                         output.write(buffer, 0, read)
                         downloaded += read
+                        lastProgressAt = clockMs()
                         onBytes?.invoke(downloaded)
                     }
                 }
             }
             dest
         }
+    }
+
+    private fun readAllBytesWithStallWatchdog(input: java.io.InputStream): ByteArray {
+        val buffer = ByteArray(64 * 1024)
+        val out = java.io.ByteArrayOutputStream()
+        var lastProgressAt = clockMs()
+        while (true) {
+            AddressPackDownloadPolicy.checkStall(
+                lastProgressAtMs = lastProgressAt,
+                nowMs = clockMs(),
+                stallTimeoutMs = stallTimeoutMs,
+            )
+            val read = input.read(buffer)
+            if (read < 0) break
+            if (read == 0) continue
+            out.write(buffer, 0, read)
+            lastProgressAt = clockMs()
+        }
+        return out.toByteArray()
     }
 
     companion object {
@@ -241,6 +304,7 @@ class CachedAddressPackRepository(
     override fun refresh(
         remote: AddressPackManifest,
         onDownloadBytes: ((bytesDownloaded: Long) -> Unit)?,
+        onImportRows: ((rowsCommitted: Int) -> Unit)?,
     ): AddressPackRefreshResult {
         val current = loadActive()
         val remoteRegion = remote.region.trim().uppercase()
@@ -284,6 +348,7 @@ class CachedAddressPackRepository(
                 remoteRegion = remoteRegion,
                 current = current,
                 onDownloadBytes = onDownloadBytes,
+                onImportRows = onImportRows,
             )
         }
         val bytes = downloader.download(remote).getOrElse { err ->
@@ -303,6 +368,7 @@ class CachedAddressPackRepository(
                 remoteRegion = remoteRegion,
                 current = current,
                 inflated = inflated,
+                onImportRows = onImportRows,
             )
         }
         val remotePack = AddressPackJson.parse(inflated.toString(Charsets.UTF_8)).copy(
@@ -313,7 +379,12 @@ class CachedAddressPackRepository(
             writeStateSlice(remotePack)
             // Small fixtures also land in SQLite so autocomplete uses one index.
             runCatching {
-                sqliteStore().importStateJson(remoteRegion, remote.version, inflated)
+                sqliteStore().importStateJson(
+                    state = remoteRegion,
+                    version = remote.version,
+                    input = java.io.ByteArrayInputStream(inflated),
+                    onCheckpoint = onImportRows,
+                )
             }
             writeStateSliceVersion(remoteRegion, remote.version, remotePack.addresses.size)
         }
@@ -334,6 +405,7 @@ class CachedAddressPackRepository(
         remoteRegion: String,
         current: AddressPack,
         onDownloadBytes: ((bytesDownloaded: Long) -> Unit)? = null,
+        onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
     ): AddressPackRefreshResult {
         val urlDownloader = downloader as UrlAddressPackDownloader
         val downloadDir = File(cacheDir, DOWNLOADS_DIR_NAME)
@@ -349,6 +421,11 @@ class CachedAddressPackRepository(
                 fallback = current,
             )
         }
+        // Snap badge bytes to the on-disk size once the HTTP stream ends. Pack
+        // completion (N of 8) still waits until gunzip + SQLite finish — so a
+        // Brisbane first-pack (QLD ≈ 163 MiB) correctly shows "0 of 8 · 21%" while
+        // import row heartbeats keep the badge moving (ATNA-173).
+        onDownloadBytes?.invoke(downloaded.length())
         val inflatedFile = runCatching {
             UrlAddressPackDownloader.gunzipFile(downloaded, jsonFile)
         }.getOrElse { err ->
@@ -359,7 +436,12 @@ class CachedAddressPackRepository(
         }
         val imported = runCatching {
             inflatedFile.inputStream().buffered().use { input ->
-                sqliteStore().importStateJson(remoteRegion, remote.version, input)
+                sqliteStore().importStateJson(
+                    state = remoteRegion,
+                    version = remote.version,
+                    input = input,
+                    onCheckpoint = onImportRows,
+                )
             }
         }.getOrElse { err ->
             return AddressPackRefreshResult.Failed(
@@ -390,9 +472,15 @@ class CachedAddressPackRepository(
         remoteRegion: String,
         current: AddressPack,
         inflated: ByteArray,
+        onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
     ): AddressPackRefreshResult {
         val imported = runCatching {
-            sqliteStore().importStateJson(remoteRegion, remote.version, inflated)
+            sqliteStore().importStateJson(
+                state = remoteRegion,
+                version = remote.version,
+                input = java.io.ByteArrayInputStream(inflated),
+                onCheckpoint = onImportRows,
+            )
         }.getOrElse { err ->
             return AddressPackRefreshResult.Failed(
                 reason = err.message ?: "SQLite import failed",

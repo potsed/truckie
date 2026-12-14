@@ -24,6 +24,7 @@ class AddressPackImportPerfCatalogTest {
         )
         assertTrue(AddressPackImportPerfCatalog.usesWriteAheadLogging)
         assertTrue(AddressPackImportPerfCatalog.pragmaSynchronousNormal)
+        assertTrue(AddressPackImportPerfCatalog.deferSearchIndexesDuringImport)
     }
 
     @Test

@@ -69,12 +69,12 @@ class AddressPackSqliteStore(
             )
             """.trimIndent(),
         )
-        db.execSQL(
-            "CREATE INDEX IF NOT EXISTS idx_addresses_search ON addresses(search)",
-        )
-        db.execSQL(
-            "CREATE INDEX IF NOT EXISTS idx_addresses_state_locality ON addresses(state, locality)",
-        )
+        // Indexes are ensured after each completed state import (and on open when
+        // any state_meta exists). Creating them here before multi-million-row
+        // inserts made QLD import crawl (ATNA-173).
+        if (importedStates().isNotEmpty()) {
+            ensureSearchIndexes()
+        }
     }
 
     override fun importedStates(): Set<String> {
@@ -114,6 +114,11 @@ class AddressPackSqliteStore(
         input: InputStream,
         commitEveryRows: Int = COMMIT_EVERY_ROWS,
         maxRowsThisPass: Int = Int.MAX_VALUE,
+        /**
+         * Invoked after each durable checkpoint (and once at completion) so the
+         * badge can show row progress. May throw to abort (import heartbeat stall).
+         */
+        onCheckpoint: ((rowsCommitted: Int) -> Unit)? = null,
     ): Int {
         val stateU = state.trim().uppercase()
         val commitEvery = commitEveryRows.coerceAtLeast(BATCH)
@@ -126,6 +131,9 @@ class AddressPackSqliteStore(
             existing.rowsCommitted
         } else {
             0
+        }
+        if (AddressPackImportPerfCatalog.deferSearchIndexesDuringImport) {
+            dropSearchIndexes()
         }
         if (resumeFrom == 0) {
             db.beginTransaction()
@@ -143,6 +151,8 @@ class AddressPackSqliteStore(
         var importedThisPass = 0
         var skipped = 0
         var sinceCommit = 0
+        var lastHeartbeatAt = System.currentTimeMillis()
+        var finishedState = false
         db.beginTransaction()
         try {
             JsonReader(InputStreamReader(input, StandardCharsets.UTF_8)).use { reader ->
@@ -176,6 +186,13 @@ class AddressPackSqliteStore(
                                         db.endTransaction()
                                         db.beginTransaction()
                                         sinceCommit = 0
+                                        lastHeartbeatAt = System.currentTimeMillis()
+                                        onCheckpoint?.invoke(totalForState)
+                                    } else {
+                                        AddressPackDownloadPolicy.checkImportHeartbeat(
+                                            lastHeartbeatAtMs = lastHeartbeatAt,
+                                            nowMs = System.currentTimeMillis(),
+                                        )
                                     }
                                 }
                             }
@@ -199,21 +216,50 @@ class AddressPackSqliteStore(
                 reader.endObject()
             }
             // Finished when we did not hit the cooperative pass cap.
-            val hitCap = maxRowsThisPass != Int.MAX_VALUE && importedThisPass >= maxRowsThisPass
-            if (!hitCap) {
+            val capped =
+                maxRowsThisPass != Int.MAX_VALUE && importedThisPass >= maxRowsThisPass
+            if (!capped) {
                 db.execSQL(
                     "INSERT OR REPLACE INTO state_meta(state, version, record_count) VALUES(?,?,?)",
                     arrayOf<Any?>(stateU, version, totalForState),
                 )
                 db.execSQL("DELETE FROM import_checkpoint WHERE state = ?", arrayOf(stateU))
+                onCheckpoint?.invoke(totalForState)
             } else if (importedThisPass > 0) {
                 writeCheckpoint(stateU, version, totalForState)
+                onCheckpoint?.invoke(totalForState)
             }
             db.setTransactionSuccessful()
+            finishedState = !capped
         } finally {
             db.endTransaction()
         }
+        if (finishedState && AddressPackImportPerfCatalog.deferSearchIndexesDuringImport) {
+            ensureSearchIndexes()
+        }
         return totalForState
+    }
+    fun dropSearchIndexes() {
+        db.execSQL("DROP INDEX IF EXISTS idx_addresses_search")
+        db.execSQL("DROP INDEX IF EXISTS idx_addresses_state_locality")
+    }
+
+    fun ensureSearchIndexes() {
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS idx_addresses_search ON addresses(search)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS idx_addresses_state_locality ON addresses(state, locality)",
+        )
+    }
+
+    fun hasSearchIndexes(): Boolean {
+        db.rawQuery(
+            "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_addresses_search'",
+            null,
+        ).use { c ->
+            return c.moveToFirst()
+        }
     }
 
     fun importCheckpoint(state: String): AddressPackImportCheckpoint? {
@@ -477,7 +523,7 @@ class AddressPackSqliteStore(
     companion object {
         const val DB_NAME: String = "gnaf_address_packs.db"
         const val BATCH: Int = 500
-        /** Durable commit interval for kill/resume (rows). */
+        /** Durable commit interval for kill/resume (rows) + badge heartbeats. */
         const val COMMIT_EVERY_ROWS: Int = 5_000
 
         /** Above this inflated JSON size, prefer SQLite import over in-memory merge. */
