@@ -17,11 +17,13 @@ import kotlinx.coroutines.runBlocking
  * Room-backed [ActiveTourFacade] (ATNA-89 / P1-4 / ATNA-161).
  *
  * [ActiveTourSession] remains the in-process editable SoT (active + saved library);
- * every mutation write-throughs to [ActiveTourDao] on [io]. Hydrates once at
- * construction so process death restores saved routes and the active pointer.
- * Demo mode does **not** use this.
+ * every mutation write-throughs to [ActiveTourDao] on [io]. Hydrates **lazily on
+ * first read/write** (Project Butter) so [com.truckie1.app.TruckieApp.onCreate]
+ * construction does not block the first frame on Room. Demo mode does **not**
+ * use this.
  *
- * Gherkin: features/room_route_persist.feature, features/view_cancel_routes.feature
+ * Gherkin: features/room_route_persist.feature, features/view_cancel_routes.feature,
+ * features/startup_defer.feature
  */
 class RoomActiveTour(
     private val dao: ActiveTourDao,
@@ -29,8 +31,21 @@ class RoomActiveTour(
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ActiveTourFacade {
 
-    init {
-        hydrate()
+    @Volatile
+    private var hydrated: Boolean = false
+    private val hydrateLock = Any()
+
+    /** True after the first Room snapshot has been applied. */
+    val isHydrated: Boolean
+        get() = hydrated
+
+    private fun ensureHydrated() {
+        if (hydrated) return
+        synchronized(hydrateLock) {
+            if (hydrated) return
+            hydrate()
+            hydrated = true
+        }
     }
 
     private fun hydrate() {
@@ -53,13 +68,25 @@ class RoomActiveTour(
 
     // --- RouteRepository ---
 
-    override fun activeRoute(): Route? = session.activeRoute()
+    override fun activeRoute(): Route? {
+        ensureHydrated()
+        return session.activeRoute()
+    }
 
-    override fun listRoutes(): List<Route> = session.listRoutes()
+    override fun listRoutes(): List<Route> {
+        ensureHydrated()
+        return session.listRoutes()
+    }
 
-    override fun routeById(id: String): Route? = session.routeById(id)
+    override fun routeById(id: String): Route? {
+        ensureHydrated()
+        return session.routeById(id)
+    }
 
-    override fun countRoutesOnDate(epochDay: Long): Int = session.countRoutesOnDate(epochDay)
+    override fun countRoutesOnDate(epochDay: Long): Int {
+        ensureHydrated()
+        return session.countRoutesOnDate(epochDay)
+    }
 
     override fun createRoute(
         name: String?,
@@ -70,6 +97,7 @@ class RoomActiveTour(
         end: RouteEndpoint?,
         vehicleRego: String?,
     ): Route {
+        ensureHydrated()
         val route = session.createRoute(
             name = name,
             dateChoice = dateChoice,
@@ -84,43 +112,51 @@ class RoomActiveTour(
     }
 
     override fun addStop(stop: RouteStop) {
+        ensureHydrated()
         session.addStop(stop)
         persist()
     }
 
     override fun removeStop(id: String) {
+        ensureHydrated()
         session.removeStop(id)
         persist()
     }
 
     override fun updateStop(stop: RouteStop) {
+        ensureHydrated()
         session.updateStop(stop)
         persist()
     }
 
     override fun clear() {
+        ensureHydrated()
         session.clear()
         persist()
     }
 
     override fun replaceActive(route: Route?) {
+        ensureHydrated()
         session.replaceActive(route)
         persist()
     }
 
     override fun openRoute(id: String): Boolean {
+        ensureHydrated()
         val ok = session.openRoute(id)
         if (ok) persist()
         return ok
     }
 
     override fun cancelRoute(id: String): Boolean {
+        ensureHydrated()
         val ok = session.cancelRoute(id)
         if (ok) persist()
         return ok
     }
 
     override fun deleteRoute(id: String): Boolean {
+        ensureHydrated()
         val ok = session.deleteRoute(id)
         if (ok) persist()
         return ok
@@ -129,30 +165,41 @@ class RoomActiveTour(
     // --- TripRepository ---
 
     override var lastOptimizeMode: OptimizeMode?
-        get() = session.lastOptimizeMode
+        get() {
+            ensureHydrated()
+            return session.lastOptimizeMode
+        }
         set(value) {
+            ensureHydrated()
             session.lastOptimizeMode = value
             persist()
         }
 
-    override fun stops(): List<TripStop> = session.stops()
+    override fun stops(): List<TripStop> {
+        ensureHydrated()
+        return session.stops()
+    }
 
     override fun addStop(stop: TripStop) {
+        ensureHydrated()
         session.addStop(stop)
         persist()
     }
 
     override fun moveStop(fromIndex: Int, toIndex: Int) {
+        ensureHydrated()
         session.moveStop(fromIndex, toIndex)
         persist()
     }
 
     override fun replaceStops(newStops: List<TripStop>) {
+        ensureHydrated()
         session.replaceStops(newStops)
         persist()
     }
 
     override fun updateStop(stop: TripStop) {
+        ensureHydrated()
         session.updateStop(stop)
         persist()
     }

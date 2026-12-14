@@ -51,10 +51,9 @@ import com.truckie1.app.ui.NavigateReuseComputedRouteCatalog
 import com.truckie1.app.ui.RealAppDataSource
 import com.truckie1.app.ui.RoomRoutePersistCatalog
 import com.truckie1.app.ui.RoutePathFromLocationCatalog
-import com.truckie1.app.ui.LicensesCatalog
 import com.truckie1.app.ui.MapFlatPresentationCatalog
 import com.truckie1.app.ui.MapOverlayZOrderCatalog
-import com.truckie1.app.ui.SettingsDisclaimerCatalog
+import com.truckie1.app.ui.StartupDeferCatalog
 import com.truckie1.app.ui.StopCrudCatalog
 import com.truckie1.app.ui.TollsCatalog
 import com.truckie1.app.ui.ViewCancelRoutesCatalog
@@ -317,16 +316,9 @@ class TruckieApp : Application() {
             FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,
             ElectronicTollTagCatalog.DEFAULT_ENABLED,
         )
-        // ATNA-96: Settings safety disclaimer — defaults on for Play / select-user.
-        featureFlags.setEnabled(
-            FlagKeys.SETTINGS_DISCLAIMER,
-            SettingsDisclaimerCatalog.DEFAULT_ENABLED,
-        )
-        // ATNA-116: Licenses page — defaults on (attribution / Play norms).
-        featureFlags.setEnabled(
-            FlagKeys.LICENSES_PAGE,
-            LicensesCatalog.DEFAULT_ENABLED,
-        )
+        // ATNA-96 / ATNA-116 + Project Butter: seed disclaimer + Licenses
+        // (seedIfAbsent — no DataStore force-write every cold start).
+        StartupDeferCatalog.seedStructuralDefaults(featureFlags)
         val realTour: ActiveTourFacade = RoomActiveTour(db.activeTourDao())
         // ATNA-75: Real (Room vehicles + Room tour) vs Demo (read-only seed).
         dataSource = DualModeAppDataSource(

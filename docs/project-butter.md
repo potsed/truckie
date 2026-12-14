@@ -22,6 +22,16 @@ Make Truckie **feel** fast: smooth frames, snappy taps/typing, predictable cold 
 - **Progress:** CabView indicator uses completed/total across resume.
 - **FGS contract (ATNA-166):** expedited `CoroutineWorker` **must** override `getForegroundInfo()`; app manifest merges `SystemForegroundService` with `foregroundServiceType="dataSync"`. Missing either crashes cold start after #115.
 
+## Cold-start deferrals (`startup_defer`)
+
+Catalog: `StartupDeferCatalog` · Gherkin: `features/startup_defer.feature`
+
+| Before | After |
+| --- | --- |
+| 2× `setEnabled` DataStore `runBlocking` edits every launch (disclaimer + Licenses) | `seedIfAbsent` only — **0** force edits; persisted user-off respected |
+| `RoomActiveTour` ctor `runBlocking` hydrate on Application main | Hydrate on **first** tour read/write |
+| `AddressAutocompleteFactory.create` opens SQLite + parses pack during map-home compose | Deferred until address-field **focus** / first suggest; pack **import** still starts at cold start |
+
 ## Related PRs
 
 - #112 Full AU G-NAF streamed import + progress UI — merged
