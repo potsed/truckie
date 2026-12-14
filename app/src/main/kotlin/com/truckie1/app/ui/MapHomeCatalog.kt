@@ -32,6 +32,15 @@ object MapHomeCatalog {
     const val usesNestedScrollBridge: Boolean = true
 
     /**
+     * Nested-scroll fling settles via [androidx.compose.foundation.gestures.FlingBehavior]
+     * (Material3 sheet contract). Must stay true — closest-anchor `animateTo` races the
+     * sheet's own flingBehavior and leaves the drawer between anchors.
+     * Gherkin: features/route_sheet_snap_settle.feature
+     */
+    const val usesFlingBehaviorForNestedScrollSettle: Boolean = true
+    const val nestedScrollFlingUsesClosestAnchorAnimateTo: Boolean = false
+
+    /**
      * Sheet Surface height equals the on-screen pull-up area (container − top offset),
      * not a full-screen Surface shoved down with an off-screen scroll viewport.
      * Gherkin: features/pull_up_drawer_scroll.feature
