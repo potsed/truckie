@@ -534,6 +534,9 @@ class TruckieApp : Application() {
                     )
                 }
             },
+            onSqliteCheckpoint = { _, rows ->
+                addressPackImport.importRowsProgress(rowsCommitted = rows)
+            },
         )
     }
 }

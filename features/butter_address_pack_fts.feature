@@ -33,3 +33,13 @@ Feature: Shared G-NAF autocomplete store with FTS (Project Butter)
     When AddressPackSqliteStore opens
     Then suggest uses the legacy LIKE token path
     And unit tests still resolve Kallangur U21 from imported rows
+
+  @project_butter @ff_address_pack_fts
+  Scenario: Bulk FTS flush does not slow pack import
+    Given ff_address_pack_fts defaults on
+    When a large state pack streams into AddressPackSqliteStore
+    Then address rows insert without per-row FTS DELETE+INSERT
+    And FTS rows flush in bulk at each import checkpoint and on state finish
+    And the import-time harness shows bulk FTS faster than the legacy per-row path
+    And checkpoint callbacks expose rowsCommitted for CabView / FGS progress
+    And finished states remain searchable while other states continue

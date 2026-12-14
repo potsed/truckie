@@ -24,6 +24,15 @@ object AddressPackFtsCatalog {
     /** Synthetic rows used by the JVM latency harness (multi-state scale smoke). */
     const val LATENCY_HARNESS_ROW_COUNT: Int = 8_000
 
+    /** Rows for the import-time before/after FTS flush benchmark. */
+    const val IMPORT_BENCHMARK_ROW_COUNT: Int = 4_000
+
+    /**
+     * Bulk FTS flush at checkpoints / state finish (not per-row DELETE+INSERT).
+     * Keeps post-download import from stalling on multi-million-row state packs.
+     */
+    const val flushesFtsInBulkAtCheckpoints: Boolean = true
+
     fun isEnabled(flags: FeatureFlags): Boolean = flags.isEnabled(FLAG_KEY)
 
     fun seedDefault(flags: LocalFeatureFlags) {

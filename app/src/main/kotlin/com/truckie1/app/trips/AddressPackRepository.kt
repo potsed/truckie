@@ -267,9 +267,42 @@ class CachedAddressPackRepository(
     private val sqliteStoreFactory: () -> AddressPackSqliteStore = {
         AddressPackSqliteStore.open(context)
     },
+    /**
+     * Project Butter — fired when SQLite import commits a chunk checkpoint
+     * (rows within the current state). Used for CabView / notification progress
+     * during long post-download imports.
+     */
+    private val onSqliteCheckpoint: ((state: String, rowsCommitted: Int) -> Unit)? = null,
 ) : AddressPackRepository {
 
     private fun sqliteStore(): AddressPackSqliteStore = sqliteStoreFactory()
+
+    private fun importState(
+        state: String,
+        version: String,
+        input: java.io.InputStream,
+        onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
+    ): Int = sqliteStore().importStateJson(
+        state = state,
+        version = version,
+        input = input,
+        onCheckpoint = { rows ->
+            onImportRows?.invoke(rows)
+            onSqliteCheckpoint?.invoke(state, rows)
+        },
+    )
+
+    private fun importState(
+        state: String,
+        version: String,
+        json: ByteArray,
+        onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
+    ): Int = importState(
+        state = state,
+        version = version,
+        input = java.io.ByteArrayInputStream(json),
+        onImportRows = onImportRows,
+    )
 
     override fun loadActive(): AddressPack {
         val cached = readCache()
@@ -379,11 +412,11 @@ class CachedAddressPackRepository(
             writeStateSlice(remotePack)
             // Small fixtures also land in SQLite so autocomplete uses one index.
             runCatching {
-                sqliteStore().importStateJson(
+                importState(
                     state = remoteRegion,
                     version = remote.version,
-                    input = java.io.ByteArrayInputStream(inflated),
-                    onCheckpoint = onImportRows,
+                    json = inflated,
+                    onImportRows = onImportRows,
                 )
             }
             writeStateSliceVersion(remoteRegion, remote.version, remotePack.addresses.size)
@@ -436,11 +469,11 @@ class CachedAddressPackRepository(
         }
         val imported = runCatching {
             inflatedFile.inputStream().buffered().use { input ->
-                sqliteStore().importStateJson(
+                importState(
                     state = remoteRegion,
                     version = remote.version,
                     input = input,
-                    onCheckpoint = onImportRows,
+                    onImportRows = onImportRows,
                 )
             }
         }.getOrElse { err ->
@@ -475,11 +508,11 @@ class CachedAddressPackRepository(
         onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
     ): AddressPackRefreshResult {
         val imported = runCatching {
-            sqliteStore().importStateJson(
+            importState(
                 state = remoteRegion,
                 version = remote.version,
-                input = java.io.ByteArrayInputStream(inflated),
-                onCheckpoint = onImportRows,
+                json = inflated,
+                onImportRows = onImportRows,
             )
         }.getOrElse { err ->
             return AddressPackRefreshResult.Failed(

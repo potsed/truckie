@@ -22,6 +22,8 @@ class AddressPackFtsCatalogTest {
             AddressPackFtsCatalog.SUGGEST_P50_BUDGET_MS,
         )
         assertTrue(AddressPackFtsCatalog.LATENCY_HARNESS_ROW_COUNT >= 5_000)
+        assertTrue(AddressPackFtsCatalog.IMPORT_BENCHMARK_ROW_COUNT >= 1_000)
+        assertTrue(AddressPackFtsCatalog.flushesFtsInBulkAtCheckpoints)
     }
 
     @Test

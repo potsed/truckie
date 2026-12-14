@@ -42,7 +42,7 @@ data class AddressPackImportSnapshot(
     val percent: Int
         get() = (fraction * 100f).toInt().coerceIn(0, 100)
 
-    /** Compact status: `QLD · 3/8` / `8/8` / `NSW · 2/8` — no prose. */
+    /** Compact status: `QLD · 15k · 0/8` / `QLD · 3/8` / `8/8` — no prose. */
     fun progressLabel(): String {
         if (totalStates <= 0) return "0/0"
         val counts = "$completedStates/$totalStates"
@@ -51,7 +51,9 @@ data class AddressPackImportSnapshot(
             AddressPackImportPhase.Running -> currentState
             else -> null
         }?.trim()?.takeIf { it.isNotEmpty() }
-        return if (state != null) "$state · $counts" else counts
+        if (state == null) return counts
+        val rows = importRowsCommitted.takeIf { it > 0 }?.let { formatRowCount(it) }
+        return if (rows != null) "$state · $rows · $counts" else "$state · $counts"
     }
 
     fun isVisible(): Boolean = phase != AddressPackImportPhase.Idle
@@ -60,6 +62,12 @@ data class AddressPackImportSnapshot(
 
     companion object {
         fun idle(): AddressPackImportSnapshot = AddressPackImportSnapshot()
+
+        internal fun formatRowCount(rows: Int): String = when {
+            rows >= 1_000_000 -> "${rows / 1_000_000}m"
+            rows >= 1_000 -> "${rows / 1_000}k"
+            else -> rows.toString()
+        }
     }
 }
 
