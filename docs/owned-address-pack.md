@@ -23,7 +23,7 @@ Gherkin: [`features/owned_au_address_pack.feature`](../features/owned_au_address
 
 `OwnedAddressPack.COVERAGE = FULL`, `REMOTE_VERSION = 1.0.0` (non-sample). Catalog URLs end in **`.json.gz`**.
 
-QLD-first was **dogfood rollout only** (Daniel in Queensland) — product scope is Australia-wide.
+Product scope is **Australia-wide** (every state/territory pack). The APK bootstrap sample still includes a Kallangur QLD cluster for offline smoke only.
 
 ## Pack schema
 
@@ -113,17 +113,26 @@ Client (`ff_owned_address_pack` on by default):
 - `loadActive` — on-device only (bundled sample → `filesDir/address_packs/`)
 - Cold start (`TruckieApp`) — `refreshAllStatePacks(statePackSpecs())` downloads every
   full state `.json.gz` when newer than the per-state snapshot
-- `UrlAddressPackDownloader` inflates gzip (magic bytes) before parse
-- Autocomplete: `OwnedAddressAutocomplete` — pack hits are SoT; Nominatim typeahead on miss
-- One search path: `AddressPackIndex` over the merged AU address list
+- `UrlAddressPackDownloader` **streams** each `.json.gz` to disk, gunzips, imports into SQLite (no multi‑hundred‑MiB `ByteArray` peak)
+- Autocomplete: `OwnedAddressAutocomplete` — SQLite G-NAF hits are SoT; Nominatim typeahead on miss; bootstrap street-only must not lock typeahead
+- One search path: `AddressPackSqliteStore` (full AU) + bootstrap `AddressPackIndex` until import finishes
+
+## Delivery / size
+
+| Item | Strategy |
+| --- | --- |
+| APK | Tiny AU bootstrap sample only (~116 premises) |
+| First-run / cold start | Download **all** `{state}-gnaf-1.0.0.json.gz` (ACT–WA, ~773 MiB total) over HTTPS |
+| On device | Per-state gzip cache + **SQLite** search index — not one in-memory national list |
+| Licence | CC-BY 4.0 + G-NAF EULA (no bulk mail) — already satisfied by Release hosting |
 
 ## Dogfood
 
 1. Debug or release build (`ff_owned_address_pack` defaults **on**)
-2. Cold start with network — allow full state packs to download (large; Wi‑Fi preferred)
-3. Bootstrap still works offline until refresh succeeds (Kallangur U21, etc.)
-4. After refresh, type a premise in any AU state and expect a `GA*` placeId + G-NAF coords
-5. QLD smoke: `U21 1-31 Elsie Street Kallangur` → `GAQLD163067541` @ `-27.25532783, 152.99620218`
+2. Cold start with network — allow **all AU** state packs to download (large; Wi‑Fi preferred)
+3. Bootstrap still works offline until refresh succeeds (premise queries like Kallangur U21)
+4. After refresh, type a premise in **any** AU state and expect a `GA*` placeId + G-NAF coords
+5. Smokes: `U21 1-31 Elsie Street Kallangur` → `GAQLD163067541`; `10 Queen St Brisbane` → Queen Street house from full QLD pack
 
 Bootstrap-only smoke (before Release assets resolve):
 

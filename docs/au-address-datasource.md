@@ -125,7 +125,7 @@ Derived from the G-NAF JSON after download — FTS on normalised fields; rank `u
 Mirror **au-low-bridges** / bridges pack, **G-NAF-only**:
 
 1. Ingest G-NAF (Core first) → normalise → Truckie JSON (no other address datasets)
-2. Region slices: `QLD` → states → `AU` (**not** APK-bundled national)
+2. Region slices: **every AU state/territory** (ACT…WA) as downloadable packs → on-device AU SQLite index (**not** APK-bundled national)
 3. Bootstrap asset: empty envelope or tiny G-NAF sample under `assets/addresses/`
 4. Versioned GitHub Release JSON; PR-based updates
 5. Client: `loadActive` never networks; `refresh` only when remote newer
@@ -175,24 +175,25 @@ Keeping ETL single-source is part of the performance plan — no merge tax.
 
 ---
 
-## Scaffold (#70) + QLD ETL (ATNA-111) + national slices (ATNA-115)
+## Scaffold (#70) + ETL (ATNA-111) + national slices (ATNA-115 / ATNA-146)
 
 - Flag `ff_owned_address_pack` (**defaults on**)
-- AU national dogfood bootstrap (Kallangur QLD cluster + tiny per-state G-NAF samples)
-- `CachedAddressPackRepository` + state-slice merge (`AddressPackMerge`) — one search path
-- `OwnedAddressAutocomplete` when flag on (Nominatim typeahead until pack hit)
+- AU national dogfood bootstrap (tiny multi-state G-NAF sample in APK only)
+- **Lookup SoT:** full **Australia** G-NAF via per-state Release packs (`ACT`…`WA`) streamed on cold start into SQLite — not QLD-only
+- `CachedAddressPackRepository.refreshAllStatePacks` + `AddressPackSqliteStore` — one G-NAF search path
+- `OwnedAddressAutocomplete` when flag on (Nominatim typeahead until G-NAF resolves; bootstrap street-only must not lock typeahead)
 - ETL: `tools/gnaf-etl/gnaf_to_owned_pack.py --all-states` — see [`docs/owned-address-pack.md`](owned-address-pack.md)
-- Unit tests + Gherkin — **no** full national G-NAF dump in APK/git; state packs via Release
+- Unit tests + Gherkin — **no** full national G-NAF dump in APK/git; state packs via Release `address-pack-v1.0.0`
 
 ## Full packs (ATNA-146)
 
 - `OwnedAddressPack.REMOTE_VERSION = 1.0.0`, `COVERAGE = FULL`
-- Release assets: `{state}-gnaf-1.0.0.json.gz` on tag `address-pack-v1.0.0`
-- Cold start: `refreshAllStatePacks(statePackSpecs())` when `ff_owned_address_pack` on
-- ETL: `tools/gnaf-etl/gnaf_to_owned_pack.py --all-states --compact --gzip` (stream-write)
-- See [`docs/owned-address-pack.md`](owned-address-pack.md) for sizes / dogfood
+- Release assets: `{state}-gnaf-1.0.0.json.gz` on tag `address-pack-v1.0.0` (**all** states)
+- Cold start: stream-download each state → gunzip → SQLite import (avoids phone OOM from multi‑hundred‑MiB `ByteArray`s)
+- Total download ≈ **773 MiB** compressed across ACT–WA; disk holds SQLite index + gzip cache under `filesDir/address_packs/`
+- See [`docs/owned-address-pack.md`](owned-address-pack.md) for sizes
 
 ## Follow-ups
 
-1. Optional on-device FTS / Room derived index for multi-million-row merged caches
+1. Optional progress UI while the first-run AU pack import runs
 2. Attribution in Licenses screen (pack `source` + `docs/licenses.md` already cite G-NAF)

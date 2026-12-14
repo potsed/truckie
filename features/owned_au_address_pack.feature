@@ -8,8 +8,8 @@ Feature: Owned AU address pack (G-NAF source of truth)
   # Do not merge other address datasets (OpenAddresses, OSM, etc.).
   # Nominatim = typeahead UI at most until G-NAF resolves the hit (not SoT).
   # JSON primary; optional Room/FTS derived. No full national G-NAF dump in the APK.
-  # National: AU bootstrap sample + downloadable G-NAF state slices (QLD was dogfood-first only).
-  # Flag defaults ON (prod + debug) per shipped-feature preference.
+  # National: AU bootstrap sample + downloadable full G-NAF state slices for ALL AU states.
+  # Lookup scope is Australia-wide (not QLD-only). Flag defaults ON (prod + debug).
 
   Scenario: Owned address pack is feature-flagged
     Given the feature flag ff_owned_address_pack is off
@@ -106,14 +106,29 @@ Feature: Owned AU address pack (G-NAF source of truth)
     And the local cache is still the bootstrap national sample
     And remote full G-NAF state packs are available for every AU state
     When the address pack repository refreshes all state packs
-    Then each state pack is stored on device under the address_packs cache
+    Then each state pack is streamed into the on-device SQLite G-NAF index
     And subsequent loadActive reads local cache without networking
-    And autocomplete still uses one G-NAF search path
+    And autocomplete searches all of Australia via one G-NAF path
     And Nominatim remains typeahead only until G-NAF resolves
 
   Scenario: Gzipped remote pack bodies decompress on download
     Given ff_owned_address_pack is enabled
     And a remote state pack downloadUrl points at a .json.gz asset
     When the pack downloader fetches that asset
-    Then the repository parses the decompressed G-NAF JSON envelope
-    And the cached state region matches the pack manifest
+    Then the repository stream-gunzips into SQLite without holding the whole body in RAM
+    And the imported state region matches the pack manifest
+
+  Scenario: Pack search matches units ranges abbreviations and street-only
+    Given a full G-NAF SQLite index includes U21 1-31 Elsie Street Kallangur and 10 Queen Street Brisbane City
+    When the driver types "U21 1-31 Elsie Street Kallangur"
+    Then the top hit is GAQLD163067541 with G-NAF coords
+    When the driver types "1-31 Elsie Street" or "Elsie Street Kallangur"
+    Then Elsie complex / street matches return from G-NAF
+    When the driver types "10 Queen St Brisbane"
+    Then 10 Queen Street Brisbane City resolves from G-NAF (St expands to Street)
+
+  Scenario: Bootstrap street-only does not lock Nominatim typeahead
+    Given only the tiny bootstrap sample is loaded (no SQLite state import yet)
+    When the driver types a street-only query that happens to hit the sample
+    Then Nominatim may still contribute typeahead labels
+    And premise-precise bootstrap hits remain usable before full AU import
