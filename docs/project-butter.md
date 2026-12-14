@@ -1,22 +1,93 @@
 # Project Butter
 
-Make Truckie **feel** fast: smooth frames, snappy taps/typing, predictable cold start, and G-NAF import that does not starve the UI.
+Make Truckie **appear and act** fast: smooth frames, snappy taps/typing, predictable cold start, and G-NAF import that does not starve the UI.
 
-## Performance budgets
+Plan SoT: coordinator `plans/project-butter.plan.md` (agent store).
 
-| Area | Budget (dogfood phone) | Measure with |
+## Performance budgets (targets)
+
+| Area | Budget (dogfood phone) | How we measure |
 | --- | --- | --- |
-| Cold start → interactive map-home | ≤ 2.5 s P50 / ≤ 4.0 s P95 | Macrobenchmark + Perfetto |
-| Screen transition | ≤ 300 ms perceived | Macrobenchmark / frame timing |
-| Frame time (drawer / map pan) | ≤ 16.7 ms @ 60 Hz; ≤ 5% frames > 32 ms | JankStats / FrameTiming |
-| Input → first UI response | ≤ 100 ms | JankStats |
-| Address suggest (local SQLite) | ≤ 150 ms P50 after debounce | Unit timing + Macrobenchmark |
-| Address suggest (Nominatim) | ≤ 800 ms P50 (off main) | Async IO path |
-| Memory (steady) | No sustained idle climb | Memory Profiler |
+| Cold start → interactive map-home | ≤ 2.5 s (P50), ≤ 4.0 s (P95) | Macrobenchmark `StartupTimingMetric` + Perfetto |
+| Screen transition (tab / Settings) | ≤ 300 ms perceived | Macrobenchmark / FrameTiming |
+| Frame time (drawer drag, map pan) | ≤ 16.7 ms (60 Hz); jank ≤ 5% frames > 32 ms | JankStats / Macrobenchmark `FrameTimingMetric` |
+| Input → first UI response | ≤ 100 ms | JankStats interaction / Systrace |
+| Address suggest (local SQLite, after import) | ≤ 150 ms P50 after debounce | Unit timing + Macrobenchmark text input |
+| Address suggest (Nominatim miss path) | ≤ 800 ms P50 network-bound | Existing async path; not on main |
+| Memory (steady, post-import) | no sustained climb while idle; import RSS rise expected then settle | Android Studio Memory / Macrobenchmark |
+
+Budget constants for asserts live in:
+
+- `:macrobenchmark` → `ButterBudgets` (device Macrobenchmark; constants mirrored in app catalog tests)
+- `:app` → `ButterToolingCatalog` (+ `ButterToolingCatalogTest`)
+
+Hard Macrobenchmark budget fails stay **off** (`ButterBudgets.assertBudgetsEnabled = false`) until a stable dogfood baseline is recorded on device.
+
+## Measurement modules
+
+| Module | Role |
+| --- | --- |
+| `:baselineprofile` | `com.android.test` producer — `BaselineProfileGenerator` (cold start → map-home) |
+| `:macrobenchmark` | `com.android.test` — `StartupBenchmark` (`StartupTimingMetric`, None vs Partial) |
+| `:app` | Consumer — `profileinstaller` + `androidx.baselineprofile` plugin; **R8 minify stays false** here |
+
+Critical journey: **cold startup → map-home** (`MainActivity` launcher). MapLibre style load is async; harness waits for idle after `startActivityAndWait()`.
+
+### Run commands
+
+```bash
+# JVM smoke (no emulator) — budgets + module wiring
+./gradlew :core-flags:test :app:testDebugUnitTest --tests 'com.truckie1.app.ui.ButterToolingCatalogTest' --tests 'com.truckie1.flags.LocalFeatureFlagsTest'
+
+# Generate Baseline Profile (needs API 28+ device/emulator; API 33+ without root)
+./gradlew :app:generateReleaseBaselineProfile
+
+# Measure cold start (needs device/emulator)
+./gradlew :macrobenchmark:connectedBenchmarkAndroidTest
+```
+
+Catalog task names (for docs / TDD):
+
+- `:app:generateReleaseBaselineProfile`
+- `:macrobenchmark:connectedBenchmarkAndroidTest`
+
+Generated profiles land under `app/src/<variant>/generated/baselineProfiles/` when generation succeeds.
+
+## StartupTracing / Perfetto checklist
+
+Use this when diagnosing cold start or jank outside Macrobenchmark.
+
+1. **Device prep**
+   - Physical dogfood phone or API 33+ emulator.
+   - Disable battery savers / charging-only restrictions for the run.
+   - Force-stop Truckie before each cold start sample.
+2. **Android Studio App Inspection / Profiling**
+   - Run → Profile 'app' → select **System Trace** / **Capture System Activities**.
+   - Mark sections with `androidx.tracing` / `Trace.beginSection` if adding temporary spans (do not leave noisy production spans).
+3. **Perfetto (on-device or UI)**
+   - Open [ui.perfetto.dev](https://ui.perfetto.dev) or `perfetto` on device.
+   - Config: `sched`, `freq`, `android.app.startups`, `android.startup.aso`, atrace categories `am`, `view`, `wm`, `dalvik`, `launch`.
+   - Capture ≥ 5 s covering cold start → map-home interactive.
+4. **StartupTracing focus**
+   - Time to initial display (TTID) / first frame of `MainActivity`.
+   - Time to full display (TTFD) once `reportFullyDrawn` / Compose `ReportDrawn*` is wired (follow-up if missing).
+   - Main-thread work before first frame: Application `onCreate`, flag hydrate, pack/index loads.
+5. **JankStats dogfood**
+   - Enable feature flag `ff_jank_stats` (defaults **off**).
+   - Filter Logcat: `TruckieJankStats`.
+   - Correlate jank frames with Perfetto UI thread slices during drawer drag / map pan.
+6. **Record**
+   - Note build SHA, device model, compilation mode (None / Baseline Profile / Full AOT).
+   - Compare against budgets table above; attach traces to the Butter PR or issue.
+
+## Optional JankStats hook
+
+- Flag: `ff_jank_stats` (`FlagKeys.JANK_STATS`) — **default off** (prod + debug).
+- Hook: `JankStatsHook.maybeAttach` from `MainActivity` via `androidx.metrics:metrics-performance`.
+- No Settings chrome in this PR — toggle via durable feature-flag store / instrumentation.
 
 ## G-NAF pack import
 
-<<<<<<< HEAD
 - **Background:** `AddressPackImportWorker` (WorkManager unique work + dataSync foreground notification). Not tied to a screen.
 - **Nearest-first:** last-known location → capital-city distance; else registration state (when available); else ACT…WA catalog order.
 - **Resumable:** SQLite `import_checkpoint` every 5 000 rows; kill/resume skips committed rows; `state_meta` only when a state finishes (then searchable).
@@ -33,41 +104,24 @@ Catalog: `StartupDeferCatalog` · Gherkin: `features/startup_defer.feature`
 | `RoomActiveTour` ctor `runBlocking` hydrate on Application main | Hydrate on **first** tour read/write |
 | `AddressAutocompleteFactory.create` opens SQLite + parses pack during map-home compose | Deferred until address-field **focus** / first suggest; pack **import** still starts at cold start |
 
-## Related PRs
+## Not in this PR
 
-- #112 Full AU G-NAF streamed import + progress UI — merged
-- #113 Pack-import lag (priority / WAL / main progress) — merged
-- #114 Autocomplete off main + stable factory — merged
-- #115 WorkManager / nearest-first / resumable import — merged (ATNA-166 FGS fix follows)
-=======
-- **Background:** `AddressPackImportWorker` (WorkManager unique work + dataSync foreground notification).
-- **Nearest-first / resumable:** capital-city order + SQLite `import_checkpoint` every 5 000 rows.
-- **Progress:** CabView indicator; listeners on main looper; SQLite WAL.
-
-## Measurement tooling
-
-Modules:
-
-- `:baselineprofile` — `BaselineProfileGenerator` (cold startup → map-home)
-- `:macrobenchmark` — `StartupBenchmark` + `ButterBudgets` (budget placeholders; hard asserts gated)
-
-Budget smoke coverage lives in `:app` `ButterToolingCatalogTest` (`com.android.test` modules have no unit-test configuration).
-
-```bash
-./gradlew :baselineprofile:generateNonMinifiedReleaseBaselineProfile
-./gradlew :macrobenchmark:connectedDebugAndroidTest
-```
-
-StartupTracing / Perfetto: capture cold start with `adb shell am start -W …`, then inspect main-thread work against the cold-start budget.
-
-Optional JankStats dogfood hook: `ff_jank_stats` (default off).
+- R8 `isMinifyEnabled=true` / Compose compiler metrics CI (separate Butter release-hygiene PR).
+- Map-home / startup code fixes (defer pack load, recompose, autocomplete IO — other Butter PRs).
+- Enabling hard Macrobenchmark budget fails in CI (needs device farm + recorded baseline).
 
 ## Related PRs
 
-- #113–#115 pack import + autocomplete — merged
-- Startup deferrals — separate PR
-- R8 / Compose metrics — separate PR
->>>>>>> fd81a9f (Add Macrobenchmark and Baseline Profile measurement tooling.)
+| Area | Notes |
+| --- | --- |
+| Pack import lag / priority / WAL | #113 |
+| Autocomplete IO | #114 |
+| WorkManager + resumable checkpoints | #115 |
+| View / cancel routes | #116 |
+| Startup deferrals | #117 |
+| ATNA-166 FGS crash fix | #120 |
+| **Macrobenchmark + Baseline Profiles** | This tooling PR (#118) |
+| R8 minify + Compose metrics | Separate release-hygiene PR (#121) |
 
 ## Decisions still needed
 
