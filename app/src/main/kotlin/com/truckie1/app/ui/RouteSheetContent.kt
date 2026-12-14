@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,7 @@ import com.truckie1.app.R
 import com.truckie1.app.trips.AddressAutocomplete
 import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.app.trips.NoOpAddressAutocomplete
+import com.truckie1.trips.DefaultRouteName
 import com.truckie1.trips.Route
 import com.truckie1.trips.RouteDateChoice
 import com.truckie1.trips.RouteStop
@@ -85,6 +87,8 @@ internal fun RouteSheetBody(
     onDeleteStop: (RouteStop) -> Unit = {},
     /** ATNA-123: degraded stub notice; blank/null when live Valhalla is active. */
     routingGeometryNotice: String? = null,
+    /** Existing routes on a calendar day for default name letter (A/B/C…). */
+    existingRouteCountOnDate: (LocalDate) -> Int = { 0 },
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.testTag("route_sheet_body")) {
@@ -104,6 +108,7 @@ internal fun RouteSheetBody(
                 onCreateRoute = onCreateRoute,
                 autocomplete = autocomplete,
                 requireStartEnd = requireStartEnd,
+                existingRouteCountOnDate = existingRouteCountOnDate,
             )
         } else if (route != null) {
             if (showNavigateAction && MapHomeCatalog.showsCreateRouteForm(sheetValue)) {
@@ -186,8 +191,11 @@ private fun CreateRouteForm(
     onCreateRoute: (CreateRouteInput) -> Unit,
     autocomplete: AddressAutocomplete = NoOpAddressAutocomplete,
     requireStartEnd: Boolean = false,
+    /** Routes already stored for a calendar day; drives A/B/C… letter in the default name. */
+    existingRouteCountOnDate: (LocalDate) -> Int = { 0 },
 ) {
     var name by remember { mutableStateOf("") }
+    var nameEditedByUser by remember { mutableStateOf(false) }
     var dateChoice by remember { mutableStateOf(RouteDateChoice.TODAY) }
     var startSuggestion by remember { mutableStateOf<AddressSuggestion?>(null) }
     var endSuggestion by remember { mutableStateOf<AddressSuggestion?>(null) }
@@ -195,8 +203,27 @@ private fun CreateRouteForm(
     var startQuery by remember { mutableStateOf("") }
     var endQuery by remember { mutableStateOf("") }
     val today = remember { LocalDate.now() }
+    val customDate = remember(today) { today.plusDays(7) }
     val formatter = remember {
         DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
+    }
+    val resolvedDate = remember(dateChoice, today, customDate) {
+        DefaultRouteName.resolveDate(
+            dateChoice = dateChoice,
+            today = today,
+            customDate = if (dateChoice == RouteDateChoice.CUSTOM) customDate else null,
+        )
+    }
+    val existingCount = remember(resolvedDate) {
+        existingRouteCountOnDate(resolvedDate).coerceAtLeast(0)
+    }
+    val defaultName = remember(resolvedDate, existingCount) {
+        DefaultRouteName.format(date = resolvedDate, existingCountOnDate = existingCount)
+    }
+    LaunchedEffect(defaultName) {
+        if (DefaultRouteName.shouldApplyDefault(nameEditedByUser)) {
+            name = defaultName
+        }
     }
     val sectionGap = RouteSheetPolishCatalog.sectionSpacingDp.dp
     val startSuggestions = AddressSuggestState.rememberSuggestions(
@@ -239,7 +266,10 @@ private fun CreateRouteForm(
     Spacer(modifier = Modifier.height(8.dp))
     OutlinedTextField(
         value = name,
-        onValueChange = { name = it },
+        onValueChange = {
+            nameEditedByUser = true
+            name = it
+        },
         modifier = Modifier
             .fillMaxWidth()
             .testTag("route_name_field"),
@@ -356,15 +386,15 @@ private fun CreateRouteForm(
         text = stringResource(R.string.confirm_route),
         onClick = {
             if (!endpointsReady) return@TruckiePrimaryButton
-            val custom = if (dateChoice == RouteDateChoice.CUSTOM) {
-                today.plusDays(7)
-            } else {
-                null
-            }
+            val custom = if (dateChoice == RouteDateChoice.CUSTOM) customDate else null
             val end = if (roundTrip) startSuggestion else endSuggestion
+            val resolvedName = when {
+                nameEditedByUser -> name.ifBlank { null }
+                else -> name.ifBlank { defaultName }
+            }
             onCreateRoute(
                 CreateRouteInput(
-                    name = name.ifBlank { null },
+                    name = resolvedName,
                     dateChoice = dateChoice,
                     customDate = custom,
                     start = startSuggestion,
