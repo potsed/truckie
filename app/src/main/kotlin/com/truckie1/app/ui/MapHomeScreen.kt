@@ -158,6 +158,10 @@ fun MapHomeScreen(
     showLegalBridgeNotice: Boolean = false,
     onDismissLegalBridgeNotice: () -> Unit = {},
     cabViewEnabled: Boolean = false,
+    addressPackImportSnapshot: com.truckie1.app.trips.AddressPackImportSnapshot =
+        com.truckie1.app.trips.AddressPackImportSnapshot.idle(),
+    onRetryAddressPackImport: (() -> Unit)? = null,
+    featureFlags: com.truckie1.flags.LocalFeatureFlags? = null,
     modifier: Modifier = Modifier,
 ) {
     var followState by remember { mutableStateOf(MapLocationFollow.initial()) }
@@ -397,6 +401,9 @@ fun MapHomeScreen(
                         } else {
                             state.routingGeometryNotice
                         },
+                        addressPackImportSnapshot = addressPackImportSnapshot,
+                        onRetryAddressPackImport = onRetryAddressPackImport,
+                        featureFlags = featureFlags,
                         modifier = Modifier
                             .weight(1f, fill = true)
                             .fillMaxWidth()

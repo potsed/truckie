@@ -17,12 +17,28 @@ import java.util.zip.GZIPInputStream
  *
  * Gherkin: features/owned_au_address_pack.feature
  */
+sealed class AddressPackImportEvent {
+    data class StateStarted(
+        val index: Int,
+        val total: Int,
+        val state: String,
+    ) : AddressPackImportEvent()
+
+    data class StateFinished(
+        val index: Int,
+        val total: Int,
+        val state: String,
+        val result: AddressPackRefreshResult,
+    ) : AddressPackImportEvent()
+}
+
 interface AddressPackRepository {
     fun loadActive(): AddressPack
     fun cachedVersion(): String?
     fun refresh(remote: AddressPackManifest): AddressPackRefreshResult
     fun refreshAllStatePacks(
         specs: List<OwnedAddressPack.StatePackSpec> = OwnedAddressPack.statePackSpecs(),
+        onProgress: ((AddressPackImportEvent) -> Unit)? = null,
     ): List<AddressPackRefreshResult>
 }
 
@@ -372,11 +388,38 @@ class CachedAddressPackRepository(
     /**
      * Cold-start refresh of every AU full G-NAF state Release asset (ATNA-146).
      * One G-NAF path only — merges each state slice into the AU cache.
+     * Optional [onProgress] reports per-state start/finish for CabView UI.
      */
     override fun refreshAllStatePacks(
         specs: List<OwnedAddressPack.StatePackSpec>,
-    ): List<AddressPackRefreshResult> =
-        specs.map { refresh(it.toManifest()) }
+        onProgress: ((AddressPackImportEvent) -> Unit)?,
+    ): List<AddressPackRefreshResult> {
+        val results = ArrayList<AddressPackRefreshResult>(specs.size)
+        specs.forEachIndexed { index, spec ->
+            onProgress?.invoke(
+                AddressPackImportEvent.StateStarted(
+                    index = index,
+                    total = specs.size,
+                    state = spec.state,
+                ),
+            )
+            val result = refresh(spec.toManifest())
+            results += result
+            onProgress?.invoke(
+                AddressPackImportEvent.StateFinished(
+                    index = index,
+                    total = specs.size,
+                    state = spec.state,
+                    result = result,
+                ),
+            )
+            // Fail-fast so CabView Retry can re-run remaining states cleanly.
+            if (result is AddressPackRefreshResult.Failed) {
+                return results
+            }
+        }
+        return results
+    }
 
     private fun readCache(): AddressPack? {
         val manifestObj = readManifestFile() ?: return null

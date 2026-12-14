@@ -248,6 +248,7 @@ fun TruckieRootApp(
                 }
             }
             composable(TruckieRoutes.SETTINGS) {
+                val addressPackImportSnapshot = rememberAddressPackImportSnapshot(app.addressPackImport)
                 RootScrollBody {
                     SettingsScreen(
                         bufferM = app.clearanceBufferM,
@@ -276,6 +277,8 @@ fun TruckieRootApp(
                         showTollPreferences = TollsCatalog.shouldShow(app.featureFlags),
                         tollPreferenceStore = app.tollPreferenceStore,
                         themeAppearanceStore = app.themeAppearanceStore,
+                        addressPackImportSnapshot = addressPackImportSnapshot,
+                        onRetryAddressPackImport = { app.retryAddressPackImport() },
                     )
                 }
             }

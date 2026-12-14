@@ -252,6 +252,9 @@ internal fun MapHomeRouteContent(
             legalDismissed = true
         },
         cabViewEnabled = cabViewEnabled,
+        addressPackImportSnapshot = rememberAddressPackImportSnapshot(app.addressPackImport),
+        onRetryAddressPackImport = { app.retryAddressPackImport() },
+        featureFlags = app.featureFlags,
         modifier = Modifier.fillMaxSize(),
     )
 }
