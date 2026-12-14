@@ -72,6 +72,11 @@ object OwnedAddressPack {
         val remoteVersion: String = REMOTE_VERSION,
         val downloadUrl: String,
         val coverage: AddressPackCoverage = COVERAGE,
+        /**
+         * Expected compressed `.json.gz` size for badge MB totals.
+         * Null when unknown — aggregate badge MB figure is then omitted.
+         */
+        val expectedCompressedBytes: Long? = expectedCompressedBytesFor(state),
     ) {
         fun toManifest(
             generatedAt: String = "2026-12-04",
@@ -91,6 +96,38 @@ object OwnedAddressPack {
         )
     }
 
+    /**
+     * Release asset sizes for address-pack-v1.0.0 (compressed MiB → bytes).
+     * Source: docs/owned-address-pack.md / Release notes. Unknown states → null.
+     */
+    fun expectedCompressedBytesFor(state: String): Long? = when (state.trim().uppercase()) {
+        "ACT" -> mib(10.7)
+        "NSW" -> mib(241.5)
+        "NT" -> mib(5.0)
+        "QLD" -> mib(163.0)
+        "SA" -> mib(61.2)
+        "TAS" -> mib(16.3)
+        "VIC" -> mib(206.5)
+        "WA" -> mib(69.2)
+        else -> null
+    }
+
+    /**
+     * Sum of expected compressed sizes. Null if any spec lacks a size
+     * (badge must omit MB rather than invent a partial total).
+     */
+    fun aggregateCompressedBytes(specs: List<StatePackSpec>): Long? {
+        if (specs.isEmpty()) return null
+        var sum = 0L
+        for (spec in specs) {
+            val bytes = spec.expectedCompressedBytes ?: return null
+            sum += bytes
+        }
+        return sum.takeIf { it > 0L }
+    }
+
+    private fun mib(value: Double): Long = (value * 1024.0 * 1024.0).toLong()
+
     fun statePackSpecs(version: String = REMOTE_VERSION): List<StatePackSpec> =
         AU_STATES.map { state ->
             StatePackSpec(
@@ -99,6 +136,7 @@ object OwnedAddressPack {
                 downloadUrl = "$REPO_URL/releases/download/address-pack-v$version/" +
                     "${state.lowercase()}-gnaf-$version.json.gz",
                 coverage = COVERAGE,
+                expectedCompressedBytes = expectedCompressedBytesFor(state),
             )
         }
 

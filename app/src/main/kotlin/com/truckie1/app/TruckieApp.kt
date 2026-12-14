@@ -115,7 +115,7 @@ class TruckieApp : Application() {
     var addressPackRepository: AddressPackRepository? = null
         private set
     /**
-     * CabView Settings / add-stop progress for address pack download/import.
+     * Address pack download/import progress — Settings indicator + floating badge.
      * Listener callbacks post to the main looper (Project Butter).
      */
     val addressPackImport: AddressPackImportProgress = AddressPackImportProgress { runnable ->

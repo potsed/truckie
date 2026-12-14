@@ -54,11 +54,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.truckie1.app.R
 import com.truckie1.app.trips.AddressAutocomplete
-import com.truckie1.app.trips.AddressPackImportProgress
-import com.truckie1.app.trips.AddressPackImportSnapshot
 import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.app.trips.NoOpAddressAutocomplete
-import com.truckie1.flags.LocalFeatureFlags
 import com.truckie1.trips.DefaultRouteName
 import com.truckie1.trips.Route
 import com.truckie1.trips.RouteDateChoice
@@ -72,61 +69,11 @@ import java.util.Locale
  * Route sheet presentation modules (ATNA-90 / P1-5).
  * Extracted from MapHomeScreen so the layout host stays thin.
  *
+ * Pack download progress lives on the floating [DataPackDownloadPill], not here
+ * (ATNA-169 / features/pack_download_badge.feature).
+ *
  * Gherkin: features/map_home_orchestration.feature, features/route_sheet_polish.feature
  */
-
-/**
- * Sheet-leaf wrapper: remembers [AddressPackImportProgress] here so import
- * publish events recompose the sheet only — not MapLibre (Project Butter).
- */
-@Composable
-internal fun RouteSheetBodyWithImportProgress(
-    addressPackImport: AddressPackImportProgress?,
-    fallbackSnapshot: AddressPackImportSnapshot,
-    route: Route?,
-    sheetValue: RouteSheetValue,
-    onCreateRoute: (CreateRouteInput) -> Unit,
-    onAddStop: (addressLabel: String, kind: StopKind, suggestion: AddressSuggestion?) -> Unit,
-    modifier: Modifier = Modifier,
-    onNavigateRoute: () -> Unit = {},
-    autocomplete: AddressAutocomplete = NoOpAddressAutocomplete,
-    requireVerifiedAddress: Boolean = false,
-    requireStartEnd: Boolean = false,
-    showNavigateAction: Boolean = false,
-    stopCrudEnabled: Boolean = false,
-    onViewStop: (RouteStop) -> Unit = {},
-    onDeleteStop: (RouteStop) -> Unit = {},
-    routingGeometryNotice: String? = null,
-    existingRouteCountOnDate: (LocalDate) -> Int = { 0 },
-    onRetryAddressPackImport: (() -> Unit)? = null,
-    featureFlags: LocalFeatureFlags? = null,
-) {
-    val snapshot = if (addressPackImport != null) {
-        rememberAddressPackImportSnapshot(addressPackImport)
-    } else {
-        fallbackSnapshot
-    }
-    RouteSheetBody(
-        route = route,
-        sheetValue = sheetValue,
-        onCreateRoute = onCreateRoute,
-        onAddStop = onAddStop,
-        onNavigateRoute = onNavigateRoute,
-        autocomplete = autocomplete,
-        requireVerifiedAddress = requireVerifiedAddress,
-        requireStartEnd = requireStartEnd,
-        showNavigateAction = showNavigateAction,
-        stopCrudEnabled = stopCrudEnabled,
-        onViewStop = onViewStop,
-        onDeleteStop = onDeleteStop,
-        routingGeometryNotice = routingGeometryNotice,
-        existingRouteCountOnDate = existingRouteCountOnDate,
-        addressPackImportSnapshot = snapshot,
-        onRetryAddressPackImport = onRetryAddressPackImport,
-        featureFlags = featureFlags,
-        modifier = modifier,
-    )
-}
 
 @Composable
 internal fun RouteSheetBody(
@@ -148,9 +95,6 @@ internal fun RouteSheetBody(
     routingGeometryNotice: String? = null,
     /** Existing routes on a calendar day for default name letter (A/B/C…). */
     existingRouteCountOnDate: (LocalDate) -> Int = { 0 },
-    addressPackImportSnapshot: AddressPackImportSnapshot = AddressPackImportSnapshot.idle(),
-    onRetryAddressPackImport: (() -> Unit)? = null,
-    featureFlags: LocalFeatureFlags? = null,
 ) {
     Column(modifier = modifier.testTag("route_sheet_body")) {
         if (!routingGeometryNotice.isNullOrBlank()) {
@@ -165,14 +109,6 @@ internal fun RouteSheetBody(
             )
         }
         if (route == null && MapHomeCatalog.showsCreateRouteForm(sheetValue)) {
-            if (AddressPackImportCatalog.shouldShow(featureFlags, addressPackImportSnapshot)) {
-                AddressPackImportIndicator(
-                    snapshot = addressPackImportSnapshot,
-                    onRetry = { onRetryAddressPackImport?.invoke() },
-                    featureFlags = featureFlags,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
             CreateRouteForm(
                 onCreateRoute = onCreateRoute,
                 autocomplete = autocomplete,
@@ -190,14 +126,6 @@ internal fun RouteSheetBody(
             if (MapHomeCatalog.showsCreateRouteForm(sheetValue)) {
                 if (route.hasEndpoints) {
                     RouteEndpointsSummary(route = route)
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-                if (AddressPackImportCatalog.shouldShow(featureFlags, addressPackImportSnapshot)) {
-                    AddressPackImportIndicator(
-                        snapshot = addressPackImportSnapshot,
-                        onRetry = { onRetryAddressPackImport?.invoke() },
-                        featureFlags = featureFlags,
-                    )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
                 AddFindStopsSection(

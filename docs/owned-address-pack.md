@@ -114,11 +114,14 @@ Client (`ff_owned_address_pack` on by default):
 - Cold start (`TruckieApp`) — enqueues `AddressPackImportWorker` (WorkManager +
   foreground notification). Nearest-first state order from last-known location;
   chunked SQLite checkpoints resume after kill; finished states are searchable immediately.
-- CabView progress — `AddressPackImportIndicator` in **Settings** and while **adding a stop**
-  (per-state `QLD · 3/8` / percent bar; Done `8/8`; Failed + **Retry**). No commentary copy.
+- CabView progress — floating `DataPackDownloadPill` (“Downloading Data Packs” +
+  `N of N Packs` / `N% of N MB` when known; unknown totals omitted) while Running;
+  detailed `AddressPackImportIndicator` in **Settings** only (per-state `QLD · 3/8` /
+  percent bar; Done `8/8`; Failed + **Retry**). **Not** in the map drawer.
+  See `features/pack_download_badge.feature`.
 - Project Butter — WorkManager import at `THREAD_PRIORITY_BACKGROUND`; SQLite **WAL** so suggest
-  readers are not blocked; progress listeners post to the **main** looper.
-  See also [project-butter.md](project-butter.md).
+  readers are not blocked; progress listeners post to the **main** looper; badge leaf
+  owns the snapshot subscription (not map-home). See also [project-butter.md](project-butter.md).
 - `UrlAddressPackDownloader` **streams** each `.json.gz` to disk, gunzips, imports into SQLite (no multi‑hundred‑MiB `ByteArray` peak)
 - Autocomplete: `OwnedAddressAutocomplete` — SQLite G-NAF hits are SoT; Nominatim typeahead on miss; bootstrap street-only must not lock typeahead
 - One search path: `AddressPackSqliteStore` (full AU) + bootstrap `AddressPackIndex` until import finishes

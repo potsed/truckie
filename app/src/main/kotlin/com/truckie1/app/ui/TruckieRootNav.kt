@@ -8,6 +8,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -395,16 +396,25 @@ fun TruckieRootApp(
             }
         }
     }
-    if (demoEnabled) {
-        DemoModePill(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(top = 8.dp)
-                .zIndex(10f),
+    Column(
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .statusBarsPadding()
+            .padding(top = 8.dp)
+            .zIndex(10f),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (demoEnabled) {
+            DemoModePill()
+        }
+        // Badge leaf owns rememberAddressPackImportSnapshot (Project Butter).
+        DataPackDownloadPill(
+            progress = app.addressPackImport,
+            featureFlags = app.featureFlags,
         )
     }
-    } // Box — DEMO MODE pill floats above chrome
+    } // Box — status pills float above chrome
 }
 
 @Composable

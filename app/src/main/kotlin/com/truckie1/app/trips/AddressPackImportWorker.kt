@@ -66,18 +66,29 @@ class AddressPackImportWorker(
                 location = locationSource.lastKnownLocation(),
                 registrationState = locationSource.registrationState(),
             )
-            app.addressPackImport.begin(plan.totalStates)
+            val bytesTotal = OwnedAddressPack.aggregateCompressedBytes(specs)
+            val completedSpecs = specs.filter { spec ->
+                plan.pending.none { pending ->
+                    pending.state.equals(spec.state, ignoreCase = true)
+                }
+            }
+            val alreadyBytes = completedSpecs.mapNotNull { it.expectedCompressedBytes }.sum()
+            app.addressPackImport.begin(plan.totalStates, bytesTotal = bytesTotal)
             if (plan.alreadyComplete > 0) {
                 app.addressPackImport.stateCompleted(
                     completedStates = plan.alreadyComplete,
                     totalStates = plan.totalStates,
                 )
+                if (bytesTotal != null) {
+                    app.addressPackImport.bytesProgress(alreadyBytes)
+                }
             }
             if (plan.pending.isEmpty()) {
                 app.addressPackImport.markDone(plan.totalStates)
                 return@withContext Result.success()
             }
             var completed = plan.alreadyComplete
+            var completedBytes = alreadyBytes
             for (spec in plan.pending) {
                 if (isStopped) {
                     return@withContext Result.retry()
@@ -89,7 +100,11 @@ class AddressPackImportWorker(
                     completedStates = completed,
                     totalStates = plan.totalStates,
                 )
-                val result = repo.refresh(spec.toManifest())
+                val result = repo.refresh(spec.toManifest()) { downloadedInPack ->
+                    if (bytesTotal != null) {
+                        app.addressPackImport.bytesProgress(completedBytes + downloadedInPack)
+                    }
+                }
                 when (result) {
                     is AddressPackRefreshResult.Failed -> {
                         app.addressPackImport.markFailed(
@@ -101,6 +116,13 @@ class AddressPackImportWorker(
                     }
                     else -> {
                         completed += 1
+                        val packBytes = spec.expectedCompressedBytes
+                        if (packBytes != null) {
+                            completedBytes += packBytes
+                            if (bytesTotal != null) {
+                                app.addressPackImport.bytesProgress(completedBytes)
+                            }
+                        }
                         app.addressPackImport.stateCompleted(
                             completedStates = completed,
                             totalStates = plan.totalStates,

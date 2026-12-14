@@ -137,8 +137,9 @@ Feature: Owned AU address pack (G-NAF source of truth)
     Given ff_owned_address_pack is enabled
     When cold start refreshes every AU state full pack
     Then CabView shows a compact address pack import indicator in Settings
-    And the same indicator appears while adding a stop
-    And the label is per-state counts or percent with no commentary
+    And a floating Downloading Data Packs badge shows packs and MB progress while Running
+    And the route drawer does not show the address pack import indicator
+    And the Settings label is per-state counts or percent with no commentary
     And Done shows full completion
     And Failed shows Retry which restarts the refresh
 
