@@ -269,7 +269,8 @@ class MapHomeControllerTest {
         assertEquals(c.route, state.route)
         assertEquals(c.sheetValue, state.sheetValue)
         assertEquals(path, state.navigatePathPoints)
-        assertTrue(state.summaryStrip.isNotBlank())
+        assertEquals("Run", state.summaryStrip)
+        assertTrue(!state.summaryStrip.contains("stops", ignoreCase = true))
     }
 
     @Test
