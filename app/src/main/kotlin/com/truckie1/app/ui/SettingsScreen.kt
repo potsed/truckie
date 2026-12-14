@@ -95,12 +95,10 @@ fun SettingsScreen(
             showDemoModeSwitch = showDemoModeSwitch,
             onDemoModeChanged = onDemoModeChanged,
             showLicensesEntry = showLicensesEntry
-                ?: featureFlags?.let { LicensesCatalog.shouldShow(it) }
-                ?: false,
+                ?: LicensesCatalog.shouldShow(featureFlags),
             onOpenLicenses = onOpenLicenses,
             showTollPreferences = showTollPreferences
-                ?: featureFlags?.let { TollsCatalog.shouldShow(it) }
-                ?: false,
+                ?: TollsCatalog.shouldShow(featureFlags),
             tollPreferenceStore = tollPreferenceStore,
             themeAppearanceStore = themeAppearanceStore,
             onAppearanceChanged = onAppearanceChanged,
