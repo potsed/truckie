@@ -74,4 +74,12 @@ class ButterToolingCatalogTest {
         flags.setEnabled(FlagKeys.JANK_STATS, true)
         assertTrue(JankStatsCatalog.isEnabled(flags))
     }
+
+    @Test
+    fun budgetHelpersClassifySamples() {
+        assertTrue(ButterToolingCatalog.coldStartWithinP50(2_400.0))
+        assertFalse(ButterToolingCatalog.coldStartWithinP50(2_600.0))
+        assertTrue(ButterToolingCatalog.coldStartWithinP95(3_900.0))
+        assertFalse(ButterToolingCatalog.coldStartWithinP95(4_100.0))
+    }
 }

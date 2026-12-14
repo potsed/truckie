@@ -36,6 +36,4 @@ dependencies {
     implementation(libs.androidx.espresso.core)
     implementation(libs.androidx.test.uiautomator)
     implementation(libs.androidx.benchmark.macro.junit4)
-    // Unit-test budget constants without a device.
-    testImplementation(libs.junit)
 }

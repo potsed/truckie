@@ -18,8 +18,8 @@ object ButterToolingCatalog {
         ":app:generateReleaseBaselineProfile"
     const val MACROBENCHMARK_CONNECTED_TASK: String =
         ":macrobenchmark:connectedBenchmarkAndroidTest"
-    const val MACROBENCHMARK_UNIT_TEST_TASK: String =
-        ":macrobenchmark:test"
+    const val MACROBENCHMARK_BUDGET_SMOKE_TEST: String =
+        "com.truckie1.app.ui.ButterToolingCatalogTest"
 
     /** Budgets mirrored from docs/project-butter.md / :macrobenchmark ButterBudgets. */
     const val COLD_START_P50_MS: Long = 2_500L
@@ -37,4 +37,10 @@ object ButterToolingCatalog {
 
     const val JANK_STATS_FLAG: String = FlagKeys.JANK_STATS
     const val JANK_STATS_DEFAULT_ENABLED: Boolean = false
+
+    fun coldStartWithinP50(timeToInitialDisplayMs: Double): Boolean =
+        timeToInitialDisplayMs <= COLD_START_P50_MS.toDouble()
+
+    fun coldStartWithinP95(timeToInitialDisplayMs: Double): Boolean =
+        timeToInitialDisplayMs <= COLD_START_P95_MS.toDouble()
 }

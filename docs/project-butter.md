@@ -46,19 +46,19 @@ Catalog: `StartupDeferCatalog` · Gherkin: `features/startup_defer.feature`
 
 ## Measurement tooling
 
-Modules (this PR):
+Modules:
 
 - `:baselineprofile` — `BaselineProfileGenerator` (cold startup → map-home)
 - `:macrobenchmark` — `StartupBenchmark` + `ButterBudgets` (budget placeholders; hard asserts gated)
 
-Run:
+Budget smoke coverage lives in `:app` `ButterToolingCatalogTest` (`com.android.test` modules have no unit-test configuration).
 
 ```bash
 ./gradlew :baselineprofile:generateNonMinifiedReleaseBaselineProfile
 ./gradlew :macrobenchmark:connectedDebugAndroidTest
 ```
 
-StartupTracing / Perfetto: capture cold start with `adb shell am start -W …`, then inspect main-thread work in Perfetto UI against the cold-start budget above.
+StartupTracing / Perfetto: capture cold start with `adb shell am start -W …`, then inspect main-thread work against the cold-start budget.
 
 Optional JankStats dogfood hook: `ff_jank_stats` (default off).
 
