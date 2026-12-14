@@ -32,12 +32,24 @@ object DemoModePillCatalog {
 fun DemoModePill(
     modifier: Modifier = Modifier,
 ) {
+    val cabView = LocalCabViewEnabled.current
+    val container = if (cabView) {
+        // CabView: restrained amber (Stitch demo pill) — not full error red.
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        MaterialTheme.colorScheme.error
+    }
+    val labelColor = if (cabView) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onError
+    }
     Box(
         modifier = modifier
             .testTag(DemoModePillCatalog.TEST_TAG)
             .semantics { contentDescription = DemoModePillCatalog.LABEL }
             .background(
-                color = MaterialTheme.colorScheme.error,
+                color = container,
                 shape = RoundedCornerShape(999.dp),
             )
             .padding(horizontal = 14.dp, vertical = 6.dp),
@@ -46,7 +58,7 @@ fun DemoModePill(
         Text(
             text = DemoModePillCatalog.LABEL,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onError,
+            color = labelColor,
         )
     }
 }

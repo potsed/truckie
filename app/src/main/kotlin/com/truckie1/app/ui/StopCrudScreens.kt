@@ -2,7 +2,6 @@ package com.truckie1.app.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,11 +51,13 @@ fun ColumnScope.ViewStopScreen(
     onDelete: () -> Unit,
     showActions: Boolean = true,
 ) {
+    val cabView = LocalCabViewEnabled.current
+    val onSurface = MaterialTheme.colorScheme.onBackground
     Text(
         text = stringResource(R.string.view_stop_title),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
-        color = TruckiePalette.Navy,
+        color = onSurface,
         modifier = Modifier.testTag("view_stop_title"),
     )
     Spacer(modifier = Modifier.height(16.dp))
@@ -64,7 +65,7 @@ fun ColumnScope.ViewStopScreen(
     Text(
         text = stop.addressLabel,
         style = MaterialTheme.typography.bodyLarge,
-        color = TruckiePalette.Navy,
+        color = onSurface,
         fontWeight = FontWeight.Medium,
         modifier = Modifier.testTag("view_stop_address"),
     )
@@ -72,11 +73,19 @@ fun ColumnScope.ViewStopScreen(
     TruckieBody(text = stringResource(R.string.stop_kind_label))
     Text(
         text = when (stop.kind) {
-            StopKind.PICKUP_LOAD -> stringResource(R.string.stop_kind_pickup_load)
-            StopKind.DROP_OFF_UNLOAD -> stringResource(R.string.stop_kind_drop_off_unload)
+            StopKind.PICKUP_LOAD -> stringResource(
+                if (cabView) R.string.stop_kind_pickup_cabview else R.string.stop_kind_pickup_load,
+            )
+            StopKind.DROP_OFF_UNLOAD -> stringResource(
+                if (cabView) {
+                    R.string.stop_kind_drop_off_cabview
+                } else {
+                    R.string.stop_kind_drop_off_unload
+                },
+            )
         },
         style = MaterialTheme.typography.bodyLarge,
-        color = TruckiePalette.Navy,
+        color = onSurface,
         modifier = Modifier.testTag("view_stop_kind"),
     )
     if (stop.latitude != null && stop.longitude != null) {
@@ -119,6 +128,7 @@ fun ColumnScope.EditStopScreen(
     /** When true, title/tags use add-stop copy (Plan Trip create path). */
     creating: Boolean = false,
 ) {
+    val cabView = LocalCabViewEnabled.current
     var query by remember(state.address) { mutableStateOf(state.address) }
     val suggestions = AddressSuggestState.rememberSuggestions(
         query = query,
@@ -131,7 +141,7 @@ fun ColumnScope.EditStopScreen(
         ),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
-        color = TruckiePalette.Navy,
+        color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.testTag(
             if (creating) "add_stop_title" else "edit_stop_title",
         ),
@@ -183,7 +193,7 @@ fun ColumnScope.EditStopScreen(
         query.isNotBlank() &&
         state.selectedSuggestion?.isVerified != true &&
         suggestions.isEmpty() &&
-        !LocalCabViewEnabled.current
+        !cabView
     ) {
         Text(
             text = stringResource(R.string.verified_address_hint),
@@ -202,7 +212,17 @@ fun ColumnScope.EditStopScreen(
         FilterChip(
             selected = state.kind == StopKind.PICKUP_LOAD,
             onClick = { onChange(state.copy(kind = StopKind.PICKUP_LOAD)) },
-            label = { Text(stringResource(R.string.stop_kind_pickup_load)) },
+            label = {
+                Text(
+                    stringResource(
+                        if (cabView) {
+                            R.string.stop_kind_pickup_cabview
+                        } else {
+                            R.string.stop_kind_pickup_load
+                        },
+                    ),
+                )
+            },
             modifier = Modifier.testTag("edit_kind_pickup_load"),
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -212,7 +232,17 @@ fun ColumnScope.EditStopScreen(
         FilterChip(
             selected = state.kind == StopKind.DROP_OFF_UNLOAD,
             onClick = { onChange(state.copy(kind = StopKind.DROP_OFF_UNLOAD)) },
-            label = { Text(stringResource(R.string.stop_kind_drop_off_unload)) },
+            label = {
+                Text(
+                    stringResource(
+                        if (cabView) {
+                            R.string.stop_kind_drop_off_cabview
+                        } else {
+                            R.string.stop_kind_drop_off_unload
+                        },
+                    ),
+                )
+            },
             modifier = Modifier.testTag("edit_kind_drop_off_unload"),
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primary,

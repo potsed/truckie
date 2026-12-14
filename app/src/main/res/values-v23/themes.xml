@@ -16,4 +16,20 @@
         <item name="android:textColorPrimary">@color/truckie_navy</item>
         <item name="android:textColorSecondary">@color/truckie_navy</item>
     </style>
+
+    <style name="Theme.Truckie.CabView" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/cabview_navy</item>
+        <item name="colorOnPrimary">@color/cabview_on_primary</item>
+        <item name="colorSecondary">@color/cabview_amber</item>
+        <item name="colorOnSecondary">@color/cabview_navy</item>
+        <item name="colorSurface">@color/cabview_surface_lowest</item>
+        <item name="colorOnSurface">@color/cabview_on_surface</item>
+        <item name="android:colorBackground">@color/cabview_surface</item>
+        <item name="android:windowBackground">@color/cabview_surface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:textColorPrimary">@color/cabview_on_surface</item>
+        <item name="android:textColorSecondary">@color/cabview_on_surface</item>
+    </style>
 </resources>
