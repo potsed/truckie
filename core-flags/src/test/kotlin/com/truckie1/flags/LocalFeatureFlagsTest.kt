@@ -384,6 +384,15 @@ class LocalFeatureFlagsTest {
     }
 
     @Test
+    fun mapControlsUnderDrawerFlagKey() {
+        assertTrue(FlagKeys.MAP_CONTROLS_UNDER_DRAWER == "ff_map_controls_under_drawer")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.MAP_CONTROLS_UNDER_DRAWER))
+        flags.setEnabled(FlagKeys.MAP_CONTROLS_UNDER_DRAWER, true)
+        assertTrue(flags.isEnabled(FlagKeys.MAP_CONTROLS_UNDER_DRAWER))
+    }
+
+    @Test
     fun navigateReuseComputedRouteFlagKey() {
         assertTrue(FlagKeys.NAVIGATE_REUSE_COMPUTED_ROUTE == "ff_navigate_reuse_computed_route")
         val flags = LocalFeatureFlags()

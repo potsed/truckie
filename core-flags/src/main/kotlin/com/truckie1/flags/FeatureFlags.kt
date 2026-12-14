@@ -277,6 +277,13 @@ object FlagKeys {
      */
     const val MAP_OVERLAY_Z_ORDER = "ff_map_overlay_z_order"
     /**
+     * Map-home Recenter + Navigation (orientation lock) attach to the map
+     * layer under the route drag sheet (ATNA-170). Compose Box draw order
+     * places those controls before the sheet Surface so the drawer paints
+     * over them. Defaults on. Sizes / spacing / styling unchanged.
+     */
+    const val MAP_CONTROLS_UNDER_DRAWER = "ff_map_controls_under_drawer"
+    /**
      * Flat 2D map presentation (ATNA-133): one TextureView MapView path,
      * camera pitch 0, hide OpenFreeMap Liberty `building-3d`, disable NavHost
      * crossfade so Settings → Home remount and Navigate never stack a brief

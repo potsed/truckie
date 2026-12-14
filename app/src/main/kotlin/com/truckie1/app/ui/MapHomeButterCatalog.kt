@@ -21,4 +21,10 @@ object MapHomeButterCatalog {
 
     /** Import progress snapshot lives under the sheet leaf, not map-home root. */
     const val importSnapshotScopedToSheetLeaf: Boolean = true
+
+    /**
+     * Recenter / Navigation visibility (`followState.showsRecenter`) is read
+     * inside the map-controls leaf only — not as an extra map-home root path.
+     */
+    const val mapControlsStateReadsScopedToLeaf: Boolean = true
 }

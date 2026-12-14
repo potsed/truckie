@@ -22,7 +22,7 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = 1
-        versionName = "0.8.69-view-cancel-routes"
+        versionName = "0.8.70-map-controls-under-drawer"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Live Valhalla endpoint (ATNA-113 / ATNA-9 / ATNA-123).
         // Empty secrets → FOSSGIS public interim (AU). Optional API key → Simple Routing.

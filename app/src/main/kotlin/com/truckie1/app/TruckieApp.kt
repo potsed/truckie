@@ -54,6 +54,7 @@ import com.truckie1.app.ui.RoutePathFromLocationCatalog
 import com.truckie1.app.ui.LicensesCatalog
 import com.truckie1.app.ui.JankStatsCatalog
 import com.truckie1.app.ui.MapFlatPresentationCatalog
+import com.truckie1.app.ui.MapControlsUnderDrawerCatalog
 import com.truckie1.app.ui.MapOverlayZOrderCatalog
 import com.truckie1.app.ui.StartupDeferCatalog
 import com.truckie1.app.ui.StopCrudCatalog
@@ -283,6 +284,11 @@ class TruckieApp : Application() {
         featureFlags.seedIfAbsent(
             FlagKeys.MAP_OVERLAY_Z_ORDER,
             MapOverlayZOrderCatalog.DEFAULT_ENABLED,
+        )
+        // ATNA-170: Recenter + Navigation under the route drawer — defaults on.
+        featureFlags.seedIfAbsent(
+            FlagKeys.MAP_CONTROLS_UNDER_DRAWER,
+            MapControlsUnderDrawerCatalog.DEFAULT_ENABLED,
         )
         // ATNA-133: flat 2D MapView — no dual/3D flash on Settings back / Navigate.
         featureFlags.seedIfAbsent(
