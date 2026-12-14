@@ -24,9 +24,12 @@ import com.truckie1.app.routing.PathBlockDetourCatalog
 import com.truckie1.app.routing.RoutingBridgePackMapper
 import com.truckie1.app.routing.ValhallaLiveCatalog
 import com.truckie1.app.routing.ValhallaOptimizedCatalog
+import com.truckie1.app.trips.AddressPackFtsCatalog
 import com.truckie1.app.trips.AddressPackImportProgress
 import com.truckie1.app.trips.AddressPackImportWorker
 import com.truckie1.app.trips.AddressPackRepository
+import com.truckie1.app.trips.AddressPackSharedStoreCatalog
+import com.truckie1.app.trips.AddressPackSqliteStore
 import com.truckie1.app.trips.CachedAddressPackRepository
 import com.truckie1.app.trips.OwnedAddressPack
 import com.truckie1.app.trips.PrefsAddressPackImportLocationSource
@@ -124,8 +127,36 @@ class TruckieApp : Application() {
     lateinit var addressPackImportLocation: PrefsAddressPackImportLocationSource
         private set
 
+    /**
+     * Shared on-device G-NAF SQLite index (Project Butter). Import + autocomplete
+     * reuse one connection when `ff_shared_address_sqlite` is on.
+     */
+    @Volatile
+    private var addressPackSqlite: AddressPackSqliteStore? = null
+    private val addressPackSqliteLock = Any()
+
     fun bindAddressPackRepository(repository: AddressPackRepository) {
         addressPackRepository = repository
+    }
+
+    /**
+     * Process-wide [AddressPackSqliteStore] for WorkManager import and UI suggest.
+     * Do not [AddressPackSqliteStore.close] the returned instance from workers —
+     * it outlives a single import pass.
+     */
+    fun sharedAddressPackSqlite(): AddressPackSqliteStore {
+        addressPackSqlite?.let { return it }
+        synchronized(addressPackSqliteLock) {
+            addressPackSqlite?.let { return it }
+            val fts = if (::featureFlags.isInitialized) {
+                AddressPackFtsCatalog.isEnabled(featureFlags)
+            } else {
+                AddressPackFtsCatalog.DEFAULT_ENABLED
+            }
+            return AddressPackSqliteStore.open(this, ftsEnabled = fts).also {
+                addressPackSqlite = it
+            }
+        }
     }
 
     /**
@@ -324,6 +355,9 @@ class TruckieApp : Application() {
             FlagKeys.OWNED_ADDRESS_PACK,
             OwnedAddressPack.DEFAULT_ENABLED,
         )
+        // Project Butter: shared SQLite + FTS suggest — defaults on.
+        AddressPackSharedStoreCatalog.seedDefault(featureFlags)
+        AddressPackFtsCatalog.seedDefault(featureFlags)
         // ATNA-132: vehicle e-TAG serial field — defaults on.
         featureFlags.seedIfAbsent(
             FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,
@@ -465,10 +499,7 @@ class TruckieApp : Application() {
             registrationStateProvider = { null },
         )
         if (OwnedAddressPack.isEnabled(featureFlags)) {
-            addressPackRepository = CachedAddressPackRepository(
-                context = this@TruckieApp,
-                downloader = OwnedAddressPack.downloaderFor(featureFlags),
-            )
+            addressPackRepository = newAddressPackRepository()
             runCatching { AddressPackImportWorker.enqueue(this) }
                 .onFailure {
                     android.util.Log.w("TruckieApp", "Pack import enqueue failed: ${it.message}")
@@ -480,14 +511,32 @@ class TruckieApp : Application() {
     fun retryAddressPackImport() {
         if (!OwnedAddressPack.isEnabled(featureFlags)) return
         if (addressPackRepository == null) {
-            addressPackRepository = CachedAddressPackRepository(
-                context = this,
-                downloader = OwnedAddressPack.downloaderFor(featureFlags),
-            )
+            addressPackRepository = newAddressPackRepository()
         }
         runCatching { AddressPackImportWorker.enqueue(this, replace = true) }
             .onFailure {
                 android.util.Log.w("TruckieApp", "Pack import retry enqueue failed: ${it.message}")
             }
+    }
+
+    private fun newAddressPackRepository(): CachedAddressPackRepository {
+        val shared = AddressPackSharedStoreCatalog.isEnabled(featureFlags)
+        return CachedAddressPackRepository(
+            context = this,
+            downloader = OwnedAddressPack.downloaderFor(featureFlags),
+            sqliteStoreFactory = if (shared) {
+                { sharedAddressPackSqlite() }
+            } else {
+                {
+                    AddressPackSqliteStore.open(
+                        context = this,
+                        ftsEnabled = AddressPackFtsCatalog.isEnabled(featureFlags),
+                    )
+                }
+            },
+            onSqliteCheckpoint = { _, rows ->
+                addressPackImport.importRowsProgress(rowsCommitted = rows)
+            },
+        )
     }
 }

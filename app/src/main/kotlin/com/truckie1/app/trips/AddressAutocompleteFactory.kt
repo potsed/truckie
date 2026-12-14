@@ -13,22 +13,36 @@ import com.truckie1.flags.FeatureFlags
  * address-field focus or the first [AddressAutocomplete.suggest] — not map-home
  * composition / Application startup. Pack **import** remains a separate cold-start
  * path in [com.truckie1.app.TruckieApp].
+ *
+ * Project Butter: prefers the shared [AddressPackSqliteStore] from TruckieApp
+ * (`ff_shared_address_sqlite`) so import + UI do not open-per-factory.
  */
 object AddressAutocompleteFactory {
 
-    fun create(context: Context, flags: FeatureFlags): AddressAutocomplete {
+    fun create(
+        context: Context,
+        flags: FeatureFlags,
+        sqliteStore: AddressPackSqliteStore? = null,
+    ): AddressAutocomplete {
         if (!StartupDeferCatalog.defersAddressPackIndexUntilFocus) {
-            return createLoaded(context, flags)
+            return createLoaded(context, flags, sqliteStore)
         }
         return DeferredAddressAutocomplete {
-            createLoaded(context, flags)
+            createLoaded(context, flags, sqliteStore)
         }
     }
 
     /** Eager chain used by the deferred loader (and tests). */
-    fun createLoaded(context: Context, flags: FeatureFlags): AddressAutocomplete {
+    fun createLoaded(
+        context: Context,
+        flags: FeatureFlags,
+        sqliteStore: AddressPackSqliteStore? = null,
+        onSqliteBound: ((AddressPackSqliteStore) -> Unit)? = null,
+    ): AddressAutocomplete {
         val addressPackSqlite = if (OwnedAddressPack.shouldConsultPack(flags)) {
-            runCatching { AddressPackSqliteStore.open(context) }.getOrNull()
+            runCatching {
+                resolveSqliteStore(context, flags, sqliteStore)
+            }.getOrNull()?.also { onSqliteBound?.invoke(it) }
         } else {
             null
         }
@@ -61,6 +75,25 @@ object AddressAutocompleteFactory {
             gnafIndex = gnafIndex,
             addressPackIndex = addressPackIndex,
             addressPackSqlite = addressPackSqlite,
+        )
+    }
+
+    private fun resolveSqliteStore(
+        context: Context,
+        flags: FeatureFlags,
+        explicit: AddressPackSqliteStore?,
+    ): AddressPackSqliteStore {
+        if (explicit != null) return explicit
+        val app = context.applicationContext
+        if (
+            AddressPackSharedStoreCatalog.isEnabled(flags) &&
+            app is com.truckie1.app.TruckieApp
+        ) {
+            return app.sharedAddressPackSqlite()
+        }
+        return AddressPackSqliteStore.open(
+            context = context,
+            ftsEnabled = AddressPackFtsCatalog.isEnabled(flags),
         )
     }
 }

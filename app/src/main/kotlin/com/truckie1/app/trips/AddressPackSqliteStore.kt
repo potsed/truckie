@@ -21,9 +21,11 @@ import java.nio.charset.StandardCharsets
 class AddressPackSqliteStore(
     context: Context,
     dbName: String = DB_NAME,
+    private val ftsEnabled: Boolean = AddressPackFtsCatalog.DEFAULT_ENABLED,
 ) : AddressPackSqliteSuggest {
     private val db: SQLiteDatabase =
         context.applicationContext.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null)
+    private var ftsReady: Boolean = false
 
     init {
         // Project Butter: WAL so chunk commits / long imports do not block suggest().
@@ -71,11 +73,17 @@ class AddressPackSqliteStore(
         )
         // Indexes are ensured after each completed state import (and on open when
         // any state_meta exists). Creating them here before multi-million-row
-        // inserts made QLD import crawl (ATNA-173).
+        // inserts made QLD import crawl (ATNA-173 / #128).
         if (importedStates().isNotEmpty()) {
             ensureSearchIndexes()
         }
+        if (ftsEnabled) {
+            ftsReady = ensureFtsIndex()
+        }
     }
+
+    /** True when FTS5 virtual table is available for suggest(). */
+    fun isFtsEnabled(): Boolean = ftsEnabled && ftsReady
 
     override fun importedStates(): Set<String> {
         val out = linkedSetOf<String>()
@@ -104,6 +112,10 @@ class AddressPackSqliteStore(
      * checkpoint (skip already-imported rows) without corrupt partial journals.
      * Completed states write [state_meta] and clear the checkpoint — searchable
      * immediately. [maxRowsThisPass] caps new rows this call (tests / cooperative cancel).
+     *
+     * Project Butter FTS: address rows insert without per-row FTS writes. Pending
+     * FTS rows flush in bulk at each checkpoint and on state finish so import
+     * stays fast and finished / checkpointed rows stay searchable.
      */
     fun importStateJson(state: String, version: String, json: ByteArray): Int =
         importStateJson(state, version, ByteArrayInputStream(json))
@@ -138,6 +150,7 @@ class AddressPackSqliteStore(
         if (resumeFrom == 0) {
             db.beginTransaction()
             try {
+                deleteFtsForState(stateU)
                 db.execSQL("DELETE FROM addresses WHERE state = ?", arrayOf(stateU))
                 db.execSQL("DELETE FROM state_meta WHERE state = ?", arrayOf(stateU))
                 db.execSQL("DELETE FROM import_checkpoint WHERE state = ?", arrayOf(stateU))
@@ -145,6 +158,9 @@ class AddressPackSqliteStore(
             } finally {
                 db.endTransaction()
             }
+        } else if (ftsReady) {
+            // Crash may have committed addresses without flushing FTS — catch up once.
+            reconcileFtsForState(stateU)
         }
 
         var totalForState = resumeFrom
@@ -153,6 +169,7 @@ class AddressPackSqliteStore(
         var sinceCommit = 0
         var lastHeartbeatAt = System.currentTimeMillis()
         var finishedState = false
+        val pendingFts = if (ftsReady) ArrayList<Pair<String, String>>(commitEvery) else null
         db.beginTransaction()
         try {
             JsonReader(InputStreamReader(input, StandardCharsets.UTF_8)).use { reader ->
@@ -175,12 +192,13 @@ class AddressPackSqliteStore(
                                 }
                                 batch += row.toBindArgs()
                                 if (batch.size >= BATCH) {
-                                    insertBatch(batch)
+                                    insertBatch(batch, pendingFts)
                                     totalForState += batch.size
                                     importedThisPass += batch.size
                                     sinceCommit += batch.size
                                     batch.clear()
                                     if (sinceCommit >= commitEvery) {
+                                        flushPendingFts(pendingFts)
                                         writeCheckpoint(stateU, version, totalForState)
                                         db.setTransactionSuccessful()
                                         db.endTransaction()
@@ -199,7 +217,7 @@ class AddressPackSqliteStore(
                             if (batch.isNotEmpty() && importedThisPass < maxRowsThisPass) {
                                 val room = maxRowsThisPass - importedThisPass
                                 val toWrite = batch.take(room)
-                                insertBatch(toWrite)
+                                insertBatch(toWrite, pendingFts)
                                 totalForState += toWrite.size
                                 importedThisPass += toWrite.size
                                 sinceCommit += toWrite.size
@@ -218,6 +236,8 @@ class AddressPackSqliteStore(
             // Finished when we did not hit the cooperative pass cap.
             val capped =
                 maxRowsThisPass != Int.MAX_VALUE && importedThisPass >= maxRowsThisPass
+            // Bulk FTS flush (no per-row writes during insertBatch).
+            flushPendingFts(pendingFts)
             if (!capped) {
                 db.execSQL(
                     "INSERT OR REPLACE INTO state_meta(state, version, record_count) VALUES(?,?,?)",
@@ -327,25 +347,50 @@ class AddressPackSqliteStore(
         val tokens = AddressStreetTokens.queryTokens(trimmed)
         if (tokens.isEmpty()) return emptyList()
 
-        // AND of per-token LIKE — one joined pattern missed unordered / abbr matches.
-        val sql = buildString {
-            append(
-                """
-                SELECT id, formatted, lat, lon, precision, number, street, locality, unit
-                FROM addresses
-                WHERE 1=1
-                """.trimIndent(),
-            )
-            tokens.forEach { _ -> append(" AND search LIKE ?") }
-            premise.locality?.let { append(" AND locality LIKE ?") }
-            premise.houseNumber?.let { append(" AND number = ?") }
-            append(" LIMIT ${limit.coerceIn(1, 40)}")
+        val ftsMatch = if (isFtsEnabled()) buildFtsMatchQuery(tokens) else null
+        val sql: String
+        val args: Array<String>
+        if (ftsMatch != null) {
+            // Project Butter: FTS5 MATCH keeps multi-state suggest inside budget.
+            sql = buildString {
+                append(
+                    """
+                    SELECT a.id, a.formatted, a.lat, a.lon, a.precision, a.number, a.street, a.locality, a.unit
+                    FROM addresses_fts f
+                    JOIN addresses a ON a.id = f.address_id
+                    WHERE addresses_fts MATCH ?
+                    """.trimIndent(),
+                )
+                premise.locality?.let { append(" AND a.locality LIKE ?") }
+                premise.houseNumber?.let { append(" AND a.number = ?") }
+                append(" LIMIT ${limit.coerceIn(1, 40)}")
+            }
+            args = buildList {
+                add(ftsMatch)
+                premise.locality?.let { add("%${it.trim()}%") }
+                premise.houseNumber?.let { add(it.trim()) }
+            }.toTypedArray()
+        } else {
+            // Legacy AND of per-token LIKE — one joined pattern missed unordered / abbr matches.
+            sql = buildString {
+                append(
+                    """
+                    SELECT id, formatted, lat, lon, precision, number, street, locality, unit
+                    FROM addresses
+                    WHERE 1=1
+                    """.trimIndent(),
+                )
+                tokens.forEach { _ -> append(" AND search LIKE ?") }
+                premise.locality?.let { append(" AND locality LIKE ?") }
+                premise.houseNumber?.let { append(" AND number = ?") }
+                append(" LIMIT ${limit.coerceIn(1, 40)}")
+            }
+            args = buildList {
+                tokens.forEach { add("%$it%") }
+                premise.locality?.let { add("%${it.trim()}%") }
+                premise.houseNumber?.let { add(it.trim()) }
+            }.toTypedArray()
         }
-        val args = buildList {
-            tokens.forEach { add("%$it%") }
-            premise.locality?.let { add("%${it.trim()}%") }
-            premise.houseNumber?.let { add(it.trim()) }
-        }.toTypedArray()
 
         val scored = ArrayList<Pair<Int, AddressSuggestion>>()
         db.rawQuery(sql, args).use { c ->
@@ -411,7 +456,14 @@ class AddressPackSqliteStore(
         db.close()
     }
 
-    private fun insertBatch(batch: List<Array<Any?>>) {
+    /**
+     * Insert address rows only. FTS rows are buffered into [pendingFts] and flushed
+     * in bulk at checkpoints / finish — never per-row DELETE+INSERT during import.
+     */
+    private fun insertBatch(
+        batch: List<Array<Any?>>,
+        pendingFts: MutableList<Pair<String, String>>?,
+    ) {
         val sql =
             """
             INSERT OR REPLACE INTO addresses(
@@ -432,8 +484,125 @@ class AddressPackSqliteStore(
                     }
                 }
                 stmt.executeInsert()
+                if (pendingFts != null) {
+                    pendingFts += (args[0] as String) to (args[11] as String)
+                }
             }
         }
+    }
+
+    private fun flushPendingFts(pendingFts: MutableList<Pair<String, String>>?) {
+        if (pendingFts == null || pendingFts.isEmpty() || !ftsReady) return
+        db.compileStatement(
+            "INSERT INTO addresses_fts(address_id, search) VALUES(?, ?)",
+        ).use { stmt ->
+            for ((id, search) in pendingFts) {
+                stmt.clearBindings()
+                stmt.bindString(1, id)
+                stmt.bindString(2, search)
+                stmt.executeInsert()
+            }
+        }
+        pendingFts.clear()
+    }
+
+    /** One-pass FTS rebuild for a single state (finish / resume catch-up). */
+    private fun rebuildFtsForState(stateU: String) {
+        if (!ftsReady) return
+        deleteFtsForState(stateU)
+        db.execSQL(
+            "INSERT INTO addresses_fts(address_id, search) SELECT id, search FROM addresses WHERE state = ?",
+            arrayOf(stateU),
+        )
+    }
+
+    private fun reconcileFtsForState(stateU: String) {
+        if (!ftsReady) return
+        val addressCount = rawAddressCount(stateU)
+        val ftsCount = db.rawQuery(
+            """
+            SELECT COUNT(*) FROM addresses_fts WHERE address_id IN (
+              SELECT id FROM addresses WHERE state = ?
+            )
+            """.trimIndent(),
+            arrayOf(stateU),
+        ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+        if (addressCount > 0 && ftsCount < addressCount) {
+            rebuildFtsForState(stateU)
+        }
+    }
+
+    private fun ensureFtsIndex(): Boolean {
+        // Prefer FTS5; fall back to FTS4 when the host SQLite build lacks FTS5
+        // (some Robolectric / older Android SQLite configurations).
+        val created = runCatching {
+            db.execSQL(
+                """
+                CREATE VIRTUAL TABLE IF NOT EXISTS addresses_fts USING fts5(
+                  search,
+                  address_id UNINDEXED,
+                  tokenize = 'unicode61'
+                )
+                """.trimIndent(),
+            )
+            true
+        }.recoverCatching {
+            // Robolectric / some host SQLite builds ship FTS4 only.
+            db.execSQL(
+                """
+                CREATE VIRTUAL TABLE IF NOT EXISTS addresses_fts USING fts4(
+                  search,
+                  address_id,
+                  notindexed=address_id
+                )
+                """.trimIndent(),
+            )
+            true
+        }.getOrDefault(false)
+        if (!created) return false
+        return runCatching {
+            // Rebuild when addresses exist but FTS is empty (upgrade / prior LIKE-only DB).
+            val addressCount = db.rawQuery("SELECT COUNT(*) FROM addresses", null).use { c ->
+                if (c.moveToFirst()) c.getInt(0) else 0
+            }
+            val ftsCount = db.rawQuery("SELECT COUNT(*) FROM addresses_fts", null).use { c ->
+                if (c.moveToFirst()) c.getInt(0) else 0
+            }
+            if (addressCount > 0 && ftsCount == 0) {
+                db.execSQL("INSERT INTO addresses_fts(address_id, search) SELECT id, search FROM addresses")
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun deleteFtsForState(stateU: String) {
+        if (!ftsReady) return
+        db.execSQL(
+            """
+            DELETE FROM addresses_fts WHERE address_id IN (
+              SELECT id FROM addresses WHERE state = ?
+            )
+            """.trimIndent(),
+            arrayOf(stateU),
+        )
+    }
+
+    /**
+     * FTS5 prefix AND query from street tokens. Returns null when no safe tokens.
+     */
+    internal fun buildFtsMatchQuery(tokens: List<String>): String? {
+        val parts = tokens.flatMap { token ->
+            // Split on punctuation so "1-31" → 31 (not a glued "131" that FTS never indexed).
+            token.lowercase()
+                .split(Regex("[^a-z0-9]+"))
+                .filter { it.length >= 2 }
+                .map { "$it*" }
+        }.distinct()
+        if (parts.isEmpty()) return null
+        // Space-separated terms = AND in both FTS4 (standard) and FTS5.
+        // Explicit "AND" is a literal token under FTS4 standard query syntax
+        // (Robolectric) and yields zero hits.
+        return parts.joinToString(" ")
     }
 
     private data class Row(
@@ -529,7 +698,13 @@ class AddressPackSqliteStore(
         /** Above this inflated JSON size, prefer SQLite import over in-memory merge. */
         const val IN_MEMORY_MERGE_LIMIT_BYTES: Int = 2 * 1024 * 1024
 
-        fun open(context: Context): AddressPackSqliteStore = AddressPackSqliteStore(context)
+        fun open(
+            context: Context,
+            ftsEnabled: Boolean = AddressPackFtsCatalog.DEFAULT_ENABLED,
+        ): AddressPackSqliteStore = AddressPackSqliteStore(
+            context = context,
+            ftsEnabled = ftsEnabled,
+        )
     }
 }
 

@@ -35,10 +35,13 @@ class AddressPackImportProgressTest {
         assertEquals("QLD · 2/8", progress.snapshot.progressLabel())
         assertEquals(25, progress.snapshot.percent)
 
+        progress.importRowsProgress(rowsCommitted = 15_000)
+        assertEquals("QLD · 15k · 2/8", progress.snapshot.progressLabel())
+
         progress.stateCompleted(completedStates = 3, totalStates = 8, currentState = "QLD")
         assertEquals("QLD · 3/8", progress.snapshot.progressLabel())
         assertEquals(37, progress.snapshot.percent)
-        assertTrue(ticks >= 3)
+        assertTrue(ticks >= 4)
     }
 
     @Test

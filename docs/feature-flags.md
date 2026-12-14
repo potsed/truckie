@@ -73,6 +73,8 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_cabview_redesign` | CabView Stitch redesign (ATNA-149): navy/amber cab-mount UI, Plus Jakarta Sans + Inter, Map home / Navigate / Settings restyle, dismissible legal bridge notice, commentary-free chrome. Flag off restores previous Material look. See `docs/cabview-redesign.md` | **off** (on in debug; seed in prod once approved) |
 | `ff_view_cancel_routes` | View and cancel routes (ATNA-161): app-menu Routes entry + list (name, date, start–end, stops count, vehicle); open sets active; cancel/delete with confirm (including active). Room keeps saved-routes library. See `docs/view-cancel-routes.md`, `features/view_cancel_routes.feature` | **on** (defaults on; on in debug) |
 | `ff_jank_stats` | Optional JankStats window listener (Project Butter): Logcat frame jank for dogfood / Perfetto. See `docs/project-butter.md` | **off** (including debug) |
+| `ff_shared_address_sqlite` | Project Butter: one shared on-device `AddressPackSqliteStore` for WorkManager G-NAF import + autocomplete UI (no open-per-factory churn). See `docs/project-butter.md`, `features/butter_address_pack_fts.feature` | **on** (defaults on) |
+| `ff_address_pack_fts` | Project Butter: FTS5 index for G-NAF address suggest (replaces `LIKE '%token%'` full scans). Flag off keeps legacy LIKE. See `docs/project-butter.md`, `features/butter_address_pack_fts.feature` | **on** (defaults on) |
 
 ## Architecture (not a separate ship toggle)
 
