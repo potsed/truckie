@@ -1,8 +1,5 @@
 package com.truckie1.app.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
@@ -17,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -26,12 +22,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Menu
@@ -40,28 +34,21 @@ import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Route
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -69,13 +56,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -87,15 +72,11 @@ import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.app.trips.NoOpAddressAutocomplete
 import com.truckie1.routing.LatLngPoint
 import com.truckie1.trips.Route
-import com.truckie1.trips.RouteDateChoice
 import com.truckie1.trips.RouteStop
 import com.truckie1.trips.RouteSummary
 import com.truckie1.trips.StopKind
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.UUID
 
 data class MapHomeUiState(
@@ -123,6 +104,7 @@ fun MapHomeScreen(
     onSheetValueChange: (RouteSheetValue) -> Unit,
     onCreateRoute: (CreateRouteInput) -> Unit,
     onAddStop: (addressLabel: String, kind: StopKind, suggestion: AddressSuggestion?) -> Unit,
+    modifier: Modifier = Modifier,
     onNavigateRoute: () -> Unit = {},
     onNavigatePrimary: (TruckiePrimaryDestination) -> Unit = {},
     canNavigatePrimary: (TruckiePrimaryDestination) -> Boolean = { true },
@@ -169,15 +151,13 @@ fun MapHomeScreen(
     onRetryAddressPackImport: (() -> Unit)? = null,
     featureFlags: com.truckie1.flags.LocalFeatureFlags? = null,
     existingRouteCountOnDate: (java.time.LocalDate) -> Int = { 0 },
-    modifier: Modifier = Modifier,
 ) {
     var followState by remember { mutableStateOf(MapLocationFollow.initial()) }
-    var recenterToken by remember { mutableStateOf(0) }
+    var recenterToken by remember { mutableIntStateOf(0) }
     val dragState = remember {
         AnchoredDraggableState(initialValue = state.sheetValue)
     }
     val flingBehavior = AnchoredDraggableDefaults.flingBehavior(state = dragState)
-    val density = LocalDensity.current
     val sheetScroll = rememberScrollState()
 
     LaunchedEffect(dragState) {
@@ -223,19 +203,6 @@ fun MapHomeScreen(
                 dragState.updateAnchors(anchors, dragState.targetValue)
             }
         }
-
-        val rawOffset = dragState.offset
-        val sheetTopOffsetPx = if (rawOffset.isNaN()) {
-            MapHomeCatalog.sheetAnchorOffsets(containerHeightPx)
-                .getValue(dragState.targetValue)
-        } else {
-            rawOffset
-        }
-        val visibleSheetHeightPx = MapHomeCatalog.visibleSheetHeightPx(
-            containerHeightPx = containerHeightPx,
-            sheetTopOffsetPx = sheetTopOffsetPx,
-        )
-        val visibleSheetHeightDp = with(density) { visibleSheetHeightPx.toDp() }
 
         MapLibreMap(
             stops = state.route?.stops.orEmpty(),
@@ -295,12 +262,40 @@ fun MapHomeScreen(
         val contentPad = RouteSheetPolishCatalog.contentHorizontalPaddingDp.dp
         // Visible-height sheet: top offset + height = container bottom. Scroll and
         // nav/IME insets stay inside the on-screen drawer (ATNA-67).
+        // Read dragState.offset only in Modifier layout/offset lambdas — it is
+        // @FrequentlyChangingValue and must not be sampled during composition.
         Surface(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
-                .height(visibleSheetHeightDp)
+                .layout { measurable, constraints ->
+                    val sheetTopOffsetPx = resolveSheetTopOffsetPx(
+                        rawOffset = dragState.offset,
+                        fallbackOffsetPx = MapHomeCatalog.sheetAnchorOffsets(containerHeightPx)
+                            .getValue(dragState.targetValue),
+                    )
+                    val visibleHeightPx = MapHomeCatalog.visibleSheetHeightPx(
+                        containerHeightPx = containerHeightPx,
+                        sheetTopOffsetPx = sheetTopOffsetPx,
+                    ).roundToInt().coerceAtLeast(0)
+                    val placeable = measurable.measure(
+                        constraints.copy(
+                            minWidth = constraints.maxWidth,
+                            maxWidth = constraints.maxWidth,
+                            minHeight = visibleHeightPx,
+                            maxHeight = visibleHeightPx,
+                        ),
+                    )
+                    layout(placeable.width, visibleHeightPx) {
+                        placeable.placeRelative(0, 0)
+                    }
+                }
                 .offset {
+                    val sheetTopOffsetPx = resolveSheetTopOffsetPx(
+                        rawOffset = dragState.offset,
+                        fallbackOffsetPx = MapHomeCatalog.sheetAnchorOffsets(containerHeightPx)
+                            .getValue(dragState.targetValue),
+                    )
                     IntOffset(
                         x = 0,
                         y = sheetTopOffsetPx
@@ -544,9 +539,9 @@ private fun MapChromeIconButton(
 private fun MapHomeOverflowMenu(
     onNavigatePrimary: (TruckiePrimaryDestination) -> Unit,
     canNavigatePrimary: (TruckiePrimaryDestination) -> Boolean,
+    modifier: Modifier = Modifier,
     cabViewEnabled: Boolean = false,
     featureFlags: com.truckie1.flags.FeatureFlags? = null,
-    modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
@@ -610,6 +605,13 @@ private fun overflowIcon(destination: TruckiePrimaryDestination): ImageVector = 
     TruckiePrimaryDestination.SETTINGS -> Icons.Filled.Settings
     TruckiePrimaryDestination.HOME -> Icons.Filled.Place
 }
+
+/**
+ * Resolves the sheet top Y for AnchoredDraggable: prefer the live offset when
+ * finite; otherwise fall back to the target anchor (first layout / NaN).
+ */
+internal fun resolveSheetTopOffsetPx(rawOffset: Float, fallbackOffsetPx: Float): Float =
+    if (rawOffset.isNaN()) fallbackOffsetPx else rawOffset
 
 internal fun nearestSheetValue(fraction: Float): RouteSheetValue {
     val peek = MapHomeCatalog.peekFraction

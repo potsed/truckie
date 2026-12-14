@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,7 +52,7 @@ internal fun MapHomeRouteContent(
         )
     }
     // Force recomposition when controller mutates (plain vars, not Snapshot state).
-    var uiTick by remember { mutableStateOf(0) }
+    var uiTick by remember { mutableIntStateOf(0) }
     fun bump() {
         uiTick += 1
     }

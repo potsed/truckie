@@ -87,6 +87,7 @@ internal fun RouteSheetBodyWithImportProgress(
     sheetValue: RouteSheetValue,
     onCreateRoute: (CreateRouteInput) -> Unit,
     onAddStop: (addressLabel: String, kind: StopKind, suggestion: AddressSuggestion?) -> Unit,
+    modifier: Modifier = Modifier,
     onNavigateRoute: () -> Unit = {},
     autocomplete: AddressAutocomplete = NoOpAddressAutocomplete,
     requireVerifiedAddress: Boolean = false,
@@ -99,7 +100,6 @@ internal fun RouteSheetBodyWithImportProgress(
     existingRouteCountOnDate: (LocalDate) -> Int = { 0 },
     onRetryAddressPackImport: (() -> Unit)? = null,
     featureFlags: LocalFeatureFlags? = null,
-    modifier: Modifier = Modifier,
 ) {
     val snapshot = if (addressPackImport != null) {
         rememberAddressPackImportSnapshot(addressPackImport)
@@ -134,6 +134,7 @@ internal fun RouteSheetBody(
     sheetValue: RouteSheetValue,
     onCreateRoute: (CreateRouteInput) -> Unit,
     onAddStop: (addressLabel: String, kind: StopKind, suggestion: AddressSuggestion?) -> Unit,
+    modifier: Modifier = Modifier,
     onNavigateRoute: () -> Unit = {},
     autocomplete: AddressAutocomplete = NoOpAddressAutocomplete,
     requireVerifiedAddress: Boolean = false,
@@ -150,7 +151,6 @@ internal fun RouteSheetBody(
     addressPackImportSnapshot: AddressPackImportSnapshot = AddressPackImportSnapshot.idle(),
     onRetryAddressPackImport: (() -> Unit)? = null,
     featureFlags: LocalFeatureFlags? = null,
-    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.testTag("route_sheet_body")) {
         if (!routingGeometryNotice.isNullOrBlank()) {
