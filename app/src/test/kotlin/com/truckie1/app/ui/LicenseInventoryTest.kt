@@ -15,33 +15,50 @@ import org.robolectric.annotation.Config
 @Config(sdk = [28])
 class LicenseInventoryTest {
 
+    private fun loadInventory(): LicenseInventory = LicenseInventory.loadFromAssets(RuntimeEnvironment.getApplication())
+
+    private fun inventoryBlob(inventory: LicenseInventory): String = inventory.entries.joinToString("\n") { entry ->
+        listOf(
+            entry.id,
+            entry.name,
+            entry.license,
+            entry.copyright.orEmpty(),
+            entry.url.orEmpty(),
+        ).joinToString(" ")
+    }.lowercase()
+
     @Test
-    fun loadsCuratedStackFromAssetSot() {
-        val inventory = LicenseInventory.loadFromAssets(RuntimeEnvironment.getApplication())
+    fun loadsNonEmptyInventoryFromAssetSot() {
+        val inventory = loadInventory()
         assertTrue(inventory.entries.isNotEmpty())
         assertTrue(inventory.version >= 1)
+    }
 
-        val blob = inventory.entries.joinToString("\n") { entry ->
-            listOf(
-                entry.id,
-                entry.name,
-                entry.license,
-                entry.copyright.orEmpty(),
-                entry.url.orEmpty(),
-            ).joinToString(" ")
-        }.lowercase()
-
+    @Test
+    fun inventoryCoversMapAndRoutingStack() {
+        val blob = inventoryBlob(loadInventory())
         assertTrue(blob.contains("maplibre"))
         assertTrue(blob.contains("openfreemap") || blob.contains("open free map"))
         assertTrue(blob.contains("openstreetmap") || blob.contains("osm"))
         assertTrue(blob.contains("valhalla"))
+        assertTrue(blob.contains("androidx") || blob.contains("compose") || blob.contains("room"))
+        assertTrue(blob.contains("apache") || blob.contains("bsd") || blob.contains("mit"))
+    }
+
+    @Test
+    fun inventoryCoversAddressAndBridgeSources() {
+        val blob = inventoryBlob(loadInventory())
         assertTrue(blob.contains("g-naf") || blob.contains("gnaf") || blob.contains("geoscape"))
         assertTrue(blob.contains("cc-by") || blob.contains("cc by") || blob.contains("eula"))
         assertTrue(blob.contains("tmr") || blob.contains("structure clearances"))
         assertTrue(blob.contains("bcc") || blob.contains("brisbane city"))
         assertTrue(blob.contains("queensland rail") || blob.contains("railbridges"))
-        assertTrue(blob.contains("androidx") || blob.contains("compose") || blob.contains("room"))
-        assertTrue(blob.contains("apache") || blob.contains("bsd") || blob.contains("mit"))
+    }
+
+    @Test
+    fun inventoryOmitsUnusedAbsAndOpsOnlyInfra() {
+        val inventory = loadInventory()
+        val blob = inventoryBlob(inventory)
         assertFalse(blob.contains("australian bureau of statistics") || blob.contains(" abs "))
         assertFalse(
             inventory.entries.any {
@@ -54,7 +71,7 @@ class LicenseInventoryTest {
 
     @Test
     fun everyEntryHasNameAndLicense() {
-        val inventory = LicenseInventory.loadFromAssets(RuntimeEnvironment.getApplication())
+        val inventory = loadInventory()
         inventory.entries.forEach { entry ->
             assertTrue(entry.id.isNotBlank())
             assertTrue(entry.name.isNotBlank())
@@ -65,7 +82,7 @@ class LicenseInventoryTest {
 
     @Test
     fun inventoryEntriesOmitPurposeCommentaryNotes() {
-        val inventory = LicenseInventory.loadFromAssets(RuntimeEnvironment.getApplication())
+        val inventory = loadInventory()
         inventory.entries.forEach { entry ->
             assertTrue(
                 "Entry ${entry.id} must not carry purpose/commentary notes",
@@ -76,7 +93,7 @@ class LicenseInventoryTest {
 
     @Test
     fun gnafUsesOfficialAdaptedAttributionWording() {
-        val inventory = LicenseInventory.loadFromAssets(RuntimeEnvironment.getApplication())
+        val inventory = loadInventory()
         val gnaf = inventory.entries.first {
             it.id.contains("gnaf", ignoreCase = true) ||
                 it.name.contains("G-NAF", ignoreCase = true) ||
@@ -99,7 +116,7 @@ class LicenseInventoryTest {
 
     @Test
     fun openStreetMapEntryRequiresAttribution() {
-        val inventory = LicenseInventory.loadFromAssets(RuntimeEnvironment.getApplication())
+        val inventory = loadInventory()
         val osm = inventory.entries.first {
             it.id.contains("openstreetmap") ||
                 it.name.contains("OpenStreetMap", ignoreCase = true) ||
@@ -114,7 +131,7 @@ class LicenseInventoryTest {
 
     @Test
     fun openFreeMapAttributionMentionsOpenMapTiles() {
-        val inventory = LicenseInventory.loadFromAssets(RuntimeEnvironment.getApplication())
+        val inventory = loadInventory()
         val ofm = inventory.entries.first {
             it.id.contains("openfreemap") ||
                 it.name.contains("OpenFreeMap", ignoreCase = true)
