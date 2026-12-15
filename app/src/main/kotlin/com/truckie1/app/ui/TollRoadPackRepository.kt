@@ -72,14 +72,20 @@ class CachedTollRoadPackRepository(
 
     override fun cachedVersion(): String? =
         when (val read = readManifest()) {
-            is PackManifestRead.Ok ->
-                read.json.optString("version").trim().takeIf { it.isNotBlank() }
-            else -> null
+            is PackManifestRead.Ok -> {
+                read.json
+                    .optString("version")
+                    .trim()
+                    .takeIf { it.isNotBlank() }
+            }
+
+            else -> {
+                null
+            }
         }
 
     /** Test helper — Missing ≠ Unreadable. */
-    fun readManifest(): PackManifestRead =
-        PackManifestReader.read(File(cacheDir, MANIFEST_FILE))
+    fun readManifest(): PackManifestRead = PackManifestReader.read(File(cacheDir, MANIFEST_FILE))
 
     override fun refresh(remote: TollRoadPackManifest): TollRoadPackRefreshResult {
         val current = loadActive()
@@ -104,9 +110,13 @@ class CachedTollRoadPackRepository(
         }
         if (!readyComplete) return null
         return when (val existing = readManifest()) {
-            is PackManifestRead.Unreadable ->
+            is PackManifestRead.Unreadable -> {
                 TollRoadPackRefreshResult.Failed(existing.reason, current)
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -114,9 +124,10 @@ class CachedTollRoadPackRepository(
         remote: TollRoadPackManifest,
         current: TollRoadPack,
     ): TollRoadPackRefreshResult {
-        val bytes = downloader.download(remote).getOrElse { err ->
-            return fail(err.message ?: "Download failed", current)
-        }
+        val bytes =
+            downloader.download(remote).getOrElse { err ->
+                return fail(err.message ?: "Download failed", current)
+            }
         val parsed = parseRemotePack(bytes) ?: return fail("Toll pack verification failed", current)
         if (readyComplete && parsed.roads.isEmpty()) {
             return fail("Remote toll pack produced no roads", current)
@@ -146,21 +157,22 @@ class CachedTollRoadPackRepository(
     private fun fail(
         reason: String,
         current: TollRoadPack,
-    ): TollRoadPackRefreshResult.Failed =
-        TollRoadPackRefreshResult.Failed(reason = reason, fallback = current)
+    ): TollRoadPackRefreshResult.Failed = TollRoadPackRefreshResult.Failed(reason = reason, fallback = current)
 
     private fun readCache(): TollRoadPack? {
-        val manifestFile = when (val read = readManifest()) {
-            is PackManifestRead.Ok -> read.json
-            is PackManifestRead.Missing -> return null
-            is PackManifestRead.Unreadable -> return null
-        }
+        val manifestFile =
+            when (val read = readManifest()) {
+                is PackManifestRead.Ok -> read.json
+                is PackManifestRead.Missing -> return null
+                is PackManifestRead.Unreadable -> return null
+            }
         val version = manifestFile.optString("version").trim()
         if (version.isEmpty()) return null
         val bodyFile = File(cacheDir, PACK_FILE)
         if (!bodyFile.isFile) return null
-        val parsed = runCatching { TollRoadPackJson.parse(bodyFile.readText()) }.getOrNull()
-            ?: return null
+        val parsed =
+            runCatching { TollRoadPackJson.parse(bodyFile.readText()) }.getOrNull()
+                ?: return null
         return parsed.copy(
             manifest =
                 parsed.manifest.copy(

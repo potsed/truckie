@@ -2,6 +2,7 @@ package com.truckie1.app
 
 import android.app.Application
 import com.truckie1.app.packs.PackAtomicInstallCatalog
+import com.truckie1.app.packs.PackReadyCompleteCatalog
 import com.truckie1.app.profiles.RoomActiveTour
 import com.truckie1.app.profiles.RoomVehicleProfileRepository
 import com.truckie1.app.profiles.VehicleDatabase
@@ -31,7 +32,6 @@ import com.truckie1.app.trips.AddressPackRepository
 import com.truckie1.app.trips.AddressPackSharedStoreCatalog
 import com.truckie1.app.trips.AddressPackSqliteStore
 import com.truckie1.app.trips.CachedAddressPackRepository
-import com.truckie1.app.packs.PackReadyCompleteCatalog
 import com.truckie1.app.trips.NearestAddressPackCatalog
 import com.truckie1.app.trips.NearestAddressPackSelector
 import com.truckie1.app.trips.OwnedAddressPack

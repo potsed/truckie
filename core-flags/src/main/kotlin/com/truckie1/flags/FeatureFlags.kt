@@ -399,6 +399,7 @@ object FlagKeys {
      * failure. Defaults on. See features/pack_atomic_install.feature.
      */
     const val PACK_ATOMIC_INSTALL = "ff_pack_atomic_install"
+
     /**
      * Pack ready-only-when-complete (ATNA-187): Installed/Done require every
      * planned state's SQLite `state_meta`; unreadable manifest ≠ missing;

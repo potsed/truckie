@@ -14,9 +14,13 @@ import java.io.IOException
 sealed class PackManifestRead {
     data object Missing : PackManifestRead()
 
-    data class Ok(val json: JSONObject) : PackManifestRead()
+    data class Ok(
+        val json: JSONObject,
+    ) : PackManifestRead()
 
-    data class Unreadable(val reason: String) : PackManifestRead()
+    data class Unreadable(
+        val reason: String,
+    ) : PackManifestRead()
 }
 
 object PackManifestReader {

@@ -431,10 +431,20 @@ class CachedAddressPackRepository(
 
     override fun cachedVersion(): String? =
         when (val read = readManifest()) {
-            is PackManifestRead.Ok ->
-                read.json.optString("version").trim().takeIf { it.isNotBlank() }
-            is PackManifestRead.Missing -> null
-            is PackManifestRead.Unreadable -> null
+            is PackManifestRead.Ok -> {
+                read.json
+                    .optString("version")
+                    .trim()
+                    .takeIf { it.isNotBlank() }
+            }
+
+            is PackManifestRead.Missing -> {
+                null
+            }
+
+            is PackManifestRead.Unreadable -> {
+                null
+            }
         }
 
     override fun refresh(
@@ -528,21 +538,23 @@ class CachedAddressPackRepository(
         if (isStateSlice) {
             writeStateSlice(remotePack)
             // Small fixtures also land in SQLite so autocomplete uses one index.
-            val imported = runCatching {
-                importState(
-                    state = remoteRegion,
-                    version = remote.version,
-                    json = inflated,
-                    onImportRows = onImportRows,
-                )
-            }
-            if (readyComplete) {
-                val count = imported.getOrElse { err ->
-                    return AddressPackRefreshResult.Failed(
-                        reason = err.message ?: "SQLite import failed",
-                        fallback = current,
+            val imported =
+                runCatching {
+                    importState(
+                        state = remoteRegion,
+                        version = remote.version,
+                        json = inflated,
+                        onImportRows = onImportRows,
                     )
                 }
+            if (readyComplete) {
+                val count =
+                    imported.getOrElse { err ->
+                        return AddressPackRefreshResult.Failed(
+                            reason = err.message ?: "SQLite import failed",
+                            fallback = current,
+                        )
+                    }
                 writeStateSliceVersion(remoteRegion, remote.version, count)
             } else {
                 imported.getOrNull()
@@ -837,15 +849,21 @@ class CachedAddressPackRepository(
     }
 
     /** Test / readiness helper — Missing ≠ Unreadable when [readyComplete]. */
-    fun readManifest(): PackManifestRead =
-        PackManifestReader.read(File(cacheDir, MANIFEST_FILE))
+    fun readManifest(): PackManifestRead = PackManifestReader.read(File(cacheDir, MANIFEST_FILE))
 
     private fun readManifestFile(): JSONObject? =
         when (val read = readManifest()) {
-            is PackManifestRead.Ok -> read.json
-            is PackManifestRead.Missing -> null
-            is PackManifestRead.Unreadable ->
+            is PackManifestRead.Ok -> {
+                read.json
+            }
+
+            is PackManifestRead.Missing -> {
+                null
+            }
+
+            is PackManifestRead.Unreadable -> {
                 if (readyComplete) null else null
+            }
         }
 
     companion object {

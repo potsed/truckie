@@ -102,14 +102,20 @@ class CachedBridgePackRepository(
 
     override fun cachedVersion(): String? =
         when (val read = readManifest()) {
-            is PackManifestRead.Ok ->
-                read.json.optString("version").trim().takeIf { it.isNotBlank() }
-            else -> null
+            is PackManifestRead.Ok -> {
+                read.json
+                    .optString("version")
+                    .trim()
+                    .takeIf { it.isNotBlank() }
+            }
+
+            else -> {
+                null
+            }
         }
 
     /** Test helper — Missing ≠ Unreadable. */
-    fun readManifest(): PackManifestRead =
-        PackManifestReader.read(File(cacheDir, MANIFEST_FILE))
+    fun readManifest(): PackManifestRead = PackManifestReader.read(File(cacheDir, MANIFEST_FILE))
 
     override fun refresh(remote: BridgePackManifest): BridgePackRefreshResult {
         val current = loadActive()
@@ -134,9 +140,13 @@ class CachedBridgePackRepository(
         }
         if (!readyComplete) return null
         return when (val existing = readManifest()) {
-            is PackManifestRead.Unreadable ->
+            is PackManifestRead.Unreadable -> {
                 BridgePackRefreshResult.Failed(existing.reason, current)
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -144,18 +154,20 @@ class CachedBridgePackRepository(
         remote: BridgePackManifest,
         current: BridgePack,
     ): BridgePackRefreshResult {
-        val bytes = downloader.download(remote).getOrElse { err ->
-            return BridgePackRefreshResult.Failed(
-                reason = err.message ?: "Download failed",
-                fallback = current,
-            )
-        }
-        val remoteBridges = parseRemoteBridges(bytes).getOrElse { err ->
-            return BridgePackRefreshResult.Failed(
-                reason = err.message ?: "Bridge pack verification failed",
-                fallback = current,
-            )
-        }
+        val bytes =
+            downloader.download(remote).getOrElse { err ->
+                return BridgePackRefreshResult.Failed(
+                    reason = err.message ?: "Download failed",
+                    fallback = current,
+                )
+            }
+        val remoteBridges =
+            parseRemoteBridges(bytes).getOrElse { err ->
+                return BridgePackRefreshResult.Failed(
+                    reason = err.message ?: "Bridge pack verification failed",
+                    fallback = current,
+                )
+            }
         if (readyComplete && remoteBridges.isEmpty()) {
             return BridgePackRefreshResult.Failed(
                 reason = "Remote pack JSON produced no bridges",
@@ -180,12 +192,17 @@ class CachedBridgePackRepository(
         remoteBridges: List<BridgePoint>,
     ): BridgePackRefreshResult =
         when (val action = BridgePackMerge.apply(current, remote, remoteBridges)) {
-            is BridgePackApplyAction.Refuse ->
+            is BridgePackApplyAction.Refuse -> {
                 BridgePackRefreshResult.Failed(action.reason, current)
-            is BridgePackApplyAction.Replace ->
+            }
+
+            is BridgePackApplyAction.Replace -> {
                 promoteBridges(remote, action.bridges)
-            is BridgePackApplyAction.Merge ->
+            }
+
+            is BridgePackApplyAction.Merge -> {
                 promoteBridges(remote, action.bridges)
+            }
         }
 
     private fun promoteBridges(
@@ -203,11 +220,12 @@ class CachedBridgePackRepository(
     }
 
     private fun readCache(): BridgePack? {
-        val manifest = when (val read = readManifest()) {
-            is PackManifestRead.Ok -> read.json
-            is PackManifestRead.Missing -> return null
-            is PackManifestRead.Unreadable -> return null
-        }
+        val manifest =
+            when (val read = readManifest()) {
+                is PackManifestRead.Ok -> read.json
+                is PackManifestRead.Missing -> return null
+                is PackManifestRead.Unreadable -> return null
+            }
         val version = manifest.optString("version").trim()
         val regionValue = manifest.optString("region").trim().ifBlank { region }
         if (version.isEmpty()) return null

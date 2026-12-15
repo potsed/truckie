@@ -17,8 +17,11 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class AddressPackReadyCompleteTest {
-
-    private fun tinyStateJson(state: String, version: String = "1.0.0"): ByteArray = """
+    private fun tinyStateJson(
+        state: String,
+        version: String = "1.0.0",
+    ): ByteArray =
+        """
         {
           "manifest": {
             "region": "$state",
@@ -52,7 +55,7 @@ class AddressPackReadyCompleteTest {
             }
           ]
         }
-    """.trimIndent().toByteArray()
+        """.trimIndent().toByteArray()
 
     @Test
     fun corruptManifestIsUnreadableNotMissing() {
@@ -60,11 +63,12 @@ class AddressPackReadyCompleteTest {
         val dir = File(context.filesDir, "addr_ready_${System.nanoTime()}")
         dir.mkdirs()
         File(dir, CachedAddressPackRepository.MANIFEST_FILE).writeText("{not-json")
-        val repo = CachedAddressPackRepository(
-            context = context,
-            cacheDir = dir,
-            readyComplete = true,
-        )
+        val repo =
+            CachedAddressPackRepository(
+                context = context,
+                cacheDir = dir,
+                readyComplete = true,
+            )
         assertTrue(repo.readManifest() is PackManifestRead.Unreadable)
     }
 
@@ -72,22 +76,25 @@ class AddressPackReadyCompleteTest {
     fun smallSliceImportFailureReturnsFailed() {
         val context = RuntimeEnvironment.getApplication()
         val dir = File(context.filesDir, "addr_fail_${System.nanoTime()}")
-        val downloader = AddressPackDownloader {
-            Result.success(tinyStateJson("QLD"))
-        }
-        val repo = CachedAddressPackRepository(
-            context = context,
-            downloader = downloader,
-            cacheDir = dir,
-            sqliteStoreFactory = {
-                error("SQLite import boom")
-            },
-            readyComplete = true,
-        )
+        val downloader =
+            AddressPackDownloader {
+                Result.success(tinyStateJson("QLD"))
+            }
+        val repo =
+            CachedAddressPackRepository(
+                context = context,
+                downloader = downloader,
+                cacheDir = dir,
+                sqliteStoreFactory = {
+                    error("SQLite import boom")
+                },
+                readyComplete = true,
+            )
         repo.loadActive()
-        val result = repo.refresh(
-            OwnedAddressPack.statePackSpecs().first { it.state == "QLD" }.toManifest(),
-        )
+        val result =
+            repo.refresh(
+                OwnedAddressPack.statePackSpecs().first { it.state == "QLD" }.toManifest(),
+            )
         assertTrue(result is AddressPackRefreshResult.Failed)
         assertEquals(
             "SQLite import boom",
