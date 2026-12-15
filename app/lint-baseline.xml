@@ -2,189 +2,13 @@
 <issues format="6" by="lint 9.5.2" type="baseline" client="gradle" dependencies="true" name="AGP (9.5.2)" variant="all" version="9.5.2">
 
     <issue
-        id="MissingPermission"
-        message="Call requires permission which may be rejected by user: code should explicitly check to see if permission is available (with `checkPermission`) or explicitly handle a potential `SecurityException`"
-        errorLine1="                mapRef?.locationComponent?.isLocationComponentEnabled = false"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/MapLibreHost.kt"
-            line="170"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="MissingPermission"
-        message="Call requires permission which may be rejected by user: code should explicitly check to see if permission is available (with `checkPermission`) or explicitly handle a potential `SecurityException`"
-        errorLine1="        component.isLocationComponentEnabled = false"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/MapLibreHost.kt"
-            line="289"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="MissingPermission"
-        message="Call requires permission which may be rejected by user: code should explicitly check to see if permission is available (with `checkPermission`) or explicitly handle a potential `SecurityException`"
-        errorLine1="            runCatching { component.isLocationComponentEnabled = false }"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/MapLibreHost.kt"
-            line="414"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="MissingPermission"
-        message="Call requires permission which may be rejected by user: code should explicitly check to see if permission is available (with `checkPermission`) or explicitly handle a potential `SecurityException`"
-        errorLine1="            component.isLocationComponentEnabled = true"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/MapLibreHost.kt"
-            line="418"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 26, or core library desugaring (current min is 24): `java.time.LocalDate#now`"
-        errorLine1="    fun create(today: LocalDate = LocalDate.now()): AppDataSource {"
-        errorLine2="                                            ~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/AppDataSource.kt"
-            line="58"
-            column="45"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 26, or core library desugaring (current min is 24): `java.time.LocalDate#now`"
-        errorLine1="    fun buildRoute(today: LocalDate = LocalDate.now()): Route ="
-        errorLine2="                                                ~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/DemoDataset.kt"
-            line="248"
-            column="49"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 26, or core library desugaring (current min is 24): `java.time.LocalDate#toEpochDay`"
-        errorLine1="            dateEpochDay = today.toEpochDay(),"
-        errorLine2="                                 ~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/DemoDataset.kt"
-            line="252"
-            column="34"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 26, or core library desugaring (current min is 24): `java.time.LocalDate#toEpochDay`"
-        errorLine1="            app.routeSession.countRoutesOnDate(date.toEpochDay())"
-        errorLine2="                                                    ~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/MapHomeRoute.kt"
-            line="282"
-            column="53"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 26, or core library desugaring (current min is 24): `java.time.LocalDate#now`"
-        errorLine1="    val today = remember { LocalDate.now() }"
-        errorLine2="                                     ~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/RouteSheetContent.kt"
-            line="212"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 26, or core library desugaring (current min is 24): `java.time.LocalDate#plusDays`"
-        errorLine1="    val customDate = remember(today) { today.plusDays(7) }"
-        errorLine2="                                             ~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/RouteSheetContent.kt"
-            line="213"
-            column="46"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 26, or core library desugaring (current min is 24): `java.time.format.DateTimeFormatter#ofPattern`"
-        errorLine1="        DateTimeFormatter.ofPattern(&quot;EEE d MMM&quot;, Locale.ENGLISH)"
-        errorLine2="                          ~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/RouteSheetContent.kt"
-            line="215"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 26, or core library desugaring (current min is 24): `java.time.LocalDate#format`"
-        errorLine1="        label = stringResource(R.string.date_today, today.format(formatter)),"
-        errorLine2="                                                          ~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/RouteSheetContent.kt"
-            line="373"
-            column="59"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 26, or core library desugaring (current min is 24): `java.time.LocalDate#format`"
-        errorLine1="        label = stringResource(R.string.date_tomorrow, today.plusDays(1).format(formatter)),"
-        errorLine2="                                                                         ~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/RouteSheetContent.kt"
-            line="380"
-            column="74"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 26, or core library desugaring (current min is 24): `java.time.LocalDate#plusDays`"
-        errorLine1="        label = stringResource(R.string.date_tomorrow, today.plusDays(1).format(formatter)),"
-        errorLine2="                                                             ~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/RouteSheetContent.kt"
-            line="380"
-            column="62"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 26, or core library desugaring (current min is 24): `java.time.format.DateTimeFormatter#ofPattern`"
-        errorLine1="        DateTimeFormatter.ofPattern(&quot;d MMM yyyy&quot;, Locale.ENGLISH)"
-        errorLine2="                          ~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/RoutesScreens.kt"
-            line="49"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 26, or core library desugaring (current min is 24): `java.time.LocalDate#format`"
-        errorLine1="                    dateLabel = row.date.format(dateFormatter),"
-        errorLine2="                                         ~~~~~~">
-        <location
-            file="src/main/kotlin/com/truckie1/app/ui/RoutesScreens.kt"
-            line="69"
-            column="42"/>
-    </issue>
-
-    <issue
         id="OldTargetApi"
         message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
         errorLine1="        targetSdk = 35"
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="23"
+            line="24"
             column="9"/>
     </issue>
 
@@ -415,7 +239,7 @@
         errorLine2="         ~~~~~~~~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="36"
+            line="38"
             column="10"/>
     </issue>
 
@@ -770,7 +594,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/truckie1/app/ui/MapLibreHost.kt"
-            line="318"
+            line="345"
             column="20"/>
     </issue>
 
