@@ -4,6 +4,9 @@ import android.content.Context
 import com.truckie1.app.packs.AtomicFiles
 import com.truckie1.app.packs.PackAtomicInstallCatalog
 import com.truckie1.app.packs.PackFileVerifier
+import com.truckie1.app.packs.PackManifestRead
+import com.truckie1.app.packs.PackManifestReader
+import com.truckie1.app.packs.PackReadyCompleteCatalog
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -360,6 +363,8 @@ class CachedAddressPackRepository(
     private val onSqliteCheckpoint: ((state: String, rowsCommitted: Int) -> Unit)? = null,
     /** ATNA-187 — atomic stage+replace + JSON/schema verify before promote. */
     private val atomicInstall: Boolean = PackAtomicInstallCatalog.DEFAULT_ENABLED,
+    /** ATNA-187 — ready-only-when-complete + honest manifest failure. */
+    private val readyComplete: Boolean = PackReadyCompleteCatalog.DEFAULT_ENABLED,
 ) : AddressPackRepository {
     private fun sqliteStore(): AddressPackSqliteStore = sqliteStoreFactory()
 
@@ -424,7 +429,23 @@ class CachedAddressPackRepository(
         return pack
     }
 
-    override fun cachedVersion(): String? = readManifestFile()?.optString("version")?.takeIf { it.isNotBlank() }
+    override fun cachedVersion(): String? =
+        when (val read = readManifest()) {
+            is PackManifestRead.Ok -> {
+                read.json
+                    .optString("version")
+                    .trim()
+                    .takeIf { it.isNotBlank() }
+            }
+
+            is PackManifestRead.Missing -> {
+                null
+            }
+
+            is PackManifestRead.Unreadable -> {
+                null
+            }
+        }
 
     override fun refresh(
         remote: AddressPackManifest,
@@ -517,15 +538,28 @@ class CachedAddressPackRepository(
         if (isStateSlice) {
             writeStateSlice(remotePack)
             // Small fixtures also land in SQLite so autocomplete uses one index.
-            runCatching {
-                importState(
-                    state = remoteRegion,
-                    version = remote.version,
-                    json = inflated,
-                    onImportRows = onImportRows,
-                )
+            val imported =
+                runCatching {
+                    importState(
+                        state = remoteRegion,
+                        version = remote.version,
+                        json = inflated,
+                        onImportRows = onImportRows,
+                    )
+                }
+            if (readyComplete) {
+                val count =
+                    imported.getOrElse { err ->
+                        return AddressPackRefreshResult.Failed(
+                            reason = err.message ?: "SQLite import failed",
+                            fallback = current,
+                        )
+                    }
+                writeStateSliceVersion(remoteRegion, remote.version, count)
+            } else {
+                imported.getOrNull()
+                writeStateSliceVersion(remoteRegion, remote.version, remotePack.addresses.size)
             }
-            writeStateSliceVersion(remoteRegion, remote.version, remotePack.addresses.size)
         }
         val toStore =
             if (isStateSlice) {
@@ -814,11 +848,23 @@ class CachedAddressPackRepository(
         }
     }
 
-    private fun readManifestFile(): JSONObject? {
-        val file = File(cacheDir, MANIFEST_FILE)
-        if (!file.isFile) return null
-        return runCatching { JSONObject(file.readText()) }.getOrNull()
-    }
+    /** Test / readiness helper — Missing ≠ Unreadable when [readyComplete]. */
+    fun readManifest(): PackManifestRead = PackManifestReader.read(File(cacheDir, MANIFEST_FILE))
+
+    private fun readManifestFile(): JSONObject? =
+        when (val read = readManifest()) {
+            is PackManifestRead.Ok -> {
+                read.json
+            }
+
+            is PackManifestRead.Missing -> {
+                null
+            }
+
+            is PackManifestRead.Unreadable -> {
+                if (readyComplete) null else null
+            }
+        }
 
     companion object {
         const val CACHE_DIR_NAME: String = "address_packs"

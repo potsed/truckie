@@ -4,6 +4,9 @@ import android.content.Context
 import com.truckie1.app.packs.AtomicFiles
 import com.truckie1.app.packs.PackAtomicInstallCatalog
 import com.truckie1.app.packs.PackFileVerifier
+import com.truckie1.app.packs.PackManifestRead
+import com.truckie1.app.packs.PackManifestReader
+import com.truckie1.app.packs.PackReadyCompleteCatalog
 import org.json.JSONObject
 import java.io.File
 
@@ -36,6 +39,8 @@ class CachedBridgePackRepository(
     private val cacheDir: File = File(context.filesDir, CACHE_DIR_NAME),
     /** ATNA-187 — atomic stage+replace + JSON/schema verify before promote. */
     private val atomicInstall: Boolean = PackAtomicInstallCatalog.DEFAULT_ENABLED,
+    /** ATNA-187 — ready-only-when-complete + honest manifest failure. */
+    private val readyComplete: Boolean = PackReadyCompleteCatalog.DEFAULT_ENABLED,
 ) : BridgePackRepository {
     @Volatile
     private var memoryPack: BridgePack? = null
@@ -60,7 +65,6 @@ class CachedBridgePackRepository(
     private fun loadActiveFromDiskOrSeed(): BridgePack {
         val cached = readCache()
         if (cached != null) {
-            // Advance baked-in sample: re-seed when bootstrap stamp is newer than cache.
             val cachedVersion = cached.manifest.version
             if (cachedVersion.endsWith("-sample") &&
                 BridgePackVersions.isNewer(bootstrapVersion, cachedVersion)
@@ -93,25 +97,63 @@ class CachedBridgePackRepository(
         if (bridges.isNotEmpty()) {
             writeCache(pack.manifest, bridges)
         }
-        // First load exposes BUNDLED_SAMPLE; later loads read CACHE.
         return pack
     }
 
-    override fun cachedVersion(): String? = readManifestFile()?.optString("version")?.takeIf { it.isNotBlank() }
+    override fun cachedVersion(): String? =
+        when (val read = readManifest()) {
+            is PackManifestRead.Ok -> {
+                read.json
+                    .optString("version")
+                    .trim()
+                    .takeIf { it.isNotBlank() }
+            }
+
+            else -> {
+                null
+            }
+        }
+
+    /** Test helper — Missing ≠ Unreadable. */
+    fun readManifest(): PackManifestRead = PackManifestReader.read(File(cacheDir, MANIFEST_FILE))
 
     override fun refresh(remote: BridgePackManifest): BridgePackRefreshResult {
         val current = loadActive()
+        refreshPreconditions(remote, current)?.let { return it }
+        val currentVersion = cachedVersion() ?: current.manifest.version
+        if (!BridgePackMerge.shouldFetch(remote.version, currentVersion)) {
+            val fromCache = readCache() ?: current.copy(source = BridgePackSource.CACHE)
+            return BridgePackRefreshResult.Unchanged(remember(fromCache))
+        }
+        return downloadAndApply(remote, current)
+    }
+
+    private fun refreshPreconditions(
+        remote: BridgePackManifest,
+        current: BridgePack,
+    ): BridgePackRefreshResult.Failed? {
         if (remote.region != region) {
             return BridgePackRefreshResult.Failed(
                 reason = "Region mismatch: expected $region, got ${remote.region}",
                 fallback = current,
             )
         }
-        val currentVersion = cachedVersion() ?: current.manifest.version
-        if (!BridgePackMerge.shouldFetch(remote.version, currentVersion)) {
-            val fromCache = readCache() ?: current.copy(source = BridgePackSource.CACHE)
-            return BridgePackRefreshResult.Unchanged(remember(fromCache))
+        if (!readyComplete) return null
+        return when (val existing = readManifest()) {
+            is PackManifestRead.Unreadable -> {
+                BridgePackRefreshResult.Failed(existing.reason, current)
+            }
+
+            else -> {
+                null
+            }
         }
+    }
+
+    private fun downloadAndApply(
+        remote: BridgePackManifest,
+        current: BridgePack,
+    ): BridgePackRefreshResult {
         val bytes =
             downloader.download(remote).getOrElse { err ->
                 return BridgePackRefreshResult.Failed(
@@ -120,50 +162,70 @@ class CachedBridgePackRepository(
                 )
             }
         val remoteBridges =
-            if (atomicInstall) {
-                PackFileVerifier.verifyBridgePackJson(bytes.toString(Charsets.UTF_8)).getOrElse { err ->
-                    return BridgePackRefreshResult.Failed(
-                        reason = err.message ?: "Bridge pack verification failed",
-                        fallback = current,
-                    )
-                }
-            } else {
-                BridgeMarkersCatalog.parseJson(bytes.toString(Charsets.UTF_8))
-            }
-        when (val action = BridgePackMerge.apply(current, remote, remoteBridges)) {
-            is BridgePackApplyAction.Refuse -> {
+            parseRemoteBridges(bytes).getOrElse { err ->
                 return BridgePackRefreshResult.Failed(
-                    reason = action.reason,
+                    reason = err.message ?: "Bridge pack verification failed",
                     fallback = current,
                 )
             }
+        if (readyComplete && remoteBridges.isEmpty()) {
+            return BridgePackRefreshResult.Failed(
+                reason = "Remote pack JSON produced no bridges",
+                fallback = current,
+            )
+        }
+        return applyRemoteBridges(remote, current, remoteBridges)
+    }
 
-            is BridgePackApplyAction.Replace -> {
-                writeCache(remote, action.bridges)
-                val updated =
-                    BridgePack(
-                        manifest = remote,
-                        bridges = action.bridges,
-                        source = BridgePackSource.CACHE,
-                    )
-                return BridgePackRefreshResult.Updated(remember(updated))
-            }
-
-            is BridgePackApplyAction.Merge -> {
-                writeCache(remote, action.bridges)
-                val updated =
-                    BridgePack(
-                        manifest = remote,
-                        bridges = action.bridges,
-                        source = BridgePackSource.CACHE,
-                    )
-                return BridgePackRefreshResult.Updated(remember(updated))
-            }
+    private fun parseRemoteBridges(bytes: ByteArray): Result<List<BridgePoint>> {
+        val text = bytes.toString(Charsets.UTF_8)
+        return if (atomicInstall) {
+            PackFileVerifier.verifyBridgePackJson(text)
+        } else {
+            Result.success(BridgeMarkersCatalog.parseJson(text))
         }
     }
 
+    private fun applyRemoteBridges(
+        remote: BridgePackManifest,
+        current: BridgePack,
+        remoteBridges: List<BridgePoint>,
+    ): BridgePackRefreshResult =
+        when (val action = BridgePackMerge.apply(current, remote, remoteBridges)) {
+            is BridgePackApplyAction.Refuse -> {
+                BridgePackRefreshResult.Failed(action.reason, current)
+            }
+
+            is BridgePackApplyAction.Replace -> {
+                promoteBridges(remote, action.bridges)
+            }
+
+            is BridgePackApplyAction.Merge -> {
+                promoteBridges(remote, action.bridges)
+            }
+        }
+
+    private fun promoteBridges(
+        remote: BridgePackManifest,
+        bridges: List<BridgePoint>,
+    ): BridgePackRefreshResult.Updated {
+        writeCache(remote, bridges)
+        val updated =
+            BridgePack(
+                manifest = remote,
+                bridges = bridges,
+                source = BridgePackSource.CACHE,
+            )
+        return BridgePackRefreshResult.Updated(remember(updated))
+    }
+
     private fun readCache(): BridgePack? {
-        val manifest = readManifestFile() ?: return null
+        val manifest =
+            when (val read = readManifest()) {
+                is PackManifestRead.Ok -> read.json
+                is PackManifestRead.Missing -> return null
+                is PackManifestRead.Unreadable -> return null
+            }
         val version = manifest.optString("version").trim()
         val regionValue = manifest.optString("region").trim().ifBlank { region }
         if (version.isEmpty()) return null
@@ -247,12 +309,6 @@ class CachedBridgePackRepository(
             )
         }
         return obj
-    }
-
-    private fun readManifestFile(): JSONObject? {
-        val file = File(cacheDir, MANIFEST_FILE)
-        if (!file.isFile) return null
-        return runCatching { JSONObject(file.readText()) }.getOrNull()
     }
 
     companion object {

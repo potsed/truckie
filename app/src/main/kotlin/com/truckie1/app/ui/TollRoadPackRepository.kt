@@ -4,6 +4,9 @@ import android.content.Context
 import com.truckie1.app.packs.AtomicFiles
 import com.truckie1.app.packs.PackAtomicInstallCatalog
 import com.truckie1.app.packs.PackFileVerifier
+import com.truckie1.app.packs.PackManifestRead
+import com.truckie1.app.packs.PackManifestReader
+import com.truckie1.app.packs.PackReadyCompleteCatalog
 import org.json.JSONObject
 import java.io.File
 
@@ -34,6 +37,8 @@ class CachedTollRoadPackRepository(
     private val cacheDir: File = File(context.filesDir, CACHE_DIR_NAME),
     /** ATNA-187 — atomic stage+replace + JSON/schema verify before promote. */
     private val atomicInstall: Boolean = PackAtomicInstallCatalog.DEFAULT_ENABLED,
+    /** ATNA-187 — ready-only-when-complete + honest manifest failure. */
+    private val readyComplete: Boolean = PackReadyCompleteCatalog.DEFAULT_ENABLED,
 ) : TollRoadPackRepository {
     override fun loadActive(): TollRoadPack {
         val cached = readCache()
@@ -65,39 +70,68 @@ class CachedTollRoadPackRepository(
         return pack
     }
 
-    override fun cachedVersion(): String? = readManifestFile()?.optString("version")?.takeIf { it.isNotBlank() }
+    override fun cachedVersion(): String? =
+        when (val read = readManifest()) {
+            is PackManifestRead.Ok -> {
+                read.json
+                    .optString("version")
+                    .trim()
+                    .takeIf { it.isNotBlank() }
+            }
+
+            else -> {
+                null
+            }
+        }
+
+    /** Test helper — Missing ≠ Unreadable. */
+    fun readManifest(): PackManifestRead = PackManifestReader.read(File(cacheDir, MANIFEST_FILE))
 
     override fun refresh(remote: TollRoadPackManifest): TollRoadPackRefreshResult {
         val current = loadActive()
+        refreshPreconditions(remote, current)?.let { return it }
+        val currentVersion = cachedVersion() ?: current.manifest.version
+        if (!TollRoadPackVersions.isNewer(remote.version, currentVersion)) {
+            val fromCache = readCache() ?: current.copy(source = TollRoadPackSource.CACHE)
+            return TollRoadPackRefreshResult.Unchanged(fromCache)
+        }
+        return downloadAndApply(remote, current)
+    }
+
+    private fun refreshPreconditions(
+        remote: TollRoadPackManifest,
+        current: TollRoadPack,
+    ): TollRoadPackRefreshResult.Failed? {
         if (remote.region != region) {
             return TollRoadPackRefreshResult.Failed(
                 reason = "Region mismatch: expected $region, got ${remote.region}",
                 fallback = current,
             )
         }
-        val currentVersion = cachedVersion() ?: current.manifest.version
-        if (!TollRoadPackVersions.isNewer(remote.version, currentVersion)) {
-            val fromCache = readCache() ?: current.copy(source = TollRoadPackSource.CACHE)
-            return TollRoadPackRefreshResult.Unchanged(fromCache)
+        if (!readyComplete) return null
+        return when (val existing = readManifest()) {
+            is PackManifestRead.Unreadable -> {
+                TollRoadPackRefreshResult.Failed(existing.reason, current)
+            }
+
+            else -> {
+                null
+            }
         }
+    }
+
+    private fun downloadAndApply(
+        remote: TollRoadPackManifest,
+        current: TollRoadPack,
+    ): TollRoadPackRefreshResult {
         val bytes =
             downloader.download(remote).getOrElse { err ->
-                return TollRoadPackRefreshResult.Failed(
-                    reason = err.message ?: "Download failed",
-                    fallback = current,
-                )
+                return fail(err.message ?: "Download failed", current)
             }
-        val parsed =
-            if (atomicInstall) {
-                PackFileVerifier.verifyTollPackJson(bytes.toString(Charsets.UTF_8)).getOrElse { err ->
-                    return TollRoadPackRefreshResult.Failed(
-                        reason = err.message ?: "Toll pack verification failed",
-                        fallback = current,
-                    )
-                }
-            } else {
-                TollRoadPackJson.parse(bytes.toString(Charsets.UTF_8))
-            }
+        val parsed = parseRemotePack(bytes) ?: return fail("Toll pack verification failed", current)
+        if (readyComplete && parsed.roads.isEmpty()) {
+            return fail("Remote toll pack produced no roads", current)
+        }
         val updated =
             parsed.copy(
                 manifest =
@@ -111,13 +145,34 @@ class CachedTollRoadPackRepository(
         return TollRoadPackRefreshResult.Updated(updated)
     }
 
+    private fun parseRemotePack(bytes: ByteArray): TollRoadPack? {
+        val text = bytes.toString(Charsets.UTF_8)
+        return if (atomicInstall) {
+            PackFileVerifier.verifyTollPackJson(text).getOrNull()
+        } else {
+            runCatching { TollRoadPackJson.parse(text) }.getOrNull()
+        }
+    }
+
+    private fun fail(
+        reason: String,
+        current: TollRoadPack,
+    ): TollRoadPackRefreshResult.Failed = TollRoadPackRefreshResult.Failed(reason = reason, fallback = current)
+
     private fun readCache(): TollRoadPack? {
-        val manifestFile = readManifestFile() ?: return null
+        val manifestFile =
+            when (val read = readManifest()) {
+                is PackManifestRead.Ok -> read.json
+                is PackManifestRead.Missing -> return null
+                is PackManifestRead.Unreadable -> return null
+            }
         val version = manifestFile.optString("version").trim()
         if (version.isEmpty()) return null
         val bodyFile = File(cacheDir, PACK_FILE)
         if (!bodyFile.isFile) return null
-        val parsed = TollRoadPackJson.parse(bodyFile.readText())
+        val parsed =
+            runCatching { TollRoadPackJson.parse(bodyFile.readText()) }.getOrNull()
+                ?: return null
         return parsed.copy(
             manifest =
                 parsed.manifest.copy(
@@ -147,12 +202,6 @@ class CachedTollRoadPackRepository(
             File(cacheDir, MANIFEST_FILE).writeText(manifestText)
             File(cacheDir, PACK_FILE).writeText(bodyText)
         }
-    }
-
-    private fun readManifestFile(): JSONObject? {
-        val file = File(cacheDir, MANIFEST_FILE)
-        if (!file.isFile) return null
-        return runCatching { JSONObject(file.readText()) }.getOrNull()
     }
 
     companion object {

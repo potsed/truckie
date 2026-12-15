@@ -2,6 +2,7 @@ package com.truckie1.app
 
 import android.app.Application
 import com.truckie1.app.packs.PackAtomicInstallCatalog
+import com.truckie1.app.packs.PackReadyCompleteCatalog
 import com.truckie1.app.profiles.RoomActiveTour
 import com.truckie1.app.profiles.RoomVehicleProfileRepository
 import com.truckie1.app.profiles.VehicleDatabase
@@ -398,6 +399,7 @@ class TruckieApp : Application() {
         NearestAddressPackCatalog.seedDefault(featureFlags)
         // ATNA-187: atomic pack install + header/schema verify — defaults on.
         PackAtomicInstallCatalog.seedDefault(featureFlags)
+        PackReadyCompleteCatalog.seedDefault(featureFlags)
         // ATNA-132: vehicle e-TAG serial field — defaults on.
         featureFlags.seedIfAbsent(
             FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,
@@ -506,6 +508,7 @@ class TruckieApp : Application() {
                 context = this,
                 downloader = AuLowBridgesPack.downloaderFor(featureFlags),
                 atomicInstall = PackAtomicInstallCatalog.isEnabled(featureFlags),
+                readyComplete = PackReadyCompleteCatalog.isEnabled(featureFlags),
             )
         if (AuLowBridgesPack.isEnabled(featureFlags)) {
             // Best-effort off-main refresh; failures keep on-device fallback.
@@ -525,6 +528,7 @@ class TruckieApp : Application() {
                 context = this,
                 downloader = AuTollRoadsPack.downloaderFor(featureFlags),
                 atomicInstall = PackAtomicInstallCatalog.isEnabled(featureFlags),
+                readyComplete = PackReadyCompleteCatalog.isEnabled(featureFlags),
             )
         if (AuTollRoadsPack.isEnabled(featureFlags)) {
             Thread(
@@ -633,6 +637,7 @@ class TruckieApp : Application() {
                 addressPackImport.importRowsProgress(rowsCommitted = rows)
             },
             atomicInstall = PackAtomicInstallCatalog.isEnabled(featureFlags),
+            readyComplete = PackReadyCompleteCatalog.isEnabled(featureFlags),
         )
     }
 }

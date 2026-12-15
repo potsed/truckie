@@ -2,6 +2,8 @@ package com.truckie1.app.packs
 
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
+import java.io.SyncFailedException
 
 /**
  * Atomic on-disk install helpers for datapacks (ATNA-187).
@@ -9,6 +11,9 @@ import java.io.FileOutputStream
  * Pattern (ideas only — no GPL code copied): write a sibling `.tmp`, optionally
  * sync, then [replace] into the final path. On failure the previous target is
  * restored / left untouched.
+ *
+ * Uses [File.renameTo] / copy-fallback only — no `java.nio.file.Files` (API 26+);
+ * minSdk is 24.
  *
  * Gherkin: features/pack_atomic_install.feature
  */
@@ -31,7 +36,7 @@ object AtomicFiles {
         if (staged.exists()) staged.delete()
         FileOutputStream(staged).use { out ->
             out.write(bytes)
-            out.fd.sync()
+            bestEffortSync(out)
         }
         if (!replace(staged, target)) {
             staged.delete()
@@ -61,14 +66,17 @@ object AtomicFiles {
             return false
         }
         if (backup.exists()) backup.delete()
-        staged.delete()
         return true
     }
 
     private fun moveFile(
         from: File,
         to: File,
-    ): Boolean = from.renameTo(to) || copyThenDelete(from, to)
+    ): Boolean {
+        if (!from.exists()) return false
+        if (from.renameTo(to)) return true
+        return copyThenDelete(from, to)
+    }
 
     private fun copyThenDelete(
         from: File,
@@ -78,10 +86,21 @@ object AtomicFiles {
             from.inputStream().use { input ->
                 FileOutputStream(to).use { output ->
                     input.copyTo(output)
-                    output.fd.sync()
+                    bestEffortSync(output)
                 }
             }
             from.delete()
-            true
+            to.isFile
         }.getOrDefault(false)
+
+    /** Durability hint only — must not fail the write on Robolectric / constrained FS. */
+    private fun bestEffortSync(out: FileOutputStream) {
+        try {
+            out.fd.sync()
+        } catch (_: SyncFailedException) {
+            // ignore
+        } catch (_: IOException) {
+            // ignore
+        }
+    }
 }
