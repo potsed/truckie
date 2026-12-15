@@ -3,13 +3,13 @@ pluginManagement {
         // Content filter: do not probe google() for non-Android coords (and vice versa).
         google {
             content {
-                includeGroupByRegex("android\\..*")
-                includeGroupByRegex("androidx\\..*")
-                includeGroupByRegex("com\\.android(\\..*)?")
-                includeGroupByRegex("com\\.google\\.firebase.*")
-                includeGroupByRegex("com\\.google\\.android.*")
-                includeGroupByRegex("com\\.google\\.gms.*")
-                includeGroupByRegex("com\\.google\\.testing\\.platform.*")
+                includeGroupByRegex("""android\..*""")
+                includeGroupByRegex("""androidx\..*""")
+                includeGroupByRegex("""com\.android(\..*)?""")
+                includeGroupByRegex("""com\.google\.firebase.*""")
+                includeGroupByRegex("""com\.google\.android.*""")
+                includeGroupByRegex("""com\.google\.gms.*""")
+                includeGroupByRegex("""com\.google\.testing\.platform.*""")
             }
         }
         mavenCentral()
@@ -27,13 +27,13 @@ dependencyResolutionManagement {
                 google()
             }
             filter {
-                includeGroupByRegex("android\\..*")
-                includeGroupByRegex("androidx\\..*")
-                includeGroupByRegex("com\\.android(\\..*)?")
-                includeGroupByRegex("com\\.google\\.firebase.*")
-                includeGroupByRegex("com\\.google\\.android.*")
-                includeGroupByRegex("com\\.google\\.gms.*")
-                includeGroupByRegex("com\\.google\\.testing\\.platform.*")
+                includeGroupByRegex("""android\..*""")
+                includeGroupByRegex("""androidx\..*""")
+                includeGroupByRegex("""com\.android(\..*)?""")
+                includeGroupByRegex("""com\.google\.firebase.*""")
+                includeGroupByRegex("""com\.google\.android.*""")
+                includeGroupByRegex("""com\.google\.gms.*""")
+                includeGroupByRegex("""com\.google\.testing\.platform.*""")
             }
         }
         mavenCentral()

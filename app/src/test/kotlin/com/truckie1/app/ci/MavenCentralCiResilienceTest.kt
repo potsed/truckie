@@ -24,8 +24,8 @@ class MavenCentralCiResilienceTest {
         assertTrue(
             "google() must use content filtering so Guava/etc. are not probed there",
             settings.contains("includeGroupByRegex") &&
-                settings.contains("androidx\\\\..*") &&
-                settings.contains("com\\\\.google\\\\.android.*"),
+                settings.contains("""androidx\..*""") &&
+                settings.contains("""com\.google\.android.*"""),
         )
         assertTrue(
             "dependencyResolutionManagement should exclusiveContent google()",
@@ -34,7 +34,7 @@ class MavenCentralCiResilienceTest {
         // Guava lives on Maven Central (dl.google.com 404 verified); must not be exclusive to google().
         assertFalse(
             "Do not exclusive-filter com.google.guava onto google() — it is Maven Central only",
-            Regex("""includeGroupByRegex\("com\\\\\.google\\\\\.guava.*"\)""")
+            Regex("""includeGroupByRegex\("com\\.google\\.guava.*"\)""")
                 .containsMatchIn(settings),
         )
     }
