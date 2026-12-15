@@ -94,56 +94,112 @@ class AddressPackImportProgressHeartbeatTest {
 
     @Test
     fun deferredIndexesImportFasterThanLiveIndexChurn() {
+        // Deterministic ATNA-173 proof: deferred import drops indexes once, keeps
+        // them absent across checkpoints, and rebuilds once at state end — fewer
+        // ensureSearchIndexes ops than live-index churn. Do not compare wall-clock
+        // durations (flaky under CI load; AssertionError on hosted runner).
+        assertTrue(AddressPackImportPerfCatalog.deferSearchIndexesDuringImport)
+
         val context = RuntimeEnvironment.getApplication()
         val json = packJson(state = "WA", version = "1.0.0", count = 20_000)
 
-        val withIndexChurnMs = run {
+        val deferredEnsureCount: Int
+        val deferredDropCount: Int
+        val indexesPresentDuringDeferredCheckpoints = AtomicInteger(0)
+        val deferredCheckpoints = AtomicInteger(0)
+        run {
             val store = AddressPackSqliteStore(
                 context = context,
-                dbName = "bench_idx_${System.nanoTime()}.db",
+                dbName = "bench_def_${System.nanoTime()}.db",
             )
             try {
-                val start = System.nanoTime()
                 store.importStateJson(
                     state = "WA",
                     version = "1.0.0",
                     input = ByteArrayInputStream(json),
                     commitEveryRows = 5_000,
                     onCheckpoint = {
-                        // Recreate indexes every checkpoint ≈ maintaining indexes
-                        // during multi-million-row inserts (pre-ATNA-173 behaviour).
-                        store.ensureSearchIndexes()
+                        deferredCheckpoints.incrementAndGet()
+                        if (store.hasSearchIndexes()) {
+                            indexesPresentDuringDeferredCheckpoints.incrementAndGet()
+                        }
                     },
                 )
-                (System.nanoTime() - start) / 1_000_000L
+                deferredEnsureCount = store.searchIndexEnsureCountForTest()
+                deferredDropCount = store.searchIndexDropCountForTest()
+                assertTrue(
+                    "search indexes must exist after deferred state commit",
+                    store.hasSearchIndexes(),
+                )
             } finally {
                 store.close()
             }
         }
 
-        val deferredMs = run {
+        val liveChurnEnsureCount: Int
+        val indexesPresentDuringLiveChurnCheckpoints = AtomicInteger(0)
+        val liveChurnCheckpoints = AtomicInteger(0)
+        run {
             val store = AddressPackSqliteStore(
                 context = context,
-                dbName = "bench_def_${System.nanoTime()}.db",
+                dbName = "bench_idx_${System.nanoTime()}.db",
             )
             try {
-                val start = System.nanoTime()
                 store.importStateJson(
                     state = "WA",
                     version = "1.0.0",
                     input = ByteArrayInputStream(json),
                     commitEveryRows = 5_000,
+                    onCheckpoint = {
+                        liveChurnCheckpoints.incrementAndGet()
+                        // Recreate indexes every checkpoint ≈ maintaining indexes
+                        // during multi-million-row inserts (pre-ATNA-173 behaviour).
+                        store.ensureSearchIndexes()
+                        if (store.hasSearchIndexes()) {
+                            indexesPresentDuringLiveChurnCheckpoints.incrementAndGet()
+                        }
+                    },
                 )
-                (System.nanoTime() - start) / 1_000_000L
+                liveChurnEnsureCount = store.searchIndexEnsureCountForTest()
+                assertTrue(
+                    "search indexes must exist after live-churn import",
+                    store.hasSearchIndexes(),
+                )
             } finally {
                 store.close()
             }
         }
 
-        assertTrue(AddressPackImportPerfCatalog.deferSearchIndexesDuringImport)
         assertTrue(
-            "deferred indexes (${deferredMs}ms) should beat live-index churn (${withIndexChurnMs}ms)",
-            deferredMs < withIndexChurnMs,
+            "deferred path must emit multiple checkpoints, got ${deferredCheckpoints.get()}",
+            deferredCheckpoints.get() >= 3,
+        )
+        assertEquals(
+            "deferred import must not keep search indexes during checkpoints",
+            0,
+            indexesPresentDuringDeferredCheckpoints.get(),
+        )
+        assertEquals(
+            "deferred import drops indexes once at state start",
+            1,
+            deferredDropCount,
+        )
+        assertEquals(
+            "deferred import rebuilds indexes once after state commit",
+            1,
+            deferredEnsureCount,
+        )
+        assertTrue(
+            "live-index churn must rebuild indexes during checkpoints",
+            indexesPresentDuringLiveChurnCheckpoints.get() >= 3,
+        )
+        assertTrue(
+            "live-index churn (${liveChurnEnsureCount} ensures) must exceed deferred (${deferredEnsureCount})",
+            liveChurnEnsureCount > deferredEnsureCount,
+        )
+        assertTrue(
+            "live churn checkpoints (${liveChurnCheckpoints.get()}) should match deferred",
+            liveChurnCheckpoints.get() >= 3,
         )
     }
 

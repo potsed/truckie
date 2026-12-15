@@ -8,6 +8,7 @@ import java.io.File
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Derived on-device index for **full** G-NAF state packs (ATNA-146).
@@ -26,6 +27,10 @@ class AddressPackSqliteStore(
     private val db: SQLiteDatabase =
         context.applicationContext.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null)
     private var ftsReady: Boolean = false
+    /** Test/harness: [ensureSearchIndexes] invocations (ATNA-173 deferred-index proof). */
+    private val searchIndexEnsureCount = AtomicInteger(0)
+    /** Test/harness: [dropSearchIndexes] invocations. */
+    private val searchIndexDropCount = AtomicInteger(0)
 
     init {
         // Project Butter: WAL so chunk commits / long imports do not block suggest().
@@ -275,11 +280,13 @@ class AddressPackSqliteStore(
         return totalForState
     }
     fun dropSearchIndexes() {
+        searchIndexDropCount.incrementAndGet()
         db.execSQL("DROP INDEX IF EXISTS idx_addresses_search")
         db.execSQL("DROP INDEX IF EXISTS idx_addresses_state_locality")
     }
 
     fun ensureSearchIndexes() {
+        searchIndexEnsureCount.incrementAndGet()
         db.execSQL(
             "CREATE INDEX IF NOT EXISTS idx_addresses_search ON addresses(search)",
         )
@@ -287,6 +294,12 @@ class AddressPackSqliteStore(
             "CREATE INDEX IF NOT EXISTS idx_addresses_state_locality ON addresses(state, locality)",
         )
     }
+
+    /** Test/harness: how many times [ensureSearchIndexes] ran on this store. */
+    internal fun searchIndexEnsureCountForTest(): Int = searchIndexEnsureCount.get()
+
+    /** Test/harness: how many times [dropSearchIndexes] ran on this store. */
+    internal fun searchIndexDropCountForTest(): Int = searchIndexDropCount.get()
 
     fun hasSearchIndexes(): Boolean {
         db.rawQuery(
