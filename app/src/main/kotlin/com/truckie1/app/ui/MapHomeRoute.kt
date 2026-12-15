@@ -228,21 +228,16 @@ internal fun MapHomeRouteContent(
         canNavigatePrimary = { destination ->
             NavChromeCatalog.canNavigate(destination, app.featureFlags)
         },
-        // Project Butter: do not recreate on uiTick — opening SQLite + loadActive
-        // on every GPS bump caused main-thread jank while typing / panning.
+        // Project Butter / ANR: do not open the shared G-NAF SQLite store here.
+        // remember{} runs on the main thread — eager shared-store open used to
+        // openOrCreateDatabase + FTS upgrade backfill during first composition
+        // (blank grey + "Truckie isn't responding"). DeferredAddressAutocomplete
+        // resolves the shared store on address focus / first suggest (IO).
+        // Also do not recreate on uiTick (GPS bump reopen jank).
         autocomplete = remember(app, app.featureFlags) {
-            val sharedSqlite = if (
-                com.truckie1.app.trips.OwnedAddressPack.shouldConsultPack(app.featureFlags) &&
-                com.truckie1.app.trips.AddressPackSharedStoreCatalog.isEnabled(app.featureFlags)
-            ) {
-                app.sharedAddressPackSqlite()
-            } else {
-                null
-            }
             AddressAutocompleteFactory.create(
                 context = context,
                 flags = app.featureFlags,
-                sqliteStore = sharedSqlite,
             )
         },
         requireVerifiedAddress = VerifiedAddressCatalog.requiresVerifiedSuggestion(app.featureFlags),

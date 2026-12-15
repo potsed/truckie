@@ -71,19 +71,34 @@ class AddressPackSqliteStore(
             )
             """.trimIndent(),
         )
-        // Indexes are ensured after each completed state import (and on open when
-        // any state_meta exists). Creating them here before multi-million-row
-        // inserts made QLD import crawl (ATNA-173 / #128).
-        if (importedStates().isNotEmpty()) {
-            ensureSearchIndexes()
-        }
+        // Indexes are ensured after each completed state import — never in the
+        // constructor. Opening on the UI thread (pre-ANR MapHome remember) must
+        // not CREATE INDEX / FTS backfill multi-million-row tables.
+        // Gherkin: features/maphome_sqlite_anr.feature
         if (ftsEnabled) {
-            ftsReady = ensureFtsIndex()
+            ftsReady = ensureFtsVirtualTable()
         }
     }
 
     /** True when FTS5 virtual table is available for suggest(). */
     fun isFtsEnabled(): Boolean = ftsEnabled && ftsReady
+
+    /** Test/harness: rows currently in addresses_fts (0 before lazy backfill). */
+    internal fun ftsRowCountForTest(): Int {
+        if (!ftsReady) return 0
+        return db.rawQuery("SELECT COUNT(*) FROM addresses_fts", null).use { c ->
+            if (c.moveToFirst()) c.getInt(0) else 0
+        }
+    }
+
+    /**
+     * Upgrade / empty-FTS catch-up. Safe to call from import worker or suggest
+     * (IO) — never from Application / Compose construction.
+     */
+    fun ensureFtsBackfillIfNeeded() {
+        if (!ftsReady) return
+        backfillFtsIfEmpty()
+    }
 
     override fun importedStates(): Set<String> {
         val out = linkedSetOf<String>()
@@ -347,6 +362,11 @@ class AddressPackSqliteStore(
         val tokens = AddressStreetTokens.queryTokens(trimmed)
         if (tokens.isEmpty()) return emptyList()
 
+        // Lazy FTS upgrade backfill (constructor must stay cheap for main-open safety).
+        if (isFtsEnabled()) {
+            ensureFtsBackfillIfNeeded()
+        }
+
         val ftsMatch = if (isFtsEnabled()) buildFtsMatchQuery(tokens) else null
         val sql: String
         val args: Array<String>
@@ -532,10 +552,14 @@ class AddressPackSqliteStore(
         }
     }
 
-    private fun ensureFtsIndex(): Boolean {
+    /**
+     * Create the FTS virtual table only. Full-table INSERT SELECT backfill is
+     * deferred to [ensureFtsBackfillIfNeeded] so UI-thread opens cannot ANR.
+     */
+    private fun ensureFtsVirtualTable(): Boolean {
         // Prefer FTS5; fall back to FTS4 when the host SQLite build lacks FTS5
         // (some Robolectric / older Android SQLite configurations).
-        val created = runCatching {
+        return runCatching {
             db.execSQL(
                 """
                 CREATE VIRTUAL TABLE IF NOT EXISTS addresses_fts USING fts5(
@@ -559,20 +583,24 @@ class AddressPackSqliteStore(
             )
             true
         }.getOrDefault(false)
-        if (!created) return false
-        return runCatching {
-            // Rebuild when addresses exist but FTS is empty (upgrade / prior LIKE-only DB).
+    }
+
+    private fun backfillFtsIfEmpty() {
+        if (!ftsReady) return
+        runCatching {
             val addressCount = db.rawQuery("SELECT COUNT(*) FROM addresses", null).use { c ->
                 if (c.moveToFirst()) c.getInt(0) else 0
             }
+            if (addressCount <= 0) return
             val ftsCount = db.rawQuery("SELECT COUNT(*) FROM addresses_fts", null).use { c ->
                 if (c.moveToFirst()) c.getInt(0) else 0
             }
-            if (addressCount > 0 && ftsCount == 0) {
-                db.execSQL("INSERT INTO addresses_fts(address_id, search) SELECT id, search FROM addresses")
+            if (ftsCount == 0) {
+                db.execSQL(
+                    "INSERT INTO addresses_fts(address_id, search) SELECT id, search FROM addresses",
+                )
             }
-            true
-        }.getOrDefault(false)
+        }
     }
 
     private fun deleteFtsForState(stateU: String) {

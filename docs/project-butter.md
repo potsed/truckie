@@ -121,6 +121,7 @@ Catalog: `StartupDeferCatalog` · Gherkin: `features/startup_defer.feature`
 | 2× `setEnabled` DataStore `runBlocking` edits every launch (disclaimer + Licenses) | `seedIfAbsent` only — **0** force edits; persisted user-off respected |
 | `RoomActiveTour` ctor `runBlocking` hydrate on Application main | Hydrate on **first** tour read/write |
 | `AddressAutocompleteFactory.create` opens SQLite + parses pack during map-home compose | Deferred until address-field **focus** / first suggest; pack **import** still starts at cold start |
+| MapHome `remember{}` called `sharedAddressPackSqlite()` (open + FTS upgrade on main) | Do **not** open shared store during composition; factory resolves on focus/IO. FTS empty-table backfill deferred to import IO / first suggest. Progress listener delivery conflated on Main Handler. Gherkin: `features/maphome_sqlite_anr.feature` |
 
 ## Measurement follow-ups
 
@@ -199,7 +200,11 @@ compile so Butter follow-ups can chase unstable params without re-running locall
 | ATNA-166 FGS crash fix | #120 |
 | Macrobenchmark + Baseline Profiles | #118 |
 | Map-home recompose / overlays | #119 |
-| **R8 minify + Compose metrics** | This PR (#121) |
+| **R8 minify + Compose metrics** | #121 |
+| Shared SQLite + bulk FTS | #126 |
+| Pack download badge / import heartbeats | #124 / #128 |
+| Import throttle | #129 |
+| **Map-home SQLite/FTS ANR fix** | This PR (`0.8.75-fix-maphome-sqlite-anr`) |
 
 ## Import throttle (interaction + battery)
 
