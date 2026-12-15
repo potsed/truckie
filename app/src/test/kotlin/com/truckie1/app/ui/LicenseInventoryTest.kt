@@ -88,10 +88,12 @@ class LicenseInventoryTest {
             text.contains("Incorporates or developed using G-NAF", ignoreCase = true) ||
                 text.contains("G-NAF © Geoscape", ignoreCase = true),
         )
-        assertTrue(text.contains("End User Licence Agreement", ignoreCase = true) ||
-            text.contains("EULA", ignoreCase = true) ||
-            gnaf.license.contains("EULA", ignoreCase = true) ||
-            gnaf.license.contains("CC", ignoreCase = true))
+        assertTrue(
+            text.contains("End User Licence Agreement", ignoreCase = true) ||
+                text.contains("EULA", ignoreCase = true) ||
+                gnaf.license.contains("EULA", ignoreCase = true) ||
+                gnaf.license.contains("CC", ignoreCase = true),
+        )
         assertTrue(gnaf.attributionRequired)
     }
 

@@ -10,9 +10,6 @@ import com.truckie1.flags.LocalFeatureFlags
  * Defaults **on** (Play / attribution norms): Settings → Licenses renders the
  * curated inventory at [INVENTORY_ASSET_PATH]. Human mirror: docs/licenses.md.
  *
- * Entries are attribution-only (ATNA-197): name, copyright/attribution text,
- * licence name, and link — no purpose commentary.
- *
  * OpenStreetMap / OpenFreeMap attribution must remain visible to drivers —
  * MapLibre map attribution stays enabled, and the Licenses page lists OSM/OFM.
  *
