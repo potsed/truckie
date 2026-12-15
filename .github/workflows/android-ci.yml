@@ -1,6 +1,8 @@
-# Android CI — assemble, unit tests, and static analysis gates.
+# Android CI — parallel assemble, unit tests, and static analysis.
 # Static analysis: Lint (all modules via checkDependencies + baseline), detekt, Spotless/ktlint.
 # OSV + CodeQL run in sibling workflows. Docs: docs/static-analysis.md, docs/github-actions-ci.md
+# Speed notes (measured 2026-12-15): serial job was ~4.4–8.2 min; forced-rebuild warning
+# capture cost 17–23s after assemble; spotless/detekt were cheap but blocked Lint when serialised.
 name: Android CI
 
 on:
@@ -14,20 +16,54 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-test-lint:
-    name: assemble + unit test + static analysis
+  # Decide whether Gradle jobs are needed. Docs / Gherkin-only PRs skip assemble/test/lint
+  # so ci-ok can still succeed (required-check friendly) without paying ~minutes of runners.
+  changes:
+    name: changes
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.decide.outputs.android }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Spotless ratchetFrom('origin/main') needs the base ref available.
           fetch-depth: 0
 
-      # Runner JDK matches jvmToolchain(21) / gradle-daemon-jvm.properties.
-      # compileOptions remain JavaVersion.VERSION_17 (bytecode target).
+      - name: Detect Android-affecting paths
+        id: decide
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+            if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+              echo "android=true" >> "$GITHUB_OUTPUT"
+              echo "No reliable base SHA — run Android gates."
+              exit 0
+            fi
+          fi
+          # Code / build / workflow / lockfiles → run. Pure docs/features markdown → skip.
+          if git diff --name-only "$BASE" HEAD | grep -Eiq \
+            '\.(kt|kts|java|xml|pro|gradle)$|(^|/)gradle(\.properties)?$|(^|/)gradlew(\.bat)?$|(^|/)\.github/workflows/android-ci\.yml$|gradle\.lockfile$|AndroidManifest\.xml$|(^|/)config/detekt/|(^|/)lint-baseline\.xml$'; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+            echo "Android-affecting paths changed."
+          else
+            echo "android=false" >> "$GITHUB_OUTPUT"
+            echo "Docs/non-code only — skipping Gradle jobs."
+          fi
+
+  assemble:
+    name: assemble
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -51,26 +87,79 @@ jobs:
       - name: Assemble debug
         run: ./gradlew :app:assembleDebug --stacktrace
 
-      - name: Capture Kotlin compiler warnings
-        # Warnings are findings for the audit report; not a hard fail (no official warning baseline).
-        run: |
-          set +e
-          ./gradlew :app:compileDebugKotlin \
-            :core-flags:compileKotlin :core-maps:compileKotlin \
-            :core-profiles:compileKotlin :core-trips:compileKotlin \
-            :core-routing:compileKotlin \
-            --rerun-tasks --stacktrace 2>&1 | tee kotlin-compiler-warnings.log
-          status=${PIPESTATUS[0]}
-          echo "### Kotlin compiler warnings" >> "$GITHUB_STEP_SUMMARY"
-          if grep -E 'w: file://|warning:' kotlin-compiler-warnings.log >/dev/null; then
-            grep -E 'w: file://|warning:' kotlin-compiler-warnings.log | head -200 >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "No compiler warnings matched in this run." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          exit $status
+  unit-test:
+    name: unit-test
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Install Android platform and build-tools
+        run: |
+          sdkmanager "platforms;android-37.2" "build-tools;36.0.0"
+
+      # Tiny-fixture JVM / Robolectric only — no heavy synthetic packs in testDebugUnitTest.
       - name: Unit tests (debug)
         run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Upload test reports (failure only)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-ci-unit-test-reports-${{ github.run_id }}
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+
+  static-analysis:
+    name: static-analysis
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Spotless ratchetFrom('origin/main') needs the base ref available.
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Install Android platform and build-tools
+        run: |
+          sdkmanager "platforms;android-37.2" "build-tools;36.0.0"
 
       - name: Spotless (ktlint, ratchet from origin/main)
         run: ./gradlew spotlessCheck --stacktrace
@@ -81,17 +170,44 @@ jobs:
       - name: Android Lint (all modules via checkDependencies + baseline)
         run: ./gradlew :app:lintDebug --stacktrace
 
-      - name: Upload test and analysis reports (failure only)
+      - name: Upload analysis reports (failure only)
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: android-ci-reports-${{ github.run_id }}
+          name: android-ci-static-analysis-reports-${{ github.run_id }}
           if-no-files-found: ignore
           retention-days: 14
           path: |
-            app/build/reports/tests/testDebugUnitTest/
-            app/build/test-results/testDebugUnitTest/
             app/build/reports/lint-results-debug.*
             app/build/intermediates/lint_intermediate_text_report/debug/
             **/build/reports/detekt/
-            kotlin-compiler-warnings.log
+
+  # Single required-check name for branch protection. Succeeds for docs-only skips.
+  ci-ok:
+    name: ci-ok
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [changes, assemble, unit-test, static-analysis]
+    if: always()
+    steps:
+      - name: Require Android gates when code changed
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.changes.result }}" != "success" ]; then
+            echo "changes job failed: ${{ needs.changes.result }}"
+            exit 1
+          fi
+          if [ "${{ needs.changes.outputs.android }}" != "true" ]; then
+            echo "Docs/non-code only — Android Gradle gates skipped."
+            exit 0
+          fi
+          if [ "${{ needs.assemble.result }}" != "success" ]; then
+            echo "assemble=${{ needs.assemble.result }} (want success)"; exit 1
+          fi
+          if [ "${{ needs.unit-test.result }}" != "success" ]; then
+            echo "unit-test=${{ needs.unit-test.result }} (want success)"; exit 1
+          fi
+          if [ "${{ needs.static-analysis.result }}" != "success" ]; then
+            echo "static-analysis=${{ needs.static-analysis.result }} (want success)"; exit 1
+          fi
+          echo "assemble + unit-test + static-analysis all green."
