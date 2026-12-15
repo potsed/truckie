@@ -25,7 +25,6 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class AddressPackImportProgressHeartbeatTest {
-
     @Test
     fun importCheckpointsEmitRowProgressForBadge() {
         val progress = AddressPackImportProgress()
@@ -65,10 +64,11 @@ class AddressPackImportProgressHeartbeatTest {
     @Test
     fun sqliteImportInvokesOnCheckpointEveryCommitInterval() {
         val context = RuntimeEnvironment.getApplication()
-        val store = AddressPackSqliteStore(
-            context = context,
-            dbName = "heartbeat_${System.nanoTime()}.db",
-        )
+        val store =
+            AddressPackSqliteStore(
+                context = context,
+                dbName = "heartbeat_${System.nanoTime()}.db",
+            )
         val beats = AtomicInteger(0)
         try {
             val json = packJson(state = "QLD", version = "1.0.0", count = 12_500)
@@ -108,10 +108,11 @@ class AddressPackImportProgressHeartbeatTest {
         val indexesPresentDuringDeferredCheckpoints = AtomicInteger(0)
         val deferredCheckpoints = AtomicInteger(0)
         run {
-            val store = AddressPackSqliteStore(
-                context = context,
-                dbName = "bench_def_${System.nanoTime()}.db",
-            )
+            val store =
+                AddressPackSqliteStore(
+                    context = context,
+                    dbName = "bench_def_${System.nanoTime()}.db",
+                )
             try {
                 store.importStateJson(
                     state = "WA",
@@ -140,10 +141,11 @@ class AddressPackImportProgressHeartbeatTest {
         val indexesPresentDuringLiveChurnCheckpoints = AtomicInteger(0)
         val liveChurnCheckpoints = AtomicInteger(0)
         run {
-            val store = AddressPackSqliteStore(
-                context = context,
-                dbName = "bench_idx_${System.nanoTime()}.db",
-            )
+            val store =
+                AddressPackSqliteStore(
+                    context = context,
+                    dbName = "bench_idx_${System.nanoTime()}.db",
+                )
             try {
                 store.importStateJson(
                     state = "WA",
@@ -194,7 +196,7 @@ class AddressPackImportProgressHeartbeatTest {
             indexesPresentDuringLiveChurnCheckpoints.get() >= 3,
         )
         assertTrue(
-            "live-index churn (${liveChurnEnsureCount} ensures) must exceed deferred (${deferredEnsureCount})",
+            "live-index churn ($liveChurnEnsureCount ensures) must exceed deferred ($deferredEnsureCount)",
             liveChurnEnsureCount > deferredEnsureCount,
         )
         assertTrue(
@@ -203,7 +205,11 @@ class AddressPackImportProgressHeartbeatTest {
         )
     }
 
-    private fun packJson(state: String, version: String, count: Int): ByteArray {
+    private fun packJson(
+        state: String,
+        version: String,
+        count: Int,
+    ): ByteArray {
         val addresses = JSONArray()
         repeat(count) { i ->
             addresses.put(
@@ -243,8 +249,7 @@ class AddressPackImportProgressHeartbeatTest {
                             .put("url", "https://example.test")
                             .put("retrievedAt", "2026-12-14"),
                     ),
-            )
-            .put("addresses", addresses)
+            ).put("addresses", addresses)
             .toString()
             .toByteArray(Charsets.UTF_8)
     }

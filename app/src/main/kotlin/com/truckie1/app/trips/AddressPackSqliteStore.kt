@@ -27,8 +27,10 @@ class AddressPackSqliteStore(
     private val db: SQLiteDatabase =
         context.applicationContext.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null)
     private var ftsReady: Boolean = false
+
     /** Test/harness: [ensureSearchIndexes] invocations (ATNA-173 deferred-index proof). */
     private val searchIndexEnsureCount = AtomicInteger(0)
+
     /** Test/harness: [dropSearchIndexes] invocations. */
     private val searchIndexDropCount = AtomicInteger(0)
 
@@ -113,16 +115,16 @@ class AddressPackSqliteStore(
         return out
     }
 
-    fun hasFullCoverage(): Boolean =
-        importedStates().containsAll(OwnedAddressPack.AU_STATES)
+    fun hasFullCoverage(): Boolean = importedStates().containsAll(OwnedAddressPack.AU_STATES)
 
     fun stateVersion(state: String): String? {
-        db.rawQuery(
-            "SELECT version FROM state_meta WHERE state = ? LIMIT 1",
-            arrayOf(state.uppercase()),
-        ).use { c ->
-            return if (c.moveToFirst()) c.getString(0) else null
-        }
+        db
+            .rawQuery(
+                "SELECT version FROM state_meta WHERE state = ? LIMIT 1",
+                arrayOf(state.uppercase()),
+            ).use { c ->
+                return if (c.moveToFirst()) c.getString(0) else null
+            }
     }
 
     /**
@@ -137,8 +139,11 @@ class AddressPackSqliteStore(
      * FTS rows flush in bulk at each checkpoint and on state finish so import
      * stays fast and finished / checkpointed rows stay searchable.
      */
-    fun importStateJson(state: String, version: String, json: ByteArray): Int =
-        importStateJson(state, version, ByteArrayInputStream(json))
+    fun importStateJson(
+        state: String,
+        version: String,
+        json: ByteArray,
+    ): Int = importStateJson(state, version, ByteArrayInputStream(json))
 
     fun importStateJson(
         state: String,
@@ -155,15 +160,16 @@ class AddressPackSqliteStore(
         val stateU = state.trim().uppercase()
         val commitEvery = commitEveryRows.coerceAtLeast(BATCH)
         val existing = importCheckpoint(stateU)
-        val resumeFrom = if (
-            existing != null &&
-            existing.version == version &&
-            existing.rowsCommitted > 0
-        ) {
-            existing.rowsCommitted
-        } else {
-            0
-        }
+        val resumeFrom =
+            if (
+                existing != null &&
+                existing.version == version &&
+                existing.rowsCommitted > 0
+            ) {
+                existing.rowsCommitted
+            } else {
+                0
+            }
         if (AddressPackImportPerfCatalog.deferSearchIndexesDuringImport) {
             dropSearchIndexes()
         }
@@ -248,7 +254,10 @@ class AddressPackSqliteStore(
                             }
                             reader.endArray()
                         }
-                        else -> reader.skipValue()
+
+                        else -> {
+                            reader.skipValue()
+                        }
                     }
                 }
                 reader.endObject()
@@ -279,6 +288,7 @@ class AddressPackSqliteStore(
         }
         return totalForState
     }
+
     fun dropSearchIndexes() {
         searchIndexDropCount.incrementAndGet()
         db.execSQL("DROP INDEX IF EXISTS idx_addresses_search")
@@ -302,43 +312,47 @@ class AddressPackSqliteStore(
     internal fun searchIndexDropCountForTest(): Int = searchIndexDropCount.get()
 
     fun hasSearchIndexes(): Boolean {
-        db.rawQuery(
-            "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_addresses_search'",
-            null,
-        ).use { c ->
-            return c.moveToFirst()
-        }
+        db
+            .rawQuery(
+                "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_addresses_search'",
+                null,
+            ).use { c ->
+                return c.moveToFirst()
+            }
     }
 
     fun importCheckpoint(state: String): AddressPackImportCheckpoint? {
-        db.rawQuery(
-            "SELECT state, version, rows_committed FROM import_checkpoint WHERE state = ? LIMIT 1",
-            arrayOf(state.trim().uppercase()),
-        ).use { c ->
-            if (!c.moveToFirst()) return null
-            return AddressPackImportCheckpoint(
-                state = c.getString(0),
-                version = c.getString(1),
-                rowsCommitted = c.getInt(2),
-            )
-        }
-    }
-
-    fun allCheckpoints(): Map<String, AddressPackImportCheckpoint> {
-        val out = linkedMapOf<String, AddressPackImportCheckpoint>()
-        db.rawQuery(
-            "SELECT state, version, rows_committed FROM import_checkpoint",
-            null,
-        ).use { c ->
-            while (c.moveToNext()) {
-                val state = c.getString(0)
-                out[state] = AddressPackImportCheckpoint(
-                    state = state,
+        db
+            .rawQuery(
+                "SELECT state, version, rows_committed FROM import_checkpoint WHERE state = ? LIMIT 1",
+                arrayOf(state.trim().uppercase()),
+            ).use { c ->
+                if (!c.moveToFirst()) return null
+                return AddressPackImportCheckpoint(
+                    state = c.getString(0),
                     version = c.getString(1),
                     rowsCommitted = c.getInt(2),
                 )
             }
-        }
+    }
+
+    fun allCheckpoints(): Map<String, AddressPackImportCheckpoint> {
+        val out = linkedMapOf<String, AddressPackImportCheckpoint>()
+        db
+            .rawQuery(
+                "SELECT state, version, rows_committed FROM import_checkpoint",
+                null,
+            ).use { c ->
+                while (c.moveToNext()) {
+                    val state = c.getString(0)
+                    out[state] =
+                        AddressPackImportCheckpoint(
+                            state = state,
+                            version = c.getString(1),
+                            rowsCommitted = c.getInt(2),
+                        )
+                }
+            }
         return out
     }
 
@@ -353,22 +367,30 @@ class AddressPackSqliteStore(
     }
 
     fun rawAddressCount(state: String): Int {
-        db.rawQuery(
-            "SELECT COUNT(*) FROM addresses WHERE state = ?",
-            arrayOf(state.trim().uppercase()),
-        ).use { c ->
-            return if (c.moveToFirst()) c.getInt(0) else 0
-        }
+        db
+            .rawQuery(
+                "SELECT COUNT(*) FROM addresses WHERE state = ?",
+                arrayOf(state.trim().uppercase()),
+            ).use { c ->
+                return if (c.moveToFirst()) c.getInt(0) else 0
+            }
     }
 
-    private fun writeCheckpoint(state: String, version: String, rows: Int) {
+    private fun writeCheckpoint(
+        state: String,
+        version: String,
+        rows: Int,
+    ) {
         db.execSQL(
             "INSERT OR REPLACE INTO import_checkpoint(state, version, rows_committed) VALUES(?,?,?)",
             arrayOf<Any?>(state, version, rows),
         )
     }
 
-    override fun suggest(query: String, limit: Int): List<AddressSuggestion> {
+    override fun suggest(
+        query: String,
+        limit: Int,
+    ): List<AddressSuggestion> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return emptyList()
         val premise = AddressPremiseParser.parse(trimmed)
@@ -385,44 +407,48 @@ class AddressPackSqliteStore(
         val args: Array<String>
         if (ftsMatch != null) {
             // Project Butter: FTS5 MATCH keeps multi-state suggest inside budget.
-            sql = buildString {
-                append(
-                    """
-                    SELECT a.id, a.formatted, a.lat, a.lon, a.precision, a.number, a.street, a.locality, a.unit
-                    FROM addresses_fts f
-                    JOIN addresses a ON a.id = f.address_id
-                    WHERE addresses_fts MATCH ?
-                    """.trimIndent(),
-                )
-                premise.locality?.let { append(" AND a.locality LIKE ?") }
-                premise.houseNumber?.let { append(" AND a.number = ?") }
-                append(" LIMIT ${limit.coerceIn(1, 40)}")
-            }
-            args = buildList {
-                add(ftsMatch)
-                premise.locality?.let { add("%${it.trim()}%") }
-                premise.houseNumber?.let { add(it.trim()) }
-            }.toTypedArray()
+            sql =
+                buildString {
+                    append(
+                        """
+                        SELECT a.id, a.formatted, a.lat, a.lon, a.precision, a.number, a.street, a.locality, a.unit
+                        FROM addresses_fts f
+                        JOIN addresses a ON a.id = f.address_id
+                        WHERE addresses_fts MATCH ?
+                        """.trimIndent(),
+                    )
+                    premise.locality?.let { append(" AND a.locality LIKE ?") }
+                    premise.houseNumber?.let { append(" AND a.number = ?") }
+                    append(" LIMIT ${limit.coerceIn(1, 40)}")
+                }
+            args =
+                buildList {
+                    add(ftsMatch)
+                    premise.locality?.let { add("%${it.trim()}%") }
+                    premise.houseNumber?.let { add(it.trim()) }
+                }.toTypedArray()
         } else {
             // Legacy AND of per-token LIKE — one joined pattern missed unordered / abbr matches.
-            sql = buildString {
-                append(
-                    """
-                    SELECT id, formatted, lat, lon, precision, number, street, locality, unit
-                    FROM addresses
-                    WHERE 1=1
-                    """.trimIndent(),
-                )
-                tokens.forEach { _ -> append(" AND search LIKE ?") }
-                premise.locality?.let { append(" AND locality LIKE ?") }
-                premise.houseNumber?.let { append(" AND number = ?") }
-                append(" LIMIT ${limit.coerceIn(1, 40)}")
-            }
-            args = buildList {
-                tokens.forEach { add("%$it%") }
-                premise.locality?.let { add("%${it.trim()}%") }
-                premise.houseNumber?.let { add(it.trim()) }
-            }.toTypedArray()
+            sql =
+                buildString {
+                    append(
+                        """
+                        SELECT id, formatted, lat, lon, precision, number, street, locality, unit
+                        FROM addresses
+                        WHERE 1=1
+                        """.trimIndent(),
+                    )
+                    tokens.forEach { _ -> append(" AND search LIKE ?") }
+                    premise.locality?.let { append(" AND locality LIKE ?") }
+                    premise.houseNumber?.let { append(" AND number = ?") }
+                    append(" LIMIT ${limit.coerceIn(1, 40)}")
+                }
+            args =
+                buildList {
+                    tokens.forEach { add("%$it%") }
+                    premise.locality?.let { add("%${it.trim()}%") }
+                    premise.houseNumber?.let { add(it.trim()) }
+                }.toTypedArray()
         }
 
         val scored = ArrayList<Pair<Int, AddressSuggestion>>()
@@ -437,19 +463,21 @@ class AddressPackSqliteStore(
             val localityIdx = c.getColumnIndexOrThrow("locality")
             val unitIdx = c.getColumnIndexOrThrow("unit")
             while (c.moveToNext()) {
-                val suggestion = AddressSuggestion(
-                    label = c.getString(formattedIdx),
-                    placeId = c.getString(idIdx),
-                    latitude = c.getDouble(latIdx),
-                    longitude = c.getDouble(lonIdx),
-                    precision = when (c.getString(precisionIdx).lowercase()) {
-                        "unit" -> AddressPrecision.UNIT
-                        "building" -> AddressPrecision.BUILDING
-                        "street" -> AddressPrecision.STREET
-                        else -> AddressPrecision.HOUSE
-                    },
-                    source = AddressPackIndex.SOURCE_ID,
-                )
+                val suggestion =
+                    AddressSuggestion(
+                        label = c.getString(formattedIdx),
+                        placeId = c.getString(idIdx),
+                        latitude = c.getDouble(latIdx),
+                        longitude = c.getDouble(lonIdx),
+                        precision =
+                            when (c.getString(precisionIdx).lowercase()) {
+                                "unit" -> AddressPrecision.UNIT
+                                "building" -> AddressPrecision.BUILDING
+                                "street" -> AddressPrecision.STREET
+                                else -> AddressPrecision.HOUSE
+                            },
+                        source = AddressPackIndex.SOURCE_ID,
+                    )
                 var score = 10
                 val street = c.getString(streetIdx)
                 val locality = c.getString(localityIdx).lowercase()
@@ -526,16 +554,17 @@ class AddressPackSqliteStore(
 
     private fun flushPendingFts(pendingFts: MutableList<Pair<String, String>>?) {
         if (pendingFts == null || pendingFts.isEmpty() || !ftsReady) return
-        db.compileStatement(
-            "INSERT INTO addresses_fts(address_id, search) VALUES(?, ?)",
-        ).use { stmt ->
-            for ((id, search) in pendingFts) {
-                stmt.clearBindings()
-                stmt.bindString(1, id)
-                stmt.bindString(2, search)
-                stmt.executeInsert()
+        db
+            .compileStatement(
+                "INSERT INTO addresses_fts(address_id, search) VALUES(?, ?)",
+            ).use { stmt ->
+                for ((id, search) in pendingFts) {
+                    stmt.clearBindings()
+                    stmt.bindString(1, id)
+                    stmt.bindString(2, search)
+                    stmt.executeInsert()
+                }
             }
-        }
         pendingFts.clear()
     }
 
@@ -552,14 +581,16 @@ class AddressPackSqliteStore(
     private fun reconcileFtsForState(stateU: String) {
         if (!ftsReady) return
         val addressCount = rawAddressCount(stateU)
-        val ftsCount = db.rawQuery(
-            """
-            SELECT COUNT(*) FROM addresses_fts WHERE address_id IN (
-              SELECT id FROM addresses WHERE state = ?
-            )
-            """.trimIndent(),
-            arrayOf(stateU),
-        ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+        val ftsCount =
+            db
+                .rawQuery(
+                    """
+                    SELECT COUNT(*) FROM addresses_fts WHERE address_id IN (
+                      SELECT id FROM addresses WHERE state = ?
+                    )
+                    """.trimIndent(),
+                    arrayOf(stateU),
+                ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
         if (addressCount > 0 && ftsCount < addressCount) {
             rebuildFtsForState(stateU)
         }
@@ -601,13 +632,15 @@ class AddressPackSqliteStore(
     private fun backfillFtsIfEmpty() {
         if (!ftsReady) return
         runCatching {
-            val addressCount = db.rawQuery("SELECT COUNT(*) FROM addresses", null).use { c ->
-                if (c.moveToFirst()) c.getInt(0) else 0
-            }
+            val addressCount =
+                db.rawQuery("SELECT COUNT(*) FROM addresses", null).use { c ->
+                    if (c.moveToFirst()) c.getInt(0) else 0
+                }
             if (addressCount <= 0) return
-            val ftsCount = db.rawQuery("SELECT COUNT(*) FROM addresses_fts", null).use { c ->
-                if (c.moveToFirst()) c.getInt(0) else 0
-            }
+            val ftsCount =
+                db.rawQuery("SELECT COUNT(*) FROM addresses_fts", null).use { c ->
+                    if (c.moveToFirst()) c.getInt(0) else 0
+                }
             if (ftsCount == 0) {
                 db.execSQL(
                     "INSERT INTO addresses_fts(address_id, search) SELECT id, search FROM addresses",
@@ -632,13 +665,16 @@ class AddressPackSqliteStore(
      * FTS5 prefix AND query from street tokens. Returns null when no safe tokens.
      */
     internal fun buildFtsMatchQuery(tokens: List<String>): String? {
-        val parts = tokens.flatMap { token ->
-            // Split on punctuation so "1-31" → 31 (not a glued "131" that FTS never indexed).
-            token.lowercase()
-                .split(Regex("[^a-z0-9]+"))
-                .filter { it.length >= 2 }
-                .map { "$it*" }
-        }.distinct()
+        val parts =
+            tokens
+                .flatMap { token ->
+                    // Split on punctuation so "1-31" → 31 (not a glued "131" that FTS never indexed).
+                    token
+                        .lowercase()
+                        .split(Regex("[^a-z0-9]+"))
+                        .filter { it.length >= 2 }
+                        .map { "$it*" }
+                }.distinct()
         if (parts.isEmpty()) return null
         // Space-separated terms = AND in both FTS4 (standard) and FTS5.
         // Explicit "AND" is a literal token under FTS4 standard query syntax
@@ -661,18 +697,30 @@ class AddressPackSqliteStore(
     ) {
         fun toBindArgs(): Array<Any?> {
             val aliases = AddressStreetTokens.searchAliases(street)
-            val search = listOfNotNull(
-                unit,
+            val search =
+                listOfNotNull(
+                    unit,
+                    number,
+                    street,
+                    aliases.takeIf { it.isNotBlank() },
+                    locality,
+                    state,
+                    postcode,
+                    formatted,
+                ).joinToString(" ").lowercase()
+            return arrayOf(
+                id,
+                state,
+                formatted,
                 number,
                 street,
-                aliases.takeIf { it.isNotBlank() },
                 locality,
-                state,
                 postcode,
-                formatted,
-            ).joinToString(" ").lowercase()
-            return arrayOf(
-                id, state, formatted, number, street, locality, postcode, unit, lat, lon, precision, search,
+                unit,
+                lat,
+                lon,
+                precision,
+                search,
             )
         }
     }
@@ -712,10 +760,11 @@ class AddressPackSqliteStore(
         return Row(
             id = id,
             state = state.uppercase(),
-            formatted = formatted.ifBlank {
-                listOfNotNull(unit?.let { "U$it" }, number, street, locality, state, postcode)
-                    .joinToString(" ")
-            },
+            formatted =
+                formatted.ifBlank {
+                    listOfNotNull(unit?.let { "U$it" }, number, street, locality, state, postcode)
+                        .joinToString(" ")
+                },
             number = number,
             street = street,
             locality = locality,
@@ -728,11 +777,16 @@ class AddressPackSqliteStore(
     }
 
     private fun unitDigits(raw: String): String =
-        Regex("""(?i)(?:unit\s*|u)?(\d+[A-Za-z]?)""").find(raw)?.groupValues?.get(1).orEmpty()
+        Regex("""(?i)(?:unit\s*|u)?(\d+[A-Za-z]?)""")
+            .find(raw)
+            ?.groupValues
+            ?.get(1)
+            .orEmpty()
 
     companion object {
         const val DB_NAME: String = "gnaf_address_packs.db"
         const val BATCH: Int = 500
+
         /** Durable commit interval for kill/resume (rows) + badge heartbeats. */
         const val COMMIT_EVERY_ROWS: Int = 5_000
 
@@ -742,15 +796,20 @@ class AddressPackSqliteStore(
         fun open(
             context: Context,
             ftsEnabled: Boolean = AddressPackFtsCatalog.DEFAULT_ENABLED,
-        ): AddressPackSqliteStore = AddressPackSqliteStore(
-            context = context,
-            ftsEnabled = ftsEnabled,
-        )
+        ): AddressPackSqliteStore =
+            AddressPackSqliteStore(
+                context = context,
+                ftsEnabled = ftsEnabled,
+            )
     }
 }
 
 /** Write raw (already inflated) state JSON beside the AU cache for inspection. */
-fun writeStateSliceBytes(cacheDir: File, state: String, jsonUtf8: ByteArray) {
+fun writeStateSliceBytes(
+    cacheDir: File,
+    state: String,
+    jsonUtf8: ByteArray,
+) {
     val stateDir = File(cacheDir, CachedAddressPackRepository.STATES_DIR_NAME)
     if (!stateDir.exists()) stateDir.mkdirs()
     File(stateDir, "${state.lowercase()}.json").writeBytes(jsonUtf8)
