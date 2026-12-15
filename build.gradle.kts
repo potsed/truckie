@@ -31,6 +31,8 @@ plugins {
 
 val detektConfigFile = rootProject.file("config/detekt/detekt.yml")
 val detektToolVersion = libs.versions.detekt.get()
+// Captured at root — version catalogs are not visible inside all nested configure blocks.
+val guavaFixedVersion = libs.versions.guava.get()
 
 fun shouldLockClasspath(configurationName: String): Boolean {
     if (configurationName.contains("Lint", ignoreCase = false)) return false
@@ -78,6 +80,22 @@ subprojects {
     configurations.configureEach {
         if (shouldLockClasspath(name)) {
             resolutionStrategy.activateDependencyLocking()
+        }
+    }
+
+    // androidx.car.app:app pins com.google.guava:guava:31.1-android (OSV: GHSA-xxph-c9ww-hj94,
+    // GHSA-7g45-4rm6-3mm3, GHSA-5mg8-w23w-74h3). Constrain to a patched android flavour rather
+    // than silencing the OSV gate. Catalog pin: libs.versions.guava (33.7.2-android).
+    // Docs: https://github.com/google/guava/security/advisories/GHSA-xxph-c9ww-hj94
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "com.google.guava" && requested.name == "guava") {
+                useVersion(guavaFixedVersion)
+                because(
+                    "OSV GHSA-xxph-c9ww-hj94 / GHSA-7g45-4rm6-3mm3 / GHSA-5mg8-w23w-74h3; " +
+                        "override androidx.car.app transitive 31.1-android",
+                )
+            }
         }
     }
 

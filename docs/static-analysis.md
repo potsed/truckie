@@ -55,7 +55,7 @@ Regenerate detekt baselines:
 
 - `:app` sets `lint { checkDependencies = true; baseline = file("lint-baseline.xml") }`.
 - Pure JVM modules (`:core-*`) apply the standalone `com.android.lint` plugin so Lint can analyse their sources when the app runs with `checkDependencies` (per Android Lint user guide).
-- Sibling work (ATNA-168) is expected to fix the current 16 Lint **errors**; this setup baselines them so CI can gate **new** issues without duplicating that fix PR.
+- `#133` cleared the 16 Lint **errors** (MissingPermission / NewApi). `app/lint-baseline.xml` now holds **warnings only**; `LintErrorGateTest` asserts the baseline never re-suppresses those errors while still guarding the MapLibre permission checks.
 
 ## detekt
 
@@ -78,6 +78,18 @@ Format changed files:
 ## Dependency locking + OSV
 
 Compile/runtime classpaths are locked (not AGP `*ForLint*` configs). Lockfiles: `<module>/gradle.lockfile`.
+
+### Guava constraint (honest OSV fix)
+
+`androidx.car.app:app` transitively pins `com.google.guava:guava:31.1-android`, which is flagged by:
+
+| Advisory | Severity | Fixed in |
+| --- | --- | --- |
+| [GHSA-xxph-c9ww-hj94](https://github.com/google/guava/security/advisories/GHSA-xxph-c9ww-hj94) | High | `33.7.2-android` |
+| [GHSA-7g45-4rm6-3mm3](https://github.com/advisories/GHSA-7g45-4rm6-3mm3) | Moderate | `32.0.0-android` |
+| [GHSA-5mg8-w23w-74h3](https://github.com/advisories/GHSA-5mg8-w23w-74h3) | Low | `32.0.0-android` |
+
+The root `build.gradle.kts` forces Guava to **`33.7.2-android`** (`libs.versions.guava`) via `resolutionStrategy.eachDependency` — **not** by weakening the OSV PR gate (`fail-on-vuln: true` stays). After changing the pin, refresh lockfiles so `app/gradle.lockfile` records the patched version.
 
 Refresh locks after dependency changes:
 
