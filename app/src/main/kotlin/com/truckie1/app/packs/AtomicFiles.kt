@@ -4,8 +4,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.SyncFailedException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 /**
  * Atomic on-disk install helpers for datapacks (ATNA-187).
@@ -13,6 +11,9 @@ import java.nio.file.StandardCopyOption
  * Pattern (ideas only — no GPL code copied): write a sibling `.tmp`, optionally
  * sync, then [replace] into the final path. On failure the previous target is
  * restored / left untouched.
+ *
+ * Uses [File.renameTo] / copy-fallback only — no `java.nio.file.Files` (API 26+);
+ * minSdk is 24.
  *
  * Gherkin: features/pack_atomic_install.feature
  */
@@ -73,25 +74,6 @@ object AtomicFiles {
         to: File,
     ): Boolean {
         if (!from.exists()) return false
-        // Prefer NIO: File.renameTo is unreliable on some Robolectric / tmp FS paths.
-        val nioOk =
-            runCatching {
-                Files.move(
-                    from.toPath(),
-                    to.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING,
-                    StandardCopyOption.ATOMIC_MOVE,
-                )
-                true
-            }.recoverCatching {
-                Files.move(
-                    from.toPath(),
-                    to.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING,
-                )
-                true
-            }.getOrDefault(false)
-        if (nioOk) return true
         if (from.renameTo(to)) return true
         return copyThenDelete(from, to)
     }
