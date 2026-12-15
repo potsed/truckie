@@ -37,6 +37,9 @@ desugarJdkLibs = "2.1.5"
 # (see https://detekt.dev/docs/introduction/compatibility/). Alpha.8 targets Kotlin 2.5.
 detekt = "2.0.0-alpha.7"
 spotless = "8.12.0"
+# Force Guava past GHSA-xxph-c9ww-hj94 / GHSA-7g45-4rm6-3mm3 / GHSA-5mg8-w23w-74h3.
+# androidx.car.app still pulls 31.1-android; see build.gradle.kts constraints + docs/static-analysis.md.
+guava = "33.7.2-android"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -80,6 +83,7 @@ androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 androidx-metrics = { module = "androidx.metrics:metrics-performance", version.ref = "metrics" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
