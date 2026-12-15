@@ -25,6 +25,8 @@ Concurrency cancels an in-progress run for the same PR or ref when a newer one s
 
 Measured on 2026-12-15 (Australia/Brisbane): CodeQL PR jobs spent **88–276 s** on a second `:app:assembleDebug` while Android CI already assembled. Warm PR Android serial wall was **~4.4–5.4 min**; OSV **~25–35 s**. Moving CodeQL off PRs removes duplicate assemble/Maven pressure from the merge wait; CodeQL still runs on **`main`**, **weekly schedule**, and **manual dispatch**. Trade-off: a PR can merge before CodeQL has analysed that exact head — first catch is post-merge on `main` (or the next schedule). Re-enable a non-required PR CodeQL job later if PR annotations are wanted without blocking.
 
+The CodeQL build step uses `--no-build-cache --rerun-tasks`. After #141, a cache-hit assemble on `main` finished in **~26 s** and CodeQL failed with “didn't build any of it” — the tracer needs a real compile.
+
 ## Android CI jobs (parallel)
 
 | Job | When | What |
