@@ -1,0 +1,32 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:LiveValhallaOptimizedTourTest.kt:LiveValhallaOptimizedTourTest$@Test fun postsOptimizedRouteWithTruckCostingAndParsesReorder</ID>
+    <ID>LongMethod:MultiStopTourComposer.kt:MultiStopTourComposer$private suspend fun composeTour: TourCompose</ID>
+    <ID>LongMethod:MultiStopTourComposer.kt:MultiStopTourComposer$private suspend fun optimizeNativeOnly: OptimizeResult</ID>
+    <ID>LongMethod:MultiStopTourComposer.kt:MultiStopTourComposer$suspend fun optimize: OptimizeResult</ID>
+    <ID>MagicNumber:EncodedPolylineDecoder.kt:EncodedPolylineDecoder$0x20</ID>
+    <ID>MagicNumber:EncodedPolylineDecoder.kt:EncodedPolylineDecoder$5</ID>
+    <ID>MagicNumber:EncodedPolylineDecoder.kt:EncodedPolylineDecoder$63</ID>
+    <ID>MagicNumber:MultiStopTourComposer.kt:MultiStopTourComposer$10L</ID>
+    <ID>MagicNumber:TollPreferencePolicy.kt:TollPreferencePolicy$0.25</ID>
+    <ID>MagicNumber:TollPreferencePolicy.kt:TollPreferencePolicy$0.5</ID>
+    <ID>ReturnCount:LiveValhallaPathRouter.kt:LiveValhallaPathRouter$private fun parseOptimizedResponse: OptimizedTourResult</ID>
+    <ID>StringShouldBeRawString:LiveValhallaOptimizedTourTest.kt:LiveValhallaOptimizedTourTest$"\"costing\": \"truck\""</ID>
+    <ID>StringShouldBeRawString:LiveValhallaPathRouterTest.kt:LiveValhallaPathRouterTest$"\"costing\": \"truck\""</ID>
+    <ID>StringShouldBeRawString:TruckRoutingModelDefaultTest.kt:TruckRoutingModelDefaultTest$"\"costing\": \"truck\""</ID>
+    <ID>StringShouldBeRawString:TruckRoutingPreferencesTest.kt:TruckRoutingPreferencesTest$"\"optimize\": \"CHEAPEST\""</ID>
+    <ID>StringShouldBeRawString:TruckRoutingPreferencesTest.kt:TruckRoutingPreferencesTest$"\"optimize\": \"FASTEST\""</ID>
+    <ID>StringShouldBeRawString:TruckRoutingPreferencesTest.kt:TruckRoutingPreferencesTest$"\"toll\": \"ALLOW_ALL\""</ID>
+    <ID>TooGenericExceptionCaught:LiveValhallaPathRouter.kt:LiveValhallaPathRouter$e: Exception</ID>
+    <ID>VariableNaming:PathRouter.kt:StubPathRouter$val Δλ = Math.toRadians(lon2 - lon1)</ID>
+    <ID>VariableNaming:PathRouter.kt:StubPathRouter$val δ = distanceM / r</ID>
+    <ID>VariableNaming:PathRouter.kt:StubPathRouter$val λ1 = Math.toRadians(lng)</ID>
+    <ID>VariableNaming:PathRouter.kt:StubPathRouter$val λ2 = λ1 + kotlin.math.atan2( kotlin.math.sin(bearingRad) * kotlin.math.sin(δ) * kotlin.math.cos(φ1), kotlin.math.cos(δ) - kotlin.math.sin(φ1) * kotlin.math.sin(φ2), )</ID>
+    <ID>VariableNaming:PathRouter.kt:StubPathRouter$val φ1 = Math.toRadians(lat)</ID>
+    <ID>VariableNaming:PathRouter.kt:StubPathRouter$val φ1 = Math.toRadians(lat1)</ID>
+    <ID>VariableNaming:PathRouter.kt:StubPathRouter$val φ2 = Math.toRadians(lat2)</ID>
+    <ID>VariableNaming:PathRouter.kt:StubPathRouter$val φ2 = kotlin.math.asin( kotlin.math.sin(φ1) * kotlin.math.cos(δ) + kotlin.math.cos(φ1) * kotlin.math.sin(δ) * kotlin.math.cos(bearingRad), )</ID>
+  </CurrentIssues>
+</SmellBaseline>

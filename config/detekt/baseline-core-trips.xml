@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>FunctionOnlyReturningConstant:RouteModels.kt:RouteSummary$fun emptyStrip: String</ID>
+    <ID>MagicNumber:DefaultRouteName.kt:DefaultRouteName$26</ID>
+  </CurrentIssues>
+</SmellBaseline>

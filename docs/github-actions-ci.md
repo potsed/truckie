@@ -1,39 +1,53 @@
 # GitHub Actions CI
 
-Minimal hosted CI for Truckie. Workflow file: [`.github/workflows/android-ci.yml`](../.github/workflows/android-ci.yml).
+Hosted CI for Truckie. Workflows:
+
+| Workflow | File |
+| --- | --- |
+| Android CI (assemble, unit tests, Lint, detekt, Spotless) | [`.github/workflows/android-ci.yml`](../.github/workflows/android-ci.yml) |
+| OSV-Scanner | [`.github/workflows/osv-scanner.yml`](../.github/workflows/osv-scanner.yml) |
+| CodeQL | [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml) |
+
+Static analysis details and local commands: [`docs/static-analysis.md`](static-analysis.md).
 
 ## Triggers
 
 | Event | Branches / scope |
 | --- | --- |
-| `pull_request` | all PRs |
-| `push` | `main` only |
+| `pull_request` | all PRs (all three workflows) |
+| `push` | `main` |
+| `schedule` | OSV (weekly), CodeQL (weekly) |
+| `workflow_dispatch` | OSV, CodeQL |
 
 Concurrency cancels an in-progress run for the same PR or ref when a newer one starts.
 
-## What runs
+## Android CI job
 
 Single job on `ubuntu-latest` (no emulator / KVM / instrumented tests):
 
-1. **JDK 21** (Temurin) — matches `jvmToolchain(21)` and `gradle/gradle-daemon-jvm.properties`. App `compileOptions` stay on **Java 17** bytecode (`sourceCompatibility` / `targetCompatibility`).
-2. **Gradle** via `gradle/actions/setup-gradle` (Gradle User Home caching enabled by default).
-3. **Android SDK** via `android-actions/setup-android`, then `sdkmanager` installs `platforms;android-37.2` and `build-tools;36.0.0` (same pins as README / CONTRIBUTING).
-4. Gradle tasks (in order):
+1. **Checkout** with `fetch-depth: 0` (Spotless `ratchetFrom('origin/main')`).
+2. **JDK 21** (Temurin) — matches `jvmToolchain(21)` and `gradle/gradle-daemon-jvm.properties`. App `compileOptions` stay on **Java 17** bytecode.
+3. **Gradle** via `gradle/actions/setup-gradle`.
+4. **Android SDK** via `android-actions/setup-android`, then `sdkmanager` installs `platforms;android-37.2` and `build-tools;36.0.0`.
+5. Gradle / analysis steps (in order):
    - `./gradlew :app:assembleDebug`
+   - Kotlin compile (warnings captured into the job summary; not a hard fail)
    - `./gradlew :app:testDebugUnitTest`
-   - `./gradlew :app:lintDebug`
+   - `./gradlew spotlessCheck`
+   - `./gradlew detekt`
+   - `./gradlew :app:lintDebug` (all modules via `checkDependencies` + `app/lint-baseline.xml`)
 
-On **job failure**, test HTML/XML and lint reports under `app/build/reports/` (and related paths) upload as a workflow artifact (`android-ci-reports-<run_id>`, 14-day retention).
+On **job failure**, test HTML/XML, lint, and detekt reports upload as a workflow artifact (`android-ci-reports-<run_id>`, 14-day retention).
 
-## What does not run
+## What does not run on hosted CI
 
-- Emulator / `:app:connectedDebugAndroidTest` / Macrobenchmark / Baseline Profile generation — hosted runners lack easy KVM; leave device jobs for a machine with nested virt or a physical device.
-- Signed release / Play AAB — no keystore secrets required for this workflow.
+- Emulator / `:app:connectedDebugAndroidTest` / Macrobenchmark / Baseline Profile generation — hosted runners lack easy KVM.
+- Signed release / Play AAB — no keystore secrets required for these workflows.
 - Optional Valhalla overrides — empty BuildConfig uses the FOSSGIS public interim (see `docs/valhalla-live.md`).
 
 ## Feature flags / Gherkin
 
-CI is **infrastructure**, not a product surface. No `:core-flags` key and no `features/*.feature` file for this workflow. Product features remain flag-gated with one Gherkin file each under `features/` (see `docs/feature-flags.md` and CONTRIBUTING).
+CI is **infrastructure**, not a product surface. No `:core-flags` key and no `features/*.feature` file for these workflows. Product features remain flag-gated with one Gherkin file each under `features/` (see `docs/feature-flags.md` and CONTRIBUTING).
 
 ## Action pins
 
@@ -46,6 +60,8 @@ Actions are pinned to full commit SHAs (with version comments) so tags cannot dr
 | `gradle/actions/setup-gradle` | `v4.4.2` |
 | `android-actions/setup-android` | `v4.0.4` |
 | `actions/upload-artifact` | `v4.6.2` |
+| `google/osv-scanner-action` reusable workflows | `v2.7.1` |
+| `github/codeql-action` (`init` / `analyze`) | `v4` |
 
 ## Local parity
 
@@ -54,11 +70,13 @@ export ANDROID_HOME=~/Android/Sdk   # or your SDK path
 echo "sdk.dir=$ANDROID_HOME" > local.properties   # gitignored
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
-./gradlew :app:lintDebug
+./gradlew spotlessCheck detekt :app:lintDebug
+# or:
+./gradlew staticAnalysis
 ```
 
 Requires JDK 17+ (21 recommended; daemon toolchain is 21) and the platform/build-tools packages above.
 
 ## Lint gate note
 
-`:app:lintDebug` fails the job when Lint reports errors (no baseline in the app module today). Fix or baseline Lint separately if the CI job is red on Lint while unit tests are green — see `features/lint_inspection_cleanup.feature` for related Studio/Play hygiene work (ATNA-168).
+`:app:lintDebug` uses `app/lint-baseline.xml` so **existing** Lint errors/warnings do not fail CI; **new** issues fail the job. A sibling PR is expected to clear the baselined 16 errors (ATNA-168); after that, regenerate or shrink the baseline. See `docs/static-analysis.md`.

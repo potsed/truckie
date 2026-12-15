@@ -1,0 +1,179 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:GnafAddressIndex.kt:GnafPackParser$pid != null &amp;&amp; house != null &amp;&amp; street != null &amp;&amp; locality != null &amp;&amp; lat != null &amp;&amp; lon != null</ID>
+    <ID>ComplexCondition:RootNavDestinations.kt:description.isBlank() &amp;&amp; height.isBlank() &amp;&amp; width.isBlank() &amp;&amp; length.isBlank() &amp;&amp; mass.isBlank()</ID>
+    <ID>ComplexCondition:StopCrudScreens.kt:requireVerifiedAddress &amp;&amp; query.isNotBlank() &amp;&amp; state.selectedSuggestion?.isVerified != true &amp;&amp; suggestions.isEmpty() &amp;&amp; !cabView</ID>
+    <ID>CyclomaticComplexMethod:AddressPackFtsImportBenchmarkTest.kt:AddressPackFtsImportBenchmarkTest$private fun importWithPerRowFts: Long</ID>
+    <ID>CyclomaticComplexMethod:AddressPackImportWorker.kt:AddressPackImportWorker$override suspend fun doWork: Result</ID>
+    <ID>CyclomaticComplexMethod:AddressPackIndex.kt:AddressPackIndex$private fun score: Int</ID>
+    <ID>CyclomaticComplexMethod:AddressPackRepository.kt:CachedAddressPackRepository$override fun refresh: AddressPackRefreshResult</ID>
+    <ID>CyclomaticComplexMethod:AddressPackSqliteStore.kt:AddressPackSqliteStore$fun importStateJson: Int</ID>
+    <ID>CyclomaticComplexMethod:AddressPackSqliteStore.kt:AddressPackSqliteStore$override fun suggest: List&lt;AddressSuggestion&gt;</ID>
+    <ID>CyclomaticComplexMethod:AddressPackSqliteStore.kt:AddressPackSqliteStore$private fun readAddressObject: Row?</ID>
+    <ID>CyclomaticComplexMethod:BridgePackRepository.kt:CachedBridgePackRepository$private fun writeCache</ID>
+    <ID>CyclomaticComplexMethod:GnafAddressIndex.kt:GnafAddressIndex$private fun score: Int</ID>
+    <ID>CyclomaticComplexMethod:MapHomeScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun MapHomeScreen</ID>
+    <ID>CyclomaticComplexMethod:MapLibreMap.kt:@Composable fun MapLibreMap</ID>
+    <ID>CyclomaticComplexMethod:NominatimAddressAutocomplete.kt:NominatimAddressAutocomplete$override suspend fun suggest: List&lt;AddressSuggestion&gt;</ID>
+    <ID>CyclomaticComplexMethod:RootNavDestinations.kt:@Composable internal fun ColumnScope.TripStopsRoute</ID>
+    <ID>CyclomaticComplexMethod:RouteSheetContent.kt:@Composable private fun AddFindStopsSection</ID>
+    <ID>CyclomaticComplexMethod:RouteSheetContent.kt:@Composable private fun CreateRouteForm</ID>
+    <ID>CyclomaticComplexMethod:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
+    <ID>CyclomaticComplexMethod:StopCrudScreens.kt:@Composable fun ColumnScope.EditStopScreen</ID>
+    <ID>CyclomaticComplexMethod:TollRoadPackJson.kt:TollRoadPackJson$private fun roadToJson: JSONObject</ID>
+    <ID>CyclomaticComplexMethod:TruckieRootNav.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TruckieRootApp</ID>
+    <ID>FunctionOnlyReturningConstant:MapHomeCatalog.kt:MapHomeCatalog$fun showsSummaryStrip: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:MapLocationFollow.kt:MapLocationFollow$fun shouldDriveCameraOnLocationFix: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:MapLocationFollow.kt:MapLocationFollow$fun usesHardCameraJump: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:PrimaryNavigation.kt:PrimaryNavigation$@Suppress("UNUSED_PARAMETER") fun shouldUseChromeHost: Boolean</ID>
+    <ID>FunctionParameterNaming:LegacyActivityRetirementCatalog.kt:LegacyActivityRetirementCatalog$_flags: FeatureFlags</ID>
+    <ID>LongMethod:AddressPackFtsImportBenchmarkTest.kt:AddressPackFtsImportBenchmarkTest$private fun importWithPerRowFts: Long</ID>
+    <ID>LongMethod:AddressPackImportWorker.kt:AddressPackImportWorker$override suspend fun doWork: Result</ID>
+    <ID>LongMethod:AddressPackRepository.kt:CachedAddressPackRepository$override fun refresh: AddressPackRefreshResult</ID>
+    <ID>LongMethod:AddressPackSqliteStore.kt:AddressPackSqliteStore$fun importStateJson: Int</ID>
+    <ID>LongMethod:AddressPackSqliteStore.kt:AddressPackSqliteStore$override fun suggest: List&lt;AddressSuggestion&gt;</ID>
+    <ID>LongMethod:BridgeMarkersCatalog.kt:BridgeMarkersCatalog$fun parseJson: List&lt;BridgePoint&gt;</ID>
+    <ID>LongMethod:CabViewCopyAuditTest.kt:CabViewCopyAuditTest$@Test fun cabViewStringResourcesAreCommentaryFree</ID>
+    <ID>LongMethod:CabViewTokens.kt:CabViewTypographyTokens$fun material: Typography</ID>
+    <ID>LongMethod:FullGnafAddressPackTest.kt:FullGnafAddressPackTest$@Test fun refreshAllStatePacksStoresEveryAuStateLocally</ID>
+    <ID>LongMethod:MapHomeRoute.kt:@Composable internal fun MapHomeRouteContent</ID>
+    <ID>LongMethod:MapHomeScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun MapHomeScreen</ID>
+    <ID>LongMethod:MapLibreMap.kt:@Composable fun MapLibreMap</ID>
+    <ID>LongMethod:MapRoutePolylineGeometryTest.kt:MapRoutePolylineGeometryTest$@Test fun detoursAroundUnderPassageViaPathRouterNotBlankPolyline</ID>
+    <ID>LongMethod:MapRoutePolylineState.kt:MapRoutePolylineState$@Composable fun rememberDisplayPoints: List&lt;LatLngPoint&gt;</ID>
+    <ID>LongMethod:NationalAddressPackTest.kt:NationalAddressPackTest$@Test fun mergeStateSliceReplacesOnlyThatState</ID>
+    <ID>LongMethod:RootNavDestinations.kt:@Composable internal fun ColumnScope.AddStopRoute</ID>
+    <ID>LongMethod:RootNavDestinations.kt:@Composable internal fun ColumnScope.EditStopRoute</ID>
+    <ID>LongMethod:RootNavDestinations.kt:@Composable internal fun ColumnScope.TripStopsRoute</ID>
+    <ID>LongMethod:RouteSheetContent.kt:@Composable private fun AddFindStopsSection</ID>
+    <ID>LongMethod:RouteSheetContent.kt:@Composable private fun CreateRouteForm</ID>
+    <ID>LongMethod:RouteSheetContent.kt:@Composable private fun EndpointAddressField</ID>
+    <ID>LongMethod:RouteSheetContent.kt:@Composable private fun StopListSection</ID>
+    <ID>LongMethod:RoutesScreens.kt:@Composable fun ColumnScope.RoutesListScreen</ID>
+    <ID>LongMethod:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
+    <ID>LongMethod:SettingsScreen.kt:@Composable private fun CabViewSettingsContent</ID>
+    <ID>LongMethod:SettingsScreen.kt:@Composable private fun NavigationAppPickerSection</ID>
+    <ID>LongMethod:StopCrudScreens.kt:@Composable fun ColumnScope.EditStopScreen</ID>
+    <ID>LongMethod:StopCrudScreens.kt:@Composable fun ColumnScope.ViewStopScreen</ID>
+    <ID>LongMethod:TollRoadPackJson.kt:TollRoadPackJson$private fun roadToJson: JSONObject</ID>
+    <ID>LongMethod:TripScreens.kt:@Composable fun AddStopScreen</ID>
+    <ID>LongMethod:TripScreens.kt:@Composable fun ColumnScope.TripStopsScreen</ID>
+    <ID>LongMethod:TruckieApp.kt:TruckieApp$override fun onCreate</ID>
+    <ID>LongMethod:TruckieRootNav.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TruckieRootApp</ID>
+    <ID>LongMethod:VehicleDatabase.kt:VehicleDatabase.Companion.&lt;no name provided&gt;$override fun migrate</ID>
+    <ID>LongMethod:VehicleDatabaseMigrationTest.kt:VehicleDatabaseMigrationTest$private fun createRouteTablesV2</ID>
+    <ID>LongMethod:VehicleScreens.kt:@Composable fun VehicleEditScreen</ID>
+    <ID>LoopWithTooManyJumpStatements:ActiveTourPath.kt:ActiveTourPath$for</ID>
+    <ID>LoopWithTooManyJumpStatements:AddressPackRepository.kt:UrlAddressPackDownloader$while</ID>
+    <ID>LoopWithTooManyJumpStatements:AddressPackSqliteStore.kt:AddressPackSqliteStore$while</ID>
+    <ID>LoopWithTooManyJumpStatements:BridgeMarkersCatalog.kt:BridgeMarkersCatalog$for</ID>
+    <ID>LoopWithTooManyJumpStatements:GnafAddressIndex.kt:GnafPackParser$while</ID>
+    <ID>LoopWithTooManyJumpStatements:NavigationAppPreference.kt:PackageManagerNavigationAppQuery$for</ID>
+    <ID>LoopWithTooManyJumpStatements:NominatimAddressAutocomplete.kt:NominatimAddressAutocomplete$for</ID>
+    <ID>LoopWithTooManyJumpStatements:NominatimAddressAutocomplete.kt:NominatimSearchParser$while</ID>
+    <ID>LoopWithTooManyJumpStatements:QldTmrBccClearancesTest.kt:QldTmrBccClearancesTest$for</ID>
+    <ID>MagicNumber:AddressPack.kt:AddressPackRecord$180.0</ID>
+    <ID>MagicNumber:AddressPack.kt:AddressPackRecord$90.0</ID>
+    <ID>MagicNumber:AddressPackImportOrder.kt:AddressPackImportOrder$99</ID>
+    <ID>MagicNumber:AddressPackImportProgress.kt:AddressPackImportSnapshot.Companion$1_000</ID>
+    <ID>MagicNumber:AddressPackImportProgress.kt:AddressPackImportSnapshot.Companion$1_000_000</ID>
+    <ID>MagicNumber:AddressPackImportWorker.kt:AddressPackImportWorker$26</ID>
+    <ID>MagicNumber:AddressPackImportWorker.kt:AddressPackImportWorker$29</ID>
+    <ID>MagicNumber:AddressPackIndex.kt:AddressPackIndex$10</ID>
+    <ID>MagicNumber:AddressPackIndex.kt:AddressPackIndex$15</ID>
+    <ID>MagicNumber:AddressPackIndex.kt:AddressPackIndex$20</ID>
+    <ID>MagicNumber:AddressPackIndex.kt:AddressPackIndex$40</ID>
+    <ID>MagicNumber:AddressPackIndex.kt:AddressPackIndex$5</ID>
+    <ID>MagicNumber:AddressPackIndex.kt:AddressPackIndex$50</ID>
+    <ID>MagicNumber:AddressPackRepository.kt:UrlAddressPackDownloader$200</ID>
+    <ID>MagicNumber:AddressPackRepository.kt:UrlAddressPackDownloader$299</ID>
+    <ID>MagicNumber:AddressPackSqliteStore.kt:AddressPackSqliteStore$11</ID>
+    <ID>MagicNumber:AddressPackSqliteStore.kt:AddressPackSqliteStore$15</ID>
+    <ID>MagicNumber:AddressPackSqliteStore.kt:AddressPackSqliteStore$20</ID>
+    <ID>MagicNumber:AddressPackSqliteStore.kt:AddressPackSqliteStore$40</ID>
+    <ID>MagicNumber:AddressPackSqliteStore.kt:AddressPackSqliteStore$50</ID>
+    <ID>MagicNumber:CabViewTokens.kt:CabViewColorScheme$0x14FFFFFF</ID>
+    <ID>MagicNumber:CabViewTokens.kt:CabViewColorScheme$0xFFC5C6CE</ID>
+    <ID>MagicNumber:DataPackDownloadPill.kt:DataPackDownloadPillCatalog$10_000</ID>
+    <ID>MagicNumber:DataPackDownloadPill.kt:DataPackDownloadPillCatalog$1_000</ID>
+    <ID>MagicNumber:DataPackDownloadPill.kt:DataPackDownloadPillCatalog$1_000.0</ID>
+    <ID>MagicNumber:DataPackDownloadPill.kt:DataPackDownloadPillCatalog$1_000_000</ID>
+    <ID>MagicNumber:DemoDataset.kt:DemoDataset$3.5</ID>
+    <ID>MagicNumber:GnafAddressIndex.kt:GnafAddressIndex$10</ID>
+    <ID>MagicNumber:GnafAddressIndex.kt:GnafAddressIndex$15</ID>
+    <ID>MagicNumber:GnafAddressIndex.kt:GnafAddressIndex$20</ID>
+    <ID>MagicNumber:GnafAddressIndex.kt:GnafAddressIndex$40</ID>
+    <ID>MagicNumber:GnafAddressIndex.kt:GnafAddressIndex$5</ID>
+    <ID>MagicNumber:GnafAddressIndex.kt:GnafAddressIndex$50</ID>
+    <ID>MagicNumber:MapLocationPuck.kt:MapLocationPuck$0.30f</ID>
+    <ID>MagicNumber:MapLocationPuck.kt:MapLocationPuck$0.42f</ID>
+    <ID>MagicNumber:NearestAddressPackSelector.kt:NearestAddressPackSelector.LatLonBox$1e-9</ID>
+    <ID>MagicNumber:NominatimAddressAutocomplete.kt:NominatimHitRanker$20</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$10.7</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$1024.0</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$120_476</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$16.3</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$163.0</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$1_292_693</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$1_686_741</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$206.5</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$241.5</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$284_601</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$377_422</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$3_593_588</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$4_432_279</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$5.0</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$5_242_331</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$61.2</ID>
+    <ID>MagicNumber:OwnedAddressPack.kt:OwnedAddressPack$69.2</ID>
+    <ID>MagicNumber:RouteSheetSnap.kt:RouteSheetSnap$0.5f</ID>
+    <ID>MagicNumber:TruckieRootNav.kt:10f</ID>
+    <ID>MagicNumber:TruckieRootNav.kt:700</ID>
+    <ID>MatchingDeclarationName:AddressPackSettingsSection.kt:AddressPackSettingsCatalog</ID>
+    <ID>MatchingDeclarationName:DataPackDownloadPill.kt:DataPackDownloadPillCatalog</ID>
+    <ID>MatchingDeclarationName:DemoModePill.kt:DemoModePillCatalog</ID>
+    <ID>MatchingDeclarationName:DriverScreen.kt:DriverCatalog</ID>
+    <ID>MatchingDeclarationName:HomeScreen.kt:HomeUiState</ID>
+    <ID>MatchingDeclarationName:LegalBridgeNoticePreference.kt:SharedLegalBridgeNoticeStore : LegalBridgeNoticeStore</ID>
+    <ID>MatchingDeclarationName:MapHomeScreen.kt:MapHomeUiState</ID>
+    <ID>MatchingDeclarationName:StopCrudScreens.kt:EditStopFormState</ID>
+    <ID>MatchingDeclarationName:VehicleScreens.kt:VehicleEditFormState</ID>
+    <ID>MaxLineLength:VehicleScreens.kt:TruckieField(state.heightM, { onChange(state.copy(heightM = it)) }, stringResource(R.string.hint_height_m), KeyboardType.Decimal)</ID>
+    <ID>MaxLineLength:VehicleScreens.kt:TruckieField(state.lengthM, { onChange(state.copy(lengthM = it)) }, stringResource(R.string.hint_length_m), KeyboardType.Decimal)</ID>
+    <ID>MayBeConstant:CabViewTokens.kt:CabViewTypographyTokens$val bodyLgSizeSp: Int = 17</ID>
+    <ID>MayBeConstant:CabViewTokens.kt:CabViewTypographyTokens$val bodyMdSizeSp: Int = 15</ID>
+    <ID>MayBeConstant:CabViewTokens.kt:CabViewTypographyTokens$val bodySmSizeSp: Int = 13</ID>
+    <ID>MayBeConstant:CabViewTokens.kt:CabViewTypographyTokens$val displayLgMobileSizeSp: Int = 32</ID>
+    <ID>MayBeConstant:CabViewTokens.kt:CabViewTypographyTokens$val displayLgSizeSp: Int = 36</ID>
+    <ID>MayBeConstant:CabViewTokens.kt:CabViewTypographyTokens$val headlineLgSizeSp: Int = 28</ID>
+    <ID>MayBeConstant:CabViewTokens.kt:CabViewTypographyTokens$val headlineMdSizeSp: Int = 22</ID>
+    <ID>MayBeConstant:CabViewTokens.kt:CabViewTypographyTokens$val headlineSmSizeSp: Int = 18</ID>
+    <ID>MayBeConstant:CabViewTokens.kt:CabViewTypographyTokens$val labelLgSizeSp: Int = 15</ID>
+    <ID>MayBeConstant:CabViewTokens.kt:CabViewTypographyTokens$val labelMdSizeSp: Int = 13</ID>
+    <ID>MayBeConstant:CabViewTokens.kt:CabViewTypographyTokens$val labelSmSizeSp: Int = 11</ID>
+    <ID>MayBeConstant:NavChrome.kt:NavChromeCatalog$/** Index of the trip tab — asserted so Settings never outranks trip chrome. */ val tripDestinationIndex: Int = 1</ID>
+    <ID>NestedBlockDepth:AddressPackSqliteStore.kt:AddressPackSqliteStore$fun importStateJson: Int</ID>
+    <ID>NestedBlockDepth:TollRoadPackJson.kt:TollRoadPackJson$private fun operatorToJson: JSONObject</ID>
+    <ID>NestedBlockDepth:TollRoadPackJson.kt:TollRoadPackJson$private fun roadToJson: JSONObject</ID>
+    <ID>ReturnCount:ActiveTourPath.kt:ActiveTourPath$suspend fun compose: Result</ID>
+    <ID>ReturnCount:AddressPackRepository.kt:CachedAddressPackRepository$override fun refresh: AddressPackRefreshResult</ID>
+    <ID>ReturnCount:AddressPackRepository.kt:CachedAddressPackRepository$private fun readStateSliceVersion: String?</ID>
+    <ID>ReturnCount:AddressPremiseParser.kt:AddressPremiseParser$fun parse: Premise</ID>
+    <ID>ReturnCount:RouteNavigateCatalog.kt:RouteNavigateSession$suspend fun start: Result</ID>
+    <ID>ReturnCount:TollRoadFeePolicy.kt:TollRoadFeePolicy$private fun selectTollFee: TollFee?</ID>
+    <ID>ReturnCount:VerifiedRouteStopBuilder.kt:VerifiedRouteStopBuilder$fun build: Result</ID>
+    <ID>StringShouldBeRawString:GnafAddressIndex.kt:GnafPackParser$"\"$key\"\\s*:\\s*(-?\\d+(?:\\.\\d+)?)"</ID>
+    <ID>StringShouldBeRawString:GnafAddressIndex.kt:GnafPackParser$"\"$key\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\""</ID>
+    <ID>StringShouldBeRawString:NominatimAddressAutocomplete.kt:NominatimSearchParser$"\"$key\"\\s*:\\s*(-?\\d+(?:\\.\\d+)?)"</ID>
+    <ID>StringShouldBeRawString:NominatimAddressAutocomplete.kt:NominatimSearchParser$"\"$key\"\\s*:\\s*(-?\\d+)"</ID>
+    <ID>StringShouldBeRawString:NominatimAddressAutocomplete.kt:NominatimSearchParser$"\"$key\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\""</ID>
+    <ID>StringShouldBeRawString:OciValhallaHostCatalogTest.kt:OciValhallaHostCatalogTest$"\"costing\": \"truck\""</ID>
+    <ID>SwallowedException:AddressPackImportWorker.kt:AddressPackImportWorker$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:AddressPackImportWorker.kt:AddressPackImportWorker$t: Throwable</ID>
+    <ID>TooManyFunctions:ActiveTourDao.kt:ActiveTourDao</ID>
+    <ID>TooManyFunctions:MapLocationFollow.kt:MapLocationFollow</ID>
+    <ID>TooManyFunctions:ValhallaLiveCatalog.kt:ValhallaLiveCatalog</ID>
+  </CurrentIssues>
+</SmellBaseline>
