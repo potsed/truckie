@@ -1,7 +1,10 @@
 package com.truckie1.app.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.location.Location
+import androidx.core.content.ContextCompat
 import com.truckie1.app.R
 import com.truckie1.maps.MapCameraDefaults
 import com.truckie1.maps.MapCameraTarget
@@ -10,6 +13,7 @@ import com.truckie1.trips.RouteStop
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.location.LocationComponent
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.location.OnCameraTrackingChangedListener
@@ -167,14 +171,37 @@ internal class MapLibreHost(
     private fun resetOverlays() {
         if (locationActivated) {
             runCatching {
-                mapRef?.locationComponent?.isLocationComponentEnabled = false
-                mapRef?.locationComponent?.onDestroy()
+                mapRef?.locationComponent?.let { component ->
+                    setLocationComponentEnabled(component, enabled = false)
+                    component.onDestroy()
+                }
             }
             locationActivated = false
             appliedAppearance = null
         }
         followGesturesBound = false
         geoJsonGate.clear()
+    }
+
+    /**
+     * LocationComponent enable/disable requires a granted location permission
+     * (lint MissingPermission). Check in-method so Lint can see the gate;
+     * no-op when revoked so enable never runs without permission.
+     */
+    private fun setLocationComponentEnabled(
+        component: LocationComponent,
+        enabled: Boolean,
+    ) {
+        val fine = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!fine && !coarse) return
+        component.isLocationComponentEnabled = enabled
     }
 
     fun bindStops(
@@ -286,7 +313,7 @@ internal class MapLibreHost(
             .build()
         val component = map.locationComponent
         component.activateLocationComponent(activation)
-        component.isLocationComponentEnabled = false
+        setLocationComponentEnabled(component, enabled = false)
         component.cameraMode = CameraMode.NONE
         component.renderMode = appearance.renderMode
         locationActivated = true
@@ -411,11 +438,11 @@ internal class MapLibreHost(
         if (!locationActivated) return
         val component = map.locationComponent
         if (!enabled || fix == null) {
-            runCatching { component.isLocationComponentEnabled = false }
+            runCatching { setLocationComponentEnabled(component, enabled = false) }
             return
         }
         runCatching {
-            component.isLocationComponentEnabled = true
+            setLocationComponentEnabled(component, enabled = true)
             val androidFix = fix.toAndroidLocation()
             lastFollowFix = androidFix
             component.forceLocationUpdate(androidFix)

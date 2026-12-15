@@ -87,6 +87,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // java.time (LocalDate / DateTimeFormatter) needs API 26 natively;
+        // keep minSdk 24 and desugar instead (lint NewApi / ATNA-180).
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -138,6 +141,8 @@ dependencies {
     implementation(project(":core-trips"))
     implementation(project(":core-routing"))
     implementation(project(":core-maps"))
+
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
