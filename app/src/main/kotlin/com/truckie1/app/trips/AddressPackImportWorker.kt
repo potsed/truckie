@@ -18,6 +18,8 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.truckie1.app.R
 import com.truckie1.app.TruckieApp
+import com.truckie1.app.packs.PackReadyCompleteCatalog
+import com.truckie1.app.packs.PackReadiness
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -99,6 +101,23 @@ class AddressPackImportWorker(
                 }
             }
             if (plan.pending.isEmpty()) {
+                if (PackReadyCompleteCatalog.isEnabled(app.featureFlags)) {
+                    val planned = specs.map { it.state }
+                    val target = specs.firstOrNull()?.remoteVersion.orEmpty()
+                    if (!PackReadiness.plannedStatesReady(
+                            plannedStates = planned,
+                            completedVersions = store.completedVersions(),
+                            targetVersion = target,
+                        )
+                    ) {
+                        app.addressPackImport.markFailed(
+                            failedState = null,
+                            completedStates = plan.alreadyComplete,
+                            totalStates = plan.totalStates,
+                        )
+                        return@withContext markedFailedWorkResult()
+                    }
+                }
                 app.addressPackImport.markDone(plan.totalStates)
                 return@withContext Result.success()
             }
@@ -173,6 +192,16 @@ class AddressPackImportWorker(
                             return@withContext markedFailedWorkResult()
                         }
                         else -> {
+                            val sqliteReady = !PackReadyCompleteCatalog.isEnabled(app.featureFlags) ||
+                                store.stateVersion(spec.state) == spec.remoteVersion
+                            if (!sqliteReady) {
+                                app.addressPackImport.markFailed(
+                                    failedState = spec.state,
+                                    completedStates = completed,
+                                    totalStates = plan.totalStates,
+                                )
+                                return@withContext markedFailedWorkResult()
+                            }
                             completed += 1
                             app.addressPackSelectionStore.markInstalled(spec.state)
                             val packBytes = spec.expectedCompressedBytes
@@ -188,6 +217,24 @@ class AddressPackImportWorker(
                                 currentState = spec.state,
                             )
                         }
+                    }
+                }
+                val readyComplete = PackReadyCompleteCatalog.isEnabled(app.featureFlags)
+                if (readyComplete) {
+                    val planned = specs.map { it.state }
+                    val target = specs.firstOrNull()?.remoteVersion.orEmpty()
+                    if (!PackReadiness.plannedStatesReady(
+                            plannedStates = planned,
+                            completedVersions = store.completedVersions(),
+                            targetVersion = target,
+                        )
+                    ) {
+                        app.addressPackImport.markFailed(
+                            failedState = null,
+                            completedStates = completed,
+                            totalStates = plan.totalStates,
+                        )
+                        return@withContext markedFailedWorkResult()
                     }
                 }
                 app.addressPackImport.markDone(plan.totalStates)

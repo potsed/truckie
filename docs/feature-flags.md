@@ -78,6 +78,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_address_pack_import_throttle` | Project Butter: pause/slow G-NAF pack import while the driver interacts (map pan, drawer drag, address typing) or on battery saver / ≤15% battery unless charging. Yields only between packs / at SQLite checkpoints — never inside `insertBatch`. Flag off keeps background priority only. See `docs/project-butter.md`, `features/butter_import_throttle.feature` | **on** (defaults on) |
 | `ff_nearest_address_pack_only` | Download covering / nearby G-NAF state packs only (ATNA-176): cold start selects packs covering last-known location (Brisbane default) plus neighbours within **250 km** (typical day travel 250–500 km). Other states via Settings / missing-pack prompt. Flag off → all eight AU packs. See `features/nearest_address_pack_only.feature` | **on** (defaults on) |
 | `ff_pack_atomic_install` | Atomic stage+replace + header/schema verify before promoting on-disk address, bridge, and toll packs (ATNA-187): write `.tmp`, verify (SQLite header / JSON parse / schema+version), rename; keep previous pack on failure. See `features/pack_atomic_install.feature` | **on** (defaults on) |
+| `ff_pack_ready_complete` | Pack ready-only-when-complete (ATNA-187): Installed/Done need every planned state’s SQLite `state_meta`; unreadable manifest ≠ missing; small-slice import failure → Failed. See `features/pack_ready_complete.feature`, `docs/pack-ready-complete.md` | **on** (defaults on) |
 
 ## Architecture (not a separate ship toggle)
 
