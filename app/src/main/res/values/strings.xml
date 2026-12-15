@@ -56,7 +56,7 @@
     <string name="settings_licenses_label">Licenses</string>
     <string name="settings_licenses_note">Third-party libraries, map data, and attribution.</string>
     <string name="licenses_title">Licenses</string>
-    <string name="licenses_intro">Truckie uses open-source and free-for-commercial components. Attribution for OpenStreetMap / OpenFreeMap also appears on the map. Inventory source: assets/licenses/third_party.json (see docs/licenses.md).</string>
+    <!-- ATNA-197: page shows attribution fields only; no intro commentary. -->
     <string name="licenses_license_line">Licence: %1$s</string>
     <!-- ATNA-113: Valhalla live vs degraded stub PathRouter geometry status. -->
     <string name="settings_routing_geometry_label">Route geometry</string>

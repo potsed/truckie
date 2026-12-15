@@ -10,9 +10,10 @@ The curated inventory (licence names, copyright/attribution, links) is maintaine
 - app/src/main/assets/licenses/third_party.json (in-app Licenses page SoT)
 - docs/licenses.md (human-readable mirror)
 
-Notable components:
+Notable components (attribution-only inventory; see third_party.json):
 - MapLibre Native Android (BSD-2-Clause)
-- OpenFreeMap / OpenStreetMap data (ODbL) — © OpenStreetMap contributors
-- Valhalla (MIT) — interim hosted PathRouter; self-hosted/offline planned
-- Geoscape G-NAF (CC-BY 4.0 + G-NAF EULA; not for bulk mailing)
+- OpenFreeMap / OpenMapTiles / OpenStreetMap (ODbL / CC-BY) — © OpenStreetMap contributors
+- Valhalla (MIT)
+- Geoscape G-NAF (CC-BY 4.0 + G-NAF EULA)
+- TMR / BCC / Queensland Rail bridge clearance sources (see inventory)
 - AndroidX / Jetpack Compose / Room (Apache-2.0)
