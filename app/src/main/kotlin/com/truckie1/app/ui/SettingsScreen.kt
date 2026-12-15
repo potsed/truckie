@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.truckie1.app.BuildConfig
 import com.truckie1.app.R
+import com.truckie1.app.packs.PackUpdateScheduleCatalog
+import com.truckie1.app.packs.PackUpdateScheduleStore
 import com.truckie1.app.routing.ValhallaLiveCatalog
 import com.truckie1.app.settings.InstalledNavigationAppQuery
 import com.truckie1.app.settings.NavigationAppPreference
@@ -87,6 +89,9 @@ fun SettingsScreen(
     /** ATNA-176: installed G-NAF state packs for Settings download rows. */
     installedAddressPackStates: Set<String> = emptySet(),
     onDownloadAddressPackState: ((String) -> Unit)? = null,
+    /** ATNA-187: global pack update schedule (Daily/Weekly/Monthly). */
+    packUpdateScheduleStore: PackUpdateScheduleStore? = null,
+    onPackUpdateScheduleChanged: (() -> Unit)? = null,
 ) {
     val cabView = featureFlags?.let { CabViewCatalog.isEnabled(it) } == true
     if (cabView) {
@@ -109,6 +114,8 @@ fun SettingsScreen(
             onRetryAddressPackImport = onRetryAddressPackImport,
             installedAddressPackStates = installedAddressPackStates,
             onDownloadAddressPackState = onDownloadAddressPackState,
+            packUpdateScheduleStore = packUpdateScheduleStore,
+            onPackUpdateScheduleChanged = onPackUpdateScheduleChanged,
         )
         return
     }
@@ -210,6 +217,8 @@ private fun CabViewSettingsContent(
     onRetryAddressPackImport: (() -> Unit)?,
     installedAddressPackStates: Set<String>,
     onDownloadAddressPackState: ((String) -> Unit)?,
+    packUpdateScheduleStore: PackUpdateScheduleStore?,
+    onPackUpdateScheduleChanged: (() -> Unit)?,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         if (AddressPackImportCatalog.shouldShow(featureFlags, addressPackImportSnapshot)) {
@@ -226,6 +235,15 @@ private fun CabViewSettingsContent(
             AddressPackSettingsSection(
                 installedStates = installedAddressPackStates,
                 onDownload = onDownloadAddressPackState,
+            )
+            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+        }
+        if (PackUpdateScheduleCatalog.shouldShowInSettings(featureFlags) &&
+            packUpdateScheduleStore != null
+        ) {
+            PackUpdateScheduleSettingsSection(
+                store = packUpdateScheduleStore,
+                onScheduleChanged = { onPackUpdateScheduleChanged?.invoke() },
             )
             Spacer(modifier = Modifier.height(CabViewSpacing.lg))
         }

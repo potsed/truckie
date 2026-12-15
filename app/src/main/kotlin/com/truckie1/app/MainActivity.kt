@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.metrics.performance.JankStats
+import com.truckie1.app.packs.PackUpdateScheduleGate
 import com.truckie1.app.ui.JankStatsHook
 import com.truckie1.app.ui.PrimaryNavigation
 import com.truckie1.app.ui.TruckieRootApp
@@ -34,6 +35,18 @@ class MainActivity : ComponentActivity() {
         }
         // Optional dogfood jank listener (ff_jank_stats; default off).
         jankStats = JankStatsHook.maybeAttach(window, app.featureFlags)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // ATNA-187: enqueue pack-update periodic work after app is interactive —
+        // never from Application.onCreate.
+        val app = application as TruckieApp
+        PackUpdateScheduleGate.ensureScheduledAfterAppLoad(
+            context = this,
+            flags = app.featureFlags,
+            store = app.packUpdateScheduleStore,
+        )
     }
 
     override fun onNewIntent(intent: Intent) {

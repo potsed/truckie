@@ -414,6 +414,14 @@ object FlagKeys {
      * See features/pack_free_space.feature, docs/pack-free-space.md.
      */
     const val PACK_FREE_SPACE = "ff_pack_free_space"
+
+    /**
+     * Global scheduled pack update checks via WorkManager (ATNA-187):
+     * Daily / Weekly / Monthly (default Monthly; no Off), unmetered-only
+     * default on. One unique PeriodicWorkRequest for bridge + toll + address.
+     * Defaults on. See features/pack_update_schedule.feature.
+     */
+    const val PACK_UPDATE_SCHEDULE = "ff_pack_update_schedule"
 }
 
 /**

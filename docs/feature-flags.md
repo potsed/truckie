@@ -80,6 +80,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_pack_atomic_install` | Atomic stage+replace + header/schema verify before promoting on-disk address, bridge, and toll packs (ATNA-187): write `.tmp`, verify (SQLite header / JSON parse / schema+version), rename; keep previous pack on failure. See `features/pack_atomic_install.feature` | **on** (defaults on) |
 | `ff_pack_ready_complete` | Pack ready-only-when-complete (ATNA-187): Installed/Done need every planned state’s SQLite `state_meta`; unreadable manifest ≠ missing; small-slice import failure → Failed. See `features/pack_ready_complete.feature`, `docs/pack-ready-complete.md` | **on** (defaults on) |
 | `ff_pack_free_space` | Free-space gate before large pack downloads (ATNA-187): usable bytes ≥ **1.3×** expected size. See `features/pack_free_space.feature`, `docs/pack-free-space.md` | **on** (defaults on) |
+| `ff_pack_update_schedule` | Global scheduled pack update checks (ATNA-187): one Daily/Weekly/Monthly WorkManager job (default **Monthly**, no Off) + unmetered-only default on for bridge/toll/address. See `features/pack_update_schedule.feature`, `docs/pack-update-schedule.md` | **on** (defaults on) |
 
 ## Architecture (not a separate ship toggle)
 

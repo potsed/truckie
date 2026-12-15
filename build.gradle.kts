@@ -136,7 +136,12 @@ subprojects {
         kotlin {
             target("src/**/*.kt")
             targetExclude("**/build/**", "**/generated/**")
-            ktlint()
+            // Compose @Composable factories use PascalCase by convention.
+            ktlint().editorConfigOverride(
+                mapOf(
+                    "ktlint_function_naming_ignore_when_annotated_with" to "Composable",
+                ),
+            )
         }
         kotlinGradle {
             target("*.gradle.kts")

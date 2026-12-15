@@ -4,6 +4,9 @@ import android.app.Application
 import com.truckie1.app.packs.PackAtomicInstallCatalog
 import com.truckie1.app.packs.PackFreeSpaceCatalog
 import com.truckie1.app.packs.PackReadyCompleteCatalog
+import com.truckie1.app.packs.PackUpdateScheduleCatalog
+import com.truckie1.app.packs.PackUpdateScheduleStore
+import com.truckie1.app.packs.SharedPackUpdateScheduleStore
 import com.truckie1.app.profiles.RoomActiveTour
 import com.truckie1.app.profiles.RoomVehicleProfileRepository
 import com.truckie1.app.profiles.VehicleDatabase
@@ -113,6 +116,10 @@ class TruckieApp : Application() {
 
     /** CabView Appearance: System / Light / Dark. */
     lateinit var themeAppearanceStore: ThemeAppearanceStore
+        private set
+
+    /** Global pack update schedule (Daily/Weekly/Monthly + unmetered). */
+    lateinit var packUpdateScheduleStore: PackUpdateScheduleStore
         private set
 
     /** CabView dismissible legal bridge notice (shown once). */
@@ -264,10 +271,10 @@ class TruckieApp : Application() {
             return MultiStopTourComposer(
                 pathRouter = router,
                 bridges =
-                    RoutingBridgePackMapper.bridgesForComposer(
-                        packBridges = packBridges,
-                        bridgePassageEnabled = passageOn,
-                    ),
+                RoutingBridgePackMapper.bridgesForComposer(
+                    packBridges = packBridges,
+                    bridgePassageEnabled = passageOn,
+                ),
                 bridgePassageEnabled = passageOn,
                 pathBlockDetourEnabled = PathBlockDetourCatalog.isEnabled(featureFlags),
                 tollPreference = tollMode,
@@ -275,10 +282,10 @@ class TruckieApp : Application() {
                 geographicTourOrder = GeographicTourOrderCatalog.isEnabled(featureFlags),
                 valhallaOptimized = ValhallaOptimizedCatalog.isEnabled(featureFlags),
                 optimizedTourRouter =
-                    ValhallaOptimizedCatalog.optimizedTourRouter(
-                        flags = featureFlags,
-                        pathRouter = router,
-                    ),
+                ValhallaOptimizedCatalog.optimizedTourRouter(
+                    flags = featureFlags,
+                    pathRouter = router,
+                ),
             )
         }
 
@@ -286,16 +293,15 @@ class TruckieApp : Application() {
      * Stored Settings mode when `ff_tolls` is on; allow-all passthrough when off
      * ([TollPreferencePolicy.effectivePreference]).
      */
-    fun effectiveTollPreference() =
-        TollPreferencePolicy.effectivePreference(
-            flagEnabled = TollsCatalog.isEnabled(featureFlags),
-            stored =
-                if (::tollPreferenceStore.isInitialized) {
-                    tollPreferenceStore.mode()
-                } else {
-                    TollPreferencePolicy.DEFAULT_MODE
-                },
-        )
+    fun effectiveTollPreference() = TollPreferencePolicy.effectivePreference(
+        flagEnabled = TollsCatalog.isEnabled(featureFlags),
+        stored =
+        if (::tollPreferenceStore.isInitialized) {
+            tollPreferenceStore.mode()
+        } else {
+            TollPreferencePolicy.DEFAULT_MODE
+        },
+    )
 
     /** System clearance buffer (Settings only). Clamped 0.15–1.0 m. */
     var clearanceBufferM: Double = ClearanceBuffer.DEFAULT_M
@@ -402,6 +408,7 @@ class TruckieApp : Application() {
         PackAtomicInstallCatalog.seedDefault(featureFlags)
         PackReadyCompleteCatalog.seedDefault(featureFlags)
         PackFreeSpaceCatalog.seedDefault(featureFlags)
+        PackUpdateScheduleCatalog.seedDefault(featureFlags)
         // ATNA-132: vehicle e-TAG serial field — defaults on.
         featureFlags.seedIfAbsent(
             FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,
@@ -415,10 +422,10 @@ class TruckieApp : Application() {
         dataSource =
             DualModeAppDataSource(
                 real =
-                    RealAppDataSource(
-                        vehicles = RoomVehicleProfileRepository(db.vehicleDao()),
-                        tour = realTour,
-                    ),
+                RealAppDataSource(
+                    vehicles = RoomVehicleProfileRepository(db.vehicleDao()),
+                    tour = realTour,
+                ),
                 demo = DemoAppDataSource.create(),
                 flags = featureFlags,
             )
@@ -427,6 +434,7 @@ class TruckieApp : Application() {
         navigationAppQuery = PackageManagerNavigationAppQuery(packageManager)
         tollPreferenceStore = SharedTollPreferenceStore(this)
         themeAppearanceStore = SharedThemeAppearanceStore(this)
+        packUpdateScheduleStore = SharedPackUpdateScheduleStore(this)
         legalBridgeNoticeStore = SharedLegalBridgeNoticeStore(this)
         // Dogfood: enable shipped capabilities in debug builds only.
         // seedIfAbsent — never clobber persisted Demo / heading-up overrides.
@@ -512,17 +520,8 @@ class TruckieApp : Application() {
                 atomicInstall = PackAtomicInstallCatalog.isEnabled(featureFlags),
                 readyComplete = PackReadyCompleteCatalog.isEnabled(featureFlags),
             )
-        if (AuLowBridgesPack.isEnabled(featureFlags)) {
-            // Best-effort off-main refresh; failures keep on-device fallback.
-            Thread(
-                {
-                    runCatching {
-                        bridgePackRepository.refresh(AuLowBridgesPack.remoteManifest())
-                    }
-                },
-                "au-low-bridges-pack-refresh",
-            ).apply { isDaemon = true }.start()
-        }
+        // Bridge/toll remote refresh: PackUpdateCheckWorker (WorkManager) after
+        // app load — never raw Thread from Application.onCreate (ATNA-187).
         // AU toll-roads pack: local-first (one national bundled sample → disk cache).
         // loadActive never networks; refresh only when a newer remote is advertised.
         tollRoadPackRepository =
@@ -532,16 +531,6 @@ class TruckieApp : Application() {
                 atomicInstall = PackAtomicInstallCatalog.isEnabled(featureFlags),
                 readyComplete = PackReadyCompleteCatalog.isEnabled(featureFlags),
             )
-        if (AuTollRoadsPack.isEnabled(featureFlags)) {
-            Thread(
-                {
-                    runCatching {
-                        tollRoadPackRepository.refresh(AuTollRoadsPack.remoteManifest())
-                    }
-                },
-                "au-toll-roads-pack-refresh",
-            ).apply { isDaemon = true }.start()
-        }
         // AU G-NAF address packs: local-first bootstrap → WorkManager import
         // (nearest-first, resumable checkpoints). Not tied to any screen.
         addressPackImportLocation =
@@ -625,16 +614,16 @@ class TruckieApp : Application() {
             context = this,
             downloader = OwnedAddressPack.downloaderFor(featureFlags),
             sqliteStoreFactory =
-                if (shared) {
-                    { sharedAddressPackSqlite() }
-                } else {
-                    {
-                        AddressPackSqliteStore.open(
-                            context = this,
-                            ftsEnabled = AddressPackFtsCatalog.isEnabled(featureFlags),
-                        )
-                    }
-                },
+            if (shared) {
+                { sharedAddressPackSqlite() }
+            } else {
+                {
+                    AddressPackSqliteStore.open(
+                        context = this,
+                        ftsEnabled = AddressPackFtsCatalog.isEnabled(featureFlags),
+                    )
+                }
+            },
             onSqliteCheckpoint = { _, rows ->
                 addressPackImport.importRowsProgress(rowsCommitted = rows)
             },
