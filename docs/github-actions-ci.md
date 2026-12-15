@@ -27,7 +27,7 @@ Single job on `ubuntu-latest` (no emulator / KVM / instrumented tests):
 
 1. **Checkout** with `fetch-depth: 0` (Spotless `ratchetFrom('origin/main')`).
 2. **JDK 21** (Temurin) — matches `jvmToolchain(21)` and `gradle/gradle-daemon-jvm.properties`. App `compileOptions` stay on **Java 17** bytecode.
-3. **Gradle** via `gradle/actions/setup-gradle`.
+3. **Gradle** via `gradle/actions/setup-gradle` (dependency + build caches). Same-repo PRs may **write** the cache; fork PRs stay read-only.
 4. **Android SDK** via `android-actions/setup-android`, then `sdkmanager` installs `platforms;android-37.2` and `build-tools;36.0.0`.
 5. Gradle / analysis steps (in order):
    - `./gradlew :app:assembleDebug`
@@ -38,6 +38,18 @@ Single job on `ubuntu-latest` (no emulator / KVM / instrumented tests):
    - `./gradlew :app:lintDebug` (all modules via `checkDependencies` + `app/lint-baseline.xml`)
 
 On **job failure**, test HTML/XML, lint, and detekt reports upload as a workflow artifact (`android-ci-reports-<run_id>`, 14-day retention).
+
+## Maven Central rate limits (HTTP 429)
+
+Hosted runners share egress IPs. Maven Central (`repo.maven.apache.org`) can answer **429 Too Many Requests** during dependency resolution (verified once on PR #137 / Guava `33.7.2-android`, job `152223657436`). A scan of recent Android CI failures found that event **rare** (most reds were unit tests / Spotless / Lint), so Truckie uses **cheap hardening** only — no Maven Central mirror:
+
+| Layer | Where | Role |
+| --- | --- | --- |
+| `gradle/actions/setup-gradle` cache | `android-ci.yml` | Already present; same-repo PRs may **write** so lockfile bumps refresh the dependency cache |
+| Content filter on `google()` | `settings.gradle.kts` | Android/Google groups only — avoids probing Google for Central-only coords (e.g. Guava) |
+| Repository HTTP retries | `gradle.properties` | `max.tentatives=6`, `initial.backoff=2000` (+ longer HTTP timeouts) |
+
+Contract tests: `app/src/test/kotlin/com/truckie1/app/ci/MavenCentralCiResilienceTest.kt`.
 
 ## What does not run on hosted CI
 
