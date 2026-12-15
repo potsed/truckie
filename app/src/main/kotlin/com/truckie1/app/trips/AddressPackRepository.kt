@@ -1,6 +1,9 @@
 package com.truckie1.app.trips
 
 import android.content.Context
+import com.truckie1.app.packs.AtomicFiles
+import com.truckie1.app.packs.PackAtomicInstallCatalog
+import com.truckie1.app.packs.PackFileVerifier
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -34,12 +37,15 @@ sealed class AddressPackImportEvent {
 
 interface AddressPackRepository {
     fun loadActive(): AddressPack
+
     fun cachedVersion(): String?
+
     fun refresh(
         remote: AddressPackManifest,
         onDownloadBytes: ((bytesDownloaded: Long) -> Unit)? = null,
         onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
     ): AddressPackRefreshResult
+
     fun refreshAllStatePacks(
         specs: List<OwnedAddressPack.StatePackSpec> = OwnedAddressPack.statePackSpecs(),
         onProgress: ((AddressPackImportEvent) -> Unit)? = null,
@@ -47,9 +53,18 @@ interface AddressPackRepository {
 }
 
 sealed class AddressPackRefreshResult {
-    data class Updated(val pack: AddressPack) : AddressPackRefreshResult()
-    data class Unchanged(val pack: AddressPack) : AddressPackRefreshResult()
-    data class Failed(val reason: String, val fallback: AddressPack) : AddressPackRefreshResult()
+    data class Updated(
+        val pack: AddressPack,
+    ) : AddressPackRefreshResult()
+
+    data class Unchanged(
+        val pack: AddressPack,
+    ) : AddressPackRefreshResult()
+
+    data class Failed(
+        val reason: String,
+        val fallback: AddressPack,
+    ) : AddressPackRefreshResult()
 }
 
 fun interface AddressPackDownloader {
@@ -85,13 +100,19 @@ class UrlAddressPackDownloader(
      * [java.net.URL.openStream] has neither — a stalled CDN hung the badge.
      */
     private fun openHttpStream(url: String): java.io.InputStream {
-        val connection = (java.net.URI.create(url).toURL().openConnection()
-            as java.net.HttpURLConnection).apply {
-            connectTimeout = connectTimeoutMs
-            readTimeout = readTimeoutMs
-            instanceFollowRedirects = true
-            requestMethod = "GET"
-        }
+        val connection =
+            (
+                java.net.URI
+                    .create(url)
+                    .toURL()
+                    .openConnection()
+                    as java.net.HttpURLConnection
+            ).apply {
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+                instanceFollowRedirects = true
+                requestMethod = "GET"
+            }
         val code = connection.responseCode
         if (code !in 200..299) {
             connection.disconnect()
@@ -111,9 +132,10 @@ class UrlAddressPackDownloader(
     override fun download(manifest: AddressPackManifest): Result<ByteArray> {
         val url = requireHttpsUrl(manifest).getOrElse { return Result.failure(it) }
         return runCatching {
-            val raw = streamFor(url).use { input ->
-                readAllBytesWithStallWatchdog(input)
-            }
+            val raw =
+                streamFor(url).use { input ->
+                    readAllBytesWithStallWatchdog(input)
+                }
             maybeGunzip(raw, url)
         }
     }
@@ -128,34 +150,87 @@ class UrlAddressPackDownloader(
         manifest: AddressPackManifest,
         dest: File,
         onBytes: ((downloaded: Long) -> Unit)? = null,
+        atomicInstall: Boolean = PackAtomicInstallCatalog.DEFAULT_ENABLED,
     ): Result<File> {
         val url = requireHttpsUrl(manifest).getOrElse { return Result.failure(it) }
         return runCatching {
-            if (dest.exists()) dest.delete()
             dest.parentFile?.mkdirs()
-            streamFor(url).use { input ->
-                dest.outputStream().buffered().use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    var downloaded = 0L
-                    var lastProgressAt = clockMs()
-                    while (true) {
-                        AddressPackDownloadPolicy.checkStall(
-                            lastProgressAtMs = lastProgressAt,
-                            nowMs = clockMs(),
-                            stallTimeoutMs = stallTimeoutMs,
-                        )
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        if (read == 0) continue
-                        output.write(buffer, 0, read)
-                        downloaded += read
-                        lastProgressAt = clockMs()
-                        onBytes?.invoke(downloaded)
-                    }
-                }
+            val writeTarget = prepareDownloadTarget(dest, atomicInstall)
+            try {
+                streamToFile(url, writeTarget, onBytes)
+                promoteDownloadIfNeeded(writeTarget, dest, atomicInstall)
+                dest
+            } catch (err: java.io.IOException) {
+                cleanupFailedDownload(dest, writeTarget, atomicInstall)
+                throw err
+            } catch (err: IllegalStateException) {
+                cleanupFailedDownload(dest, writeTarget, atomicInstall)
+                throw err
             }
+        }
+    }
+
+    private fun prepareDownloadTarget(
+        dest: File,
+        atomicInstall: Boolean,
+    ): File =
+        if (atomicInstall) {
+            AtomicFiles.stagedSibling(dest).also { staged ->
+                if (staged.exists()) staged.delete()
+            }
+        } else {
+            if (dest.exists()) dest.delete()
             dest
         }
+
+    private fun streamToFile(
+        url: String,
+        writeTarget: File,
+        onBytes: ((downloaded: Long) -> Unit)?,
+    ) {
+        streamFor(url).use { input ->
+            writeTarget.outputStream().buffered().use { output ->
+                val buffer = ByteArray(64 * 1024)
+                var downloaded = 0L
+                var lastProgressAt = clockMs()
+                while (true) {
+                    AddressPackDownloadPolicy.checkStall(
+                        lastProgressAtMs = lastProgressAt,
+                        nowMs = clockMs(),
+                        stallTimeoutMs = stallTimeoutMs,
+                    )
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    if (read == 0) continue
+                    output.write(buffer, 0, read)
+                    downloaded += read
+                    lastProgressAt = clockMs()
+                    onBytes?.invoke(downloaded)
+                }
+            }
+        }
+    }
+
+    private fun promoteDownloadIfNeeded(
+        writeTarget: File,
+        dest: File,
+        atomicInstall: Boolean,
+    ) {
+        if (!atomicInstall) return
+        if (!AtomicFiles.replace(writeTarget, dest)) {
+            writeTarget.delete()
+            error("Atomic promote failed for ${dest.name}")
+        }
+    }
+
+    private fun cleanupFailedDownload(
+        dest: File,
+        writeTarget: File,
+        atomicInstall: Boolean,
+    ) {
+        if (!atomicInstall) return
+        AtomicFiles.stagedSibling(dest).delete()
+        if (writeTarget !== dest) writeTarget.delete()
     }
 
     private fun readAllBytesWithStallWatchdog(input: java.io.InputStream): ByteArray {
@@ -194,23 +269,31 @@ class UrlAddressPackDownloader(
          * Uses gzip magic bytes only so already-inflated JSON is never
          * double-decompressed when the catalog URL ends in `.gz`.
          */
-        fun maybeGunzip(raw: ByteArray, url: String = ""): ByteArray {
-            val magicGzip = raw.size >= 2 &&
-                raw[0] == 0x1f.toByte() &&
-                raw[1] == 0x8b.toByte()
+        fun maybeGunzip(
+            raw: ByteArray,
+            url: String = "",
+        ): ByteArray {
+            val magicGzip =
+                raw.size >= 2 &&
+                    raw[0] == 0x1f.toByte() &&
+                    raw[1] == 0x8b.toByte()
             if (!magicGzip) return raw
             return GZIPInputStream(ByteArrayInputStream(raw)).use { it.readBytes() }
         }
 
         /** Stream-gunzip [src] into [dest] (full AU state packs). */
-        fun gunzipFile(src: File, dest: File): File {
+        fun gunzipFile(
+            src: File,
+            dest: File,
+        ): File {
             if (dest.exists()) dest.delete()
             dest.parentFile?.mkdirs()
-            val magic = src.inputStream().use { input ->
-                val header = ByteArray(2)
-                val read = input.read(header)
-                read == 2 && header[0] == 0x1f.toByte() && header[1] == 0x8b.toByte()
-            }
+            val magic =
+                src.inputStream().use { input ->
+                    val header = ByteArray(2)
+                    val read = input.read(header)
+                    read == 2 && header[0] == 0x1f.toByte() && header[1] == 0x8b.toByte()
+                }
             if (!magic) {
                 src.copyTo(dest, overwrite = true)
                 return dest
@@ -226,12 +309,14 @@ class UrlAddressPackDownloader(
 class FixedPayloadAddressPackDownloader(
     private val payload: ByteArray,
 ) : AddressPackDownloader {
-    override fun download(manifest: AddressPackManifest): Result<ByteArray> =
-        Result.success(payload)
+    override fun download(manifest: AddressPackManifest): Result<ByteArray> = Result.success(payload)
 }
 
 object AddressPackVersions {
-    fun isNewer(candidate: String, current: String): Boolean {
+    fun isNewer(
+        candidate: String,
+        current: String,
+    ): Boolean {
         val candidateSample = candidate.trim().endsWith("-sample")
         val currentSample = current.trim().endsWith("-sample")
         if (currentSample && !candidateSample) return true
@@ -273,8 +358,9 @@ class CachedAddressPackRepository(
      * during long post-download imports.
      */
     private val onSqliteCheckpoint: ((state: String, rowsCommitted: Int) -> Unit)? = null,
+    /** ATNA-187 — atomic stage+replace + JSON/schema verify before promote. */
+    private val atomicInstall: Boolean = PackAtomicInstallCatalog.DEFAULT_ENABLED,
 ) : AddressPackRepository {
-
     private fun sqliteStore(): AddressPackSqliteStore = sqliteStoreFactory()
 
     private fun importState(
@@ -282,27 +368,29 @@ class CachedAddressPackRepository(
         version: String,
         input: java.io.InputStream,
         onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
-    ): Int = sqliteStore().importStateJson(
-        state = state,
-        version = version,
-        input = input,
-        onCheckpoint = { rows ->
-            onImportRows?.invoke(rows)
-            onSqliteCheckpoint?.invoke(state, rows)
-        },
-    )
+    ): Int =
+        sqliteStore().importStateJson(
+            state = state,
+            version = version,
+            input = input,
+            onCheckpoint = { rows ->
+                onImportRows?.invoke(rows)
+                onSqliteCheckpoint?.invoke(state, rows)
+            },
+        )
 
     private fun importState(
         state: String,
         version: String,
         json: ByteArray,
         onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
-    ): Int = importState(
-        state = state,
-        version = version,
-        input = java.io.ByteArrayInputStream(json),
-        onImportRows = onImportRows,
-    )
+    ): Int =
+        importState(
+            state = state,
+            version = version,
+            input = java.io.ByteArrayInputStream(json),
+            onImportRows = onImportRows,
+        )
 
     override fun loadActive(): AddressPack {
         val cached = readCache()
@@ -319,20 +407,24 @@ class CachedAddressPackRepository(
     }
 
     private fun seedFromBundled(): AddressPack {
-        val json = context.assets.open(assetPath).bufferedReader().use { it.readText() }
+        val json =
+            context.assets
+                .open(assetPath)
+                .bufferedReader()
+                .use { it.readText() }
         val parsed = AddressPackJson.parse(json)
-        val pack = parsed.copy(
-            manifest = parsed.manifest.copy(version = bootstrapVersion),
-            source = AddressPackSource.BUNDLED_SAMPLE,
-        )
+        val pack =
+            parsed.copy(
+                manifest = parsed.manifest.copy(version = bootstrapVersion),
+                source = AddressPackSource.BUNDLED_SAMPLE,
+            )
         if (pack.addresses.isNotEmpty()) {
             writeCache(pack)
         }
         return pack
     }
 
-    override fun cachedVersion(): String? =
-        readManifestFile()?.optString("version")?.takeIf { it.isNotBlank() }
+    override fun cachedVersion(): String? = readManifestFile()?.optString("version")?.takeIf { it.isNotBlank() }
 
     override fun refresh(
         remote: AddressPackManifest,
@@ -384,17 +476,19 @@ class CachedAddressPackRepository(
                 onImportRows = onImportRows,
             )
         }
-        val bytes = downloader.download(remote).getOrElse { err ->
-            return AddressPackRefreshResult.Failed(
-                reason = err.message ?: "Download failed",
-                fallback = current,
-            )
-        }
+        val bytes =
+            downloader.download(remote).getOrElse { err ->
+                return AddressPackRefreshResult.Failed(
+                    reason = err.message ?: "Download failed",
+                    fallback = current,
+                )
+            }
         onDownloadBytes?.invoke(bytes.size.toLong())
-        val inflated = UrlAddressPackDownloader.maybeGunzip(
-            bytes,
-            remote.downloadUrl.orEmpty(),
-        )
+        val inflated =
+            UrlAddressPackDownloader.maybeGunzip(
+                bytes,
+                remote.downloadUrl.orEmpty(),
+            )
         if (isStateSlice && inflated.size > AddressPackSqliteStore.IN_MEMORY_MERGE_LIMIT_BYTES) {
             return importLargeStateSlice(
                 remote = remote,
@@ -404,10 +498,22 @@ class CachedAddressPackRepository(
                 onImportRows = onImportRows,
             )
         }
-        val remotePack = AddressPackJson.parse(inflated.toString(Charsets.UTF_8)).copy(
-            manifest = remote.copy(region = remoteRegion),
-            source = AddressPackSource.CACHE,
-        )
+        val verified =
+            if (atomicInstall) {
+                PackFileVerifier.verifyAddressPackJson(inflated.toString(Charsets.UTF_8)).getOrElse { err ->
+                    return AddressPackRefreshResult.Failed(
+                        reason = err.message ?: "Address pack verification failed",
+                        fallback = current,
+                    )
+                }
+            } else {
+                AddressPackJson.parse(inflated.toString(Charsets.UTF_8))
+            }
+        val remotePack =
+            verified.copy(
+                manifest = remote.copy(region = remoteRegion),
+                source = AddressPackSource.CACHE,
+            )
         if (isStateSlice) {
             writeStateSlice(remotePack)
             // Small fixtures also land in SQLite so autocomplete uses one index.
@@ -421,14 +527,15 @@ class CachedAddressPackRepository(
             }
             writeStateSliceVersion(remoteRegion, remote.version, remotePack.addresses.size)
         }
-        val toStore = if (isStateSlice) {
-            AddressPackMerge.mergeStateSlice(current, remotePack)
-        } else {
-            remotePack.copy(
-                manifest = remote.copy(region = OwnedAddressPack.REGION),
-                source = AddressPackSource.CACHE,
-            )
-        }
+        val toStore =
+            if (isStateSlice) {
+                AddressPackMerge.mergeStateSlice(current, remotePack)
+            } else {
+                remotePack.copy(
+                    manifest = remote.copy(region = OwnedAddressPack.REGION),
+                    source = AddressPackSource.CACHE,
+                )
+            }
         writeCache(toStore)
         return AddressPackRefreshResult.Updated(toStore)
     }
@@ -444,61 +551,95 @@ class CachedAddressPackRepository(
         val downloadDir = File(cacheDir, DOWNLOADS_DIR_NAME)
         val gzFile = File(downloadDir, "${remoteRegion.lowercase()}-${remote.version}.json.gz")
         val jsonFile = File(downloadDir, "${remoteRegion.lowercase()}-${remote.version}.json")
-        val downloaded = urlDownloader.downloadToFile(
-            manifest = remote,
-            dest = gzFile,
-            onBytes = onDownloadBytes,
-        ).getOrElse { err ->
-            return AddressPackRefreshResult.Failed(
-                reason = err.message ?: "Download failed",
-                fallback = current,
-            )
-        }
-        // Snap badge bytes to the on-disk size once the HTTP stream ends. Pack
-        // completion (N of 8) still waits until gunzip + SQLite finish — so a
-        // Brisbane first-pack (QLD ≈ 163 MiB) correctly shows "0 of 8 · 21%" while
-        // import row heartbeats keep the badge moving (ATNA-173).
-        onDownloadBytes?.invoke(downloaded.length())
-        val inflatedFile = runCatching {
-            UrlAddressPackDownloader.gunzipFile(downloaded, jsonFile)
-        }.getOrElse { err ->
-            return AddressPackRefreshResult.Failed(
-                reason = err.message ?: "Gunzip failed",
-                fallback = current,
-            )
-        }
-        val imported = runCatching {
-            inflatedFile.inputStream().buffered().use { input ->
-                importState(
-                    state = remoteRegion,
-                    version = remote.version,
-                    input = input,
-                    onImportRows = onImportRows,
-                )
+        return runCatching {
+            val downloaded =
+                urlDownloader
+                    .downloadToFile(
+                        manifest = remote,
+                        dest = gzFile,
+                        onBytes = onDownloadBytes,
+                        atomicInstall = atomicInstall,
+                    ).getOrThrow()
+            // Snap badge bytes once the HTTP stream ends (ATNA-173).
+            onDownloadBytes?.invoke(downloaded.length())
+            val inflate = inflateStateSlice(downloaded, jsonFile).getOrThrow()
+            val imported =
+                inflate.inputStream().buffered().use { input ->
+                    importState(
+                        state = remoteRegion,
+                        version = remote.version,
+                        input = input,
+                        onImportRows = onImportRows,
+                    )
+                }
+            if (atomicInstall) {
+                PackFileVerifier
+                    .verifySqliteHeader(context.getDatabasePath(AddressPackSqliteStore.DB_NAME))
+                    .getOrThrow()
             }
+            runCatching { inflate.delete() }
+            val bumped = bumpStateSliceCache(current, remote)
+            writeCache(bumped)
+            writeStateSliceVersion(remoteRegion, remote.version, imported)
+            AddressPackRefreshResult.Updated(bumped) as AddressPackRefreshResult
         }.getOrElse { err ->
-            return AddressPackRefreshResult.Failed(
-                reason = err.message ?: "SQLite import failed",
-                fallback = current,
-            )
+            failedRefresh(err.message ?: "State pack refresh failed", current)
         }
-        // Drop inflated JSON after import — SQLite is the search index.
-        runCatching { inflatedFile.delete() }
-        val bumped = current.copy(
-            manifest = current.manifest.copy(
-                region = OwnedAddressPack.REGION,
-                version = remote.version,
-                recordCount = current.addresses.size,
-                downloadUrl = remote.downloadUrl ?: current.manifest.downloadUrl,
-                source = remote.source,
-                generatedAt = remote.generatedAt,
-            ),
+    }
+
+    private fun failedRefresh(
+        reason: String,
+        current: AddressPack,
+    ): AddressPackRefreshResult.Failed = AddressPackRefreshResult.Failed(reason = reason, fallback = current)
+
+    /** Gunzip [downloaded] into [jsonFile], verifying when [atomicInstall] is on. */
+    private fun inflateStateSlice(
+        downloaded: File,
+        jsonFile: File,
+    ): Result<File> {
+        if (!atomicInstall) {
+            return runCatching {
+                UrlAddressPackDownloader.gunzipFile(downloaded, jsonFile)
+            }
+        }
+        val stagedJson = AtomicFiles.stagedSibling(jsonFile)
+        return runCatching {
+            UrlAddressPackDownloader.gunzipFile(downloaded, stagedJson)
+            verifyInflatedStateSlice(stagedJson).getOrThrow()
+            if (!AtomicFiles.replace(stagedJson, jsonFile)) {
+                stagedJson.delete()
+                error("Atomic promote failed for inflated JSON")
+            }
+            jsonFile
+        }.onFailure { stagedJson.delete() }
+    }
+
+    private fun verifyInflatedStateSlice(stagedJson: File): Result<Unit> {
+        if (stagedJson.length() == 0L) {
+            return Result.failure(IllegalStateException("Inflated address pack empty"))
+        }
+        if (stagedJson.length() > AddressPackSqliteStore.IN_MEMORY_MERGE_LIMIT_BYTES) {
+            return Result.success(Unit)
+        }
+        return PackFileVerifier.verifyAddressPackJson(stagedJson.readText()).map { }
+    }
+
+    private fun bumpStateSliceCache(
+        current: AddressPack,
+        remote: AddressPackManifest,
+    ): AddressPack =
+        current.copy(
+            manifest =
+                current.manifest.copy(
+                    region = OwnedAddressPack.REGION,
+                    version = remote.version,
+                    recordCount = current.addresses.size,
+                    downloadUrl = remote.downloadUrl ?: current.manifest.downloadUrl,
+                    source = remote.source,
+                    generatedAt = remote.generatedAt,
+                ),
             source = AddressPackSource.CACHE,
         )
-        writeCache(bumped)
-        writeStateSliceVersion(remoteRegion, remote.version, imported)
-        return AddressPackRefreshResult.Updated(bumped)
-    }
 
     private fun importLargeStateSlice(
         remote: AddressPackManifest,
@@ -507,30 +648,33 @@ class CachedAddressPackRepository(
         inflated: ByteArray,
         onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
     ): AddressPackRefreshResult {
-        val imported = runCatching {
-            importState(
-                state = remoteRegion,
-                version = remote.version,
-                json = inflated,
-                onImportRows = onImportRows,
+        val imported =
+            runCatching {
+                importState(
+                    state = remoteRegion,
+                    version = remote.version,
+                    json = inflated,
+                    onImportRows = onImportRows,
+                )
+            }.getOrElse { err ->
+                return AddressPackRefreshResult.Failed(
+                    reason = err.message ?: "SQLite import failed",
+                    fallback = current,
+                )
+            }
+        val bumped =
+            current.copy(
+                manifest =
+                    current.manifest.copy(
+                        region = OwnedAddressPack.REGION,
+                        version = remote.version,
+                        recordCount = current.addresses.size,
+                        downloadUrl = remote.downloadUrl ?: current.manifest.downloadUrl,
+                        source = remote.source,
+                        generatedAt = remote.generatedAt,
+                    ),
+                source = AddressPackSource.CACHE,
             )
-        }.getOrElse { err ->
-            return AddressPackRefreshResult.Failed(
-                reason = err.message ?: "SQLite import failed",
-                fallback = current,
-            )
-        }
-        val bumped = current.copy(
-            manifest = current.manifest.copy(
-                region = OwnedAddressPack.REGION,
-                version = remote.version,
-                recordCount = current.addresses.size,
-                downloadUrl = remote.downloadUrl ?: current.manifest.downloadUrl,
-                source = remote.source,
-                generatedAt = remote.generatedAt,
-            ),
-            source = AddressPackSource.CACHE,
-        )
         writeCache(bumped)
         writeStateSliceVersion(remoteRegion, remote.version, imported)
         return AddressPackRefreshResult.Updated(bumped)
@@ -580,30 +724,51 @@ class CachedAddressPackRepository(
         if (!bodyFile.isFile) return null
         val pack = AddressPackJson.parse(bodyFile.readText())
         return pack.copy(
-            manifest = pack.manifest.copy(
-                version = version,
-                region = manifestObj.optString("region").trim().ifBlank { region },
-                downloadUrl = manifestObj.optString("downloadUrl").takeIf { it.isNotBlank() },
-            ),
+            manifest =
+                pack.manifest.copy(
+                    version = version,
+                    region = manifestObj.optString("region").trim().ifBlank { region },
+                    downloadUrl = manifestObj.optString("downloadUrl").takeIf { it.isNotBlank() },
+                ),
             source = AddressPackSource.CACHE,
         )
     }
 
     private fun writeCache(pack: AddressPack) {
         if (!cacheDir.exists()) cacheDir.mkdirs()
-        val manifestJson = JSONObject()
-            .put("region", pack.manifest.region)
-            .put("version", pack.manifest.version)
-            .put("downloadUrl", pack.manifest.downloadUrl)
-        File(cacheDir, MANIFEST_FILE).writeText(manifestJson.toString())
-        File(cacheDir, ADDRESSES_FILE).writeText(AddressPackJson.stringify(pack))
+        val manifestJson =
+            JSONObject()
+                .put("region", pack.manifest.region)
+                .put("version", pack.manifest.version)
+                .put("downloadUrl", pack.manifest.downloadUrl)
+        val manifestText = manifestJson.toString()
+        val bodyText = AddressPackJson.stringify(pack)
+        if (atomicInstall) {
+            PackFileVerifier.verifyCacheManifest(manifestText).getOrThrow()
+            PackFileVerifier.verifyAddressPackJson(bodyText).getOrThrow()
+            AtomicFiles.writeText(File(cacheDir, MANIFEST_FILE), manifestText)
+            AtomicFiles.writeText(File(cacheDir, ADDRESSES_FILE), bodyText)
+        } else {
+            File(cacheDir, MANIFEST_FILE).writeText(manifestText)
+            File(cacheDir, ADDRESSES_FILE).writeText(bodyText)
+        }
     }
 
     private fun writeStateSlice(pack: AddressPack) {
-        val state = pack.manifest.region.trim().uppercase()
+        val state =
+            pack.manifest.region
+                .trim()
+                .uppercase()
         val stateDir = File(cacheDir, STATES_DIR_NAME)
         if (!stateDir.exists()) stateDir.mkdirs()
-        File(stateDir, "${state.lowercase()}.json").writeText(AddressPackJson.stringify(pack))
+        val body = AddressPackJson.stringify(pack)
+        val target = File(stateDir, "${state.lowercase()}.json")
+        if (atomicInstall) {
+            PackFileVerifier.verifyAddressPackJson(body).getOrThrow()
+            AtomicFiles.writeText(target, body)
+        } else {
+            target.writeText(body)
+        }
     }
 
     private fun readStateSliceVersion(state: String): String? {
@@ -627,14 +792,26 @@ class CachedAddressPackRepository(
         }.getOrNull()
     }
 
-    private fun writeStateSliceVersion(state: String, version: String, recordCount: Int) {
+    private fun writeStateSliceVersion(
+        state: String,
+        version: String,
+        recordCount: Int,
+    ) {
         val stateDir = File(cacheDir, STATES_DIR_NAME)
         if (!stateDir.exists()) stateDir.mkdirs()
-        val meta = JSONObject()
-            .put("state", state.uppercase())
-            .put("version", version)
-            .put("recordCount", recordCount)
-        File(stateDir, "${state.lowercase()}.meta.json").writeText(meta.toString())
+        val meta =
+            JSONObject()
+                .put("state", state.uppercase())
+                .put("version", version)
+                .put("recordCount", recordCount)
+        val text = meta.toString()
+        val target = File(stateDir, "${state.lowercase()}.meta.json")
+        if (atomicInstall) {
+            PackFileVerifier.verifyCacheManifest(text).getOrThrow()
+            AtomicFiles.writeText(target, text)
+        } else {
+            target.writeText(text)
+        }
     }
 
     private fun readManifestFile(): JSONObject? {

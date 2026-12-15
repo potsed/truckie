@@ -463,4 +463,13 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.NEAREST_ADDRESS_PACK_ONLY, true)
         assertTrue(flags.isEnabled(FlagKeys.NEAREST_ADDRESS_PACK_ONLY))
     }
+
+    @Test
+    fun packAtomicInstallFlagKey() {
+        assertTrue(FlagKeys.PACK_ATOMIC_INSTALL == "ff_pack_atomic_install")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.PACK_ATOMIC_INSTALL))
+        flags.setEnabled(FlagKeys.PACK_ATOMIC_INSTALL, true)
+        assertTrue(flags.isEnabled(FlagKeys.PACK_ATOMIC_INSTALL))
+    }
 }
