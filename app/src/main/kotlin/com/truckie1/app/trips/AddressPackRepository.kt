@@ -4,6 +4,8 @@ import android.content.Context
 import com.truckie1.app.packs.AtomicFiles
 import com.truckie1.app.packs.PackAtomicInstallCatalog
 import com.truckie1.app.packs.PackFileVerifier
+import com.truckie1.app.packs.PackFreeSpaceCatalog
+import com.truckie1.app.packs.PackFreeSpaceGate
 import com.truckie1.app.packs.PackManifestRead
 import com.truckie1.app.packs.PackManifestReader
 import com.truckie1.app.packs.PackReadyCompleteCatalog
@@ -365,8 +367,39 @@ class CachedAddressPackRepository(
     private val atomicInstall: Boolean = PackAtomicInstallCatalog.DEFAULT_ENABLED,
     /** ATNA-187 — ready-only-when-complete + honest manifest failure. */
     private val readyComplete: Boolean = PackReadyCompleteCatalog.DEFAULT_ENABLED,
+    /** ATNA-187 — refuse download when usable space is under 1.3× expected size. */
+    private val freeSpaceEnabled: Boolean = PackFreeSpaceCatalog.DEFAULT_ENABLED,
+    /** Injectable for unit tests — defaults to filesDir usable space. */
+    private val usableBytes: () -> Long = { context.filesDir.usableSpace },
 ) : AddressPackRepository {
     private fun sqliteStore(): AddressPackSqliteStore = sqliteStoreFactory()
+
+    /**
+     * Pre-download free-space gate (ATNA-187 PR3).
+     * Uses [OwnedAddressPack.expectedCompressedBytesFor] when known; skips when unknown.
+     */
+    private fun refuseIfInsufficientSpace(
+        remoteRegion: String,
+        current: AddressPack,
+    ): AddressPackRefreshResult.Failed? {
+        val expected = OwnedAddressPack.expectedCompressedBytesFor(remoteRegion) ?: return null
+        return when (
+            val decision =
+                PackFreeSpaceGate.check(
+                    expectedBytes = expected,
+                    usableBytes = usableBytes(),
+                    enabled = freeSpaceEnabled,
+                )
+        ) {
+            PackFreeSpaceGate.Decision.Allow -> {
+                null
+            }
+
+            is PackFreeSpaceGate.Decision.Refuse -> {
+                AddressPackRefreshResult.Failed(reason = decision.reason, fallback = current)
+            }
+        }
+    }
 
     private fun importState(
         state: String,
@@ -486,6 +519,8 @@ class CachedAddressPackRepository(
                 return AddressPackRefreshResult.Unchanged(fromCache)
             }
         }
+        // ATNA-187 PR3: refuse before any download when free space < 1.3× expected.
+        refuseIfInsufficientSpace(remoteRegion, current)?.let { return it }
         // Full AU state packs: stream to disk → gunzip → SQLite (never hold
         // NSW/VIC/QLD bodies as one ByteArray — phone OOM risk).
         if (isStateSlice && downloader is UrlAddressPackDownloader) {
