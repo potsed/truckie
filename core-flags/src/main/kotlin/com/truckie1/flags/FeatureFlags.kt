@@ -407,6 +407,13 @@ object FlagKeys {
      * See features/pack_ready_complete.feature, docs/pack-ready-complete.md.
      */
     const val PACK_READY_COMPLETE = "ff_pack_ready_complete"
+
+    /**
+     * Free-space gate before large pack downloads (ATNA-187): require
+     * usable bytes ≥ 1.3× expected size. Defaults on.
+     * See features/pack_free_space.feature, docs/pack-free-space.md.
+     */
+    const val PACK_FREE_SPACE = "ff_pack_free_space"
 }
 
 /**

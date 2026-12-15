@@ -79,6 +79,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_nearest_address_pack_only` | Download covering / nearby G-NAF state packs only (ATNA-176): cold start selects packs covering last-known location (Brisbane default) plus neighbours within **250 km** (typical day travel 250–500 km). Other states via Settings / missing-pack prompt. Flag off → all eight AU packs. See `features/nearest_address_pack_only.feature` | **on** (defaults on) |
 | `ff_pack_atomic_install` | Atomic stage+replace + header/schema verify before promoting on-disk address, bridge, and toll packs (ATNA-187): write `.tmp`, verify (SQLite header / JSON parse / schema+version), rename; keep previous pack on failure. See `features/pack_atomic_install.feature` | **on** (defaults on) |
 | `ff_pack_ready_complete` | Pack ready-only-when-complete (ATNA-187): Installed/Done need every planned state’s SQLite `state_meta`; unreadable manifest ≠ missing; small-slice import failure → Failed. See `features/pack_ready_complete.feature`, `docs/pack-ready-complete.md` | **on** (defaults on) |
+| `ff_pack_free_space` | Free-space gate before large pack downloads (ATNA-187): usable bytes ≥ **1.3×** expected size. See `features/pack_free_space.feature`, `docs/pack-free-space.md` | **on** (defaults on) |
 
 ## Architecture (not a separate ship toggle)
 
