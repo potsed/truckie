@@ -126,298 +126,306 @@ fun TruckieRootApp(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            if (showTopBar) {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Text(
-                            text = title,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    },
-                    navigationIcon = {
-                        if (canNavigateUp) {
-                            IconButton(onClick = { navController.popBackStack() }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(R.string.nav_back),
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                )
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                        actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                    windowInsets = TopAppBarDefaults.windowInsets,
-                )
-            }
-        },
-        bottomBar = {
-            if (showBottomBar && selected != null) {
-                TruckieRootBottomBar(
-                    selected = selected,
-                    onNavigate = { destination -> goPrimary(destination) },
-                )
-            }
-        },
-    ) { innerPadding ->
-        val hostModifier = if (showGlobalChrome) {
-            Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        } else {
-            // Map-first home: full-bleed under system bars; no chrome inset.
-            Modifier.fillMaxSize()
-        }
-        // ATNA-133: when flat 2D is on, drop NavHost crossfade so Settings → Home
-        // remount / Navigate never compose two destinations (dual MapView stack).
-        val flat2d = MapFlatPresentationCatalog.shouldApply(
-            flags = app.featureFlags,
-            mapHomeEnabled = mapHomeEnabled,
-        )
-        val noCrossfade = flat2d && MapFlatPresentationCatalog.disablesNavHostCrossfade
-        NavHost(
-            navController = navController,
-            startDestination = graphStart,
-            modifier = hostModifier,
-            enterTransition = {
-                if (noCrossfade) EnterTransition.None else fadeIn(animationSpec = tween(700))
-            },
-            exitTransition = {
-                if (noCrossfade) ExitTransition.None else fadeOut(animationSpec = tween(700))
-            },
-            popEnterTransition = {
-                if (noCrossfade) EnterTransition.None else fadeIn(animationSpec = tween(700))
-            },
-            popExitTransition = {
-                if (noCrossfade) ExitTransition.None else fadeOut(animationSpec = tween(700))
-            },
-        ) {
-            composable(TruckieRoutes.HOME) {
-                if (mapHomeEnabled) {
-                    MapHomeRoute(
-                        app = app,
-                        demoRevision = demoRevision,
-                        onNavigatePrimary = { destination -> goPrimary(destination) },
-                        onViewStop = { stopId ->
-                            navController.navigate(TruckieRoutes.viewStop(stopId))
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            topBar = {
+                if (showTopBar) {
+                    CenterAlignedTopAppBar(
+                        title = {
+                            Text(
+                                text = title,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
                         },
-                    )
-                } else {
-                    RootScrollBody {
-                        HomeRoute(
-                            app = app,
-                            onPlanTrip = { goPrimary(TruckiePrimaryDestination.PLAN_TRIP) },
-                            onVehicleProfiles = { goPrimary(TruckiePrimaryDestination.VEHICLES) },
-                            onSettings = { goPrimary(TruckiePrimaryDestination.SETTINGS) },
-                        )
-                    }
-                }
-            }
-            composable(TruckieRoutes.PLAN_TRIP) {
-                RootFillBody {
-                    TripStopsRoute(
-                        app = app,
-                        demoRevision = demoRevision,
-                        onAddStop = { navController.navigate(TruckieRoutes.ADD_STOP) },
-                        onViewStop = { stopId ->
-                            navController.navigate(TruckieRoutes.viewStop(stopId))
-                        },
-                        onBlocked = { reason ->
-                            navController.navigate(TruckieRoutes.blockedRoute(reason))
-                        },
-                    )
-                }
-            }
-            composable(TruckieRoutes.VEHICLES) {
-                RootFillBody {
-                    VehicleListRoute(
-                        app = app,
-                        demoRevision = demoRevision,
-                        onAdd = { navController.navigate(TruckieRoutes.vehicleEdit()) },
-                        onEdit = { vehicle ->
-                            navController.navigate(TruckieRoutes.vehicleEdit(vehicle.rego))
-                        },
-                    )
-                }
-            }
-            composable(TruckieRoutes.ROUTES) {
-                RootFillBody {
-                    RoutesListRoute(
-                        app = app,
-                        demoRevision = demoRevision,
-                        onOpened = { goPrimary(TruckiePrimaryDestination.HOME) },
-                    )
-                }
-            }
-            composable(TruckieRoutes.SETTINGS) {
-                val addressPackImportSnapshot = rememberAddressPackImportSnapshot(app.addressPackImport)
-                RootScrollBody {
-                    SettingsScreen(
-                        bufferM = app.clearanceBufferM,
-                        showNavigationAppPicker = com.truckie1.app.settings.NavigationAppPreference
-                            .showsInSettings(app.featureFlags),
-                        navigationAppStore = app.navigationAppStore,
-                        navigationAppQuery = app.navigationAppQuery,
-                        featureFlags = app.featureFlags,
-                        showDemoModeSwitch = DemoModeCatalog.showsInSettings,
-                        onDemoModeChanged = { enabled ->
-                            app.demoModeController.setEnabled(enabled)
-                            demoEnabled = DemoModeCatalog.isEnabled(app.featureFlags)
-                            demoRevision = app.demoModeController.revision()
-                        },
-                        showDisclaimer = if (CabViewCatalog.isEnabled(app.featureFlags)) {
-                            false
-                        } else {
-                            SettingsDisclaimerCatalog.shouldShow(app.featureFlags)
-                        },
-                        showLicensesEntry = LicensesCatalog.shouldShow(app.featureFlags),
-                        onOpenLicenses = {
-                            navController.navigate(TruckieRoutes.LICENSES) {
-                                launchSingleTop = true
-                            }
-                        },
-                        showTollPreferences = TollsCatalog.shouldShow(app.featureFlags),
-                        tollPreferenceStore = app.tollPreferenceStore,
-                        themeAppearanceStore = app.themeAppearanceStore,
-                        addressPackImportSnapshot = addressPackImportSnapshot,
-                        onRetryAddressPackImport = { app.retryAddressPackImport() },
-                        installedAddressPackStates = app.installedAddressPackStates(),
-                        onDownloadAddressPackState = { state ->
-                            app.requestAddressPackState(state)
-                        },
-                    )
-                }
-            }
-            composable(TruckieRoutes.DRIVER) {
-                RootScrollBody {
-                    DriverScreen()
-                }
-            }
-            composable(TruckieRoutes.LICENSES) {
-                RootScrollBody {
-                    val inventory = remember {
-                        LicenseInventory.loadFromAssets(activity.applicationContext)
-                    }
-                    LicensesScreen(inventory = inventory)
-                }
-            }
-            composable(TruckieRoutes.ADD_STOP) {
-                RootScrollBody {
-                    AddStopRoute(
-                        app = app,
-                        onSaved = { navController.popBackStack() },
-                    )
-                }
-            }
-            composable(
-                route = TruckieRoutes.VIEW_STOP_WITH_ID,
-                arguments = listOf(
-                    navArgument(TruckieRoutes.ARG_STOP_ID) { type = NavType.StringType },
-                ),
-            ) { entry ->
-                val stopId = entry.arguments?.getString(TruckieRoutes.ARG_STOP_ID).orEmpty()
-                RootScrollBody {
-                    ViewStopRoute(
-                        app = app,
-                        stopId = stopId,
-                        onEdit = { id -> navController.navigate(TruckieRoutes.editStop(id)) },
-                        onDeleted = { navController.popBackStack() },
-                    )
-                }
-            }
-            composable(
-                route = TruckieRoutes.EDIT_STOP_WITH_ID,
-                arguments = listOf(
-                    navArgument(TruckieRoutes.ARG_STOP_ID) { type = NavType.StringType },
-                ),
-            ) { entry ->
-                val stopId = entry.arguments?.getString(TruckieRoutes.ARG_STOP_ID).orEmpty()
-                RootScrollBody {
-                    EditStopRoute(
-                        app = app,
-                        stopId = stopId,
-                        onSaved = { navController.popBackStack() },
-                    )
-                }
-            }
-            composable(TruckieRoutes.VEHICLE_EDIT) {
-                RootScrollBody {
-                    VehicleEditRoute(
-                        app = app,
-                        existingRego = null,
-                        onSaved = { navController.popBackStack() },
-                    )
-                }
-            }
-            composable(
-                route = TruckieRoutes.VEHICLE_EDIT_WITH_REGO,
-                arguments = listOf(
-                    navArgument(TruckieRoutes.ARG_REGO) { type = NavType.StringType },
-                ),
-            ) { entry ->
-                val rego = entry.arguments?.getString(TruckieRoutes.ARG_REGO)
-                RootScrollBody {
-                    VehicleEditRoute(
-                        app = app,
-                        existingRego = rego,
-                        onSaved = { navController.popBackStack() },
-                    )
-                }
-            }
-            composable(
-                route = TruckieRoutes.BLOCKED_ROUTE_WITH_REASON,
-                arguments = listOf(
-                    navArgument(TruckieRoutes.ARG_REASON) { type = NavType.StringType },
-                ),
-            ) { entry ->
-                val reason = entry.arguments?.getString(TruckieRoutes.ARG_REASON)
-                    ?.let { android.net.Uri.decode(it) }
-                    ?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.blocked_route_default_reason)
-                RootScrollBody {
-                    BlockedRouteScreen(
-                        reason = reason,
-                        onEditStops = { navController.popBackStack() },
-                        onEditVehicle = {
-                            navController.popBackStack()
-                            if (app.featureFlags.isEnabled(FlagKeys.VEHICLE_PROFILES)) {
-                                navController.navigate(TruckieRoutes.VEHICLES) {
-                                    launchSingleTop = true
+                        navigationIcon = {
+                            if (canNavigateUp) {
+                                IconButton(onClick = { navController.popBackStack() }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = stringResource(R.string.nav_back),
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                    )
                                 }
                             }
                         },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                            navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                            actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        windowInsets = TopAppBarDefaults.windowInsets,
                     )
+                }
+            },
+            bottomBar = {
+                if (showBottomBar && selected != null) {
+                    TruckieRootBottomBar(
+                        selected = selected,
+                        onNavigate = { destination -> goPrimary(destination) },
+                    )
+                }
+            },
+        ) { innerPadding ->
+            val hostModifier = if (showGlobalChrome) {
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            } else {
+                // Map-first home: full-bleed under system bars; no chrome inset.
+                Modifier.fillMaxSize()
+            }
+            // ATNA-133: when flat 2D is on, drop NavHost crossfade so Settings → Home
+            // remount / Navigate never compose two destinations (dual MapView stack).
+            val flat2d = MapFlatPresentationCatalog.shouldApply(
+                flags = app.featureFlags,
+                mapHomeEnabled = mapHomeEnabled,
+            )
+            val noCrossfade = flat2d && MapFlatPresentationCatalog.disablesNavHostCrossfade
+            NavHost(
+                navController = navController,
+                startDestination = graphStart,
+                modifier = hostModifier,
+                enterTransition = {
+                    if (noCrossfade) EnterTransition.None else fadeIn(animationSpec = tween(700))
+                },
+                exitTransition = {
+                    if (noCrossfade) ExitTransition.None else fadeOut(animationSpec = tween(700))
+                },
+                popEnterTransition = {
+                    if (noCrossfade) EnterTransition.None else fadeIn(animationSpec = tween(700))
+                },
+                popExitTransition = {
+                    if (noCrossfade) ExitTransition.None else fadeOut(animationSpec = tween(700))
+                },
+            ) {
+                composable(TruckieRoutes.HOME) {
+                    if (mapHomeEnabled) {
+                        MapHomeRoute(
+                            app = app,
+                            demoRevision = demoRevision,
+                            onNavigatePrimary = { destination -> goPrimary(destination) },
+                            onViewStop = { stopId ->
+                                navController.navigate(TruckieRoutes.viewStop(stopId))
+                            },
+                        )
+                    } else {
+                        RootScrollBody {
+                            HomeRoute(
+                                app = app,
+                                onPlanTrip = { goPrimary(TruckiePrimaryDestination.PLAN_TRIP) },
+                                onVehicleProfiles = { goPrimary(TruckiePrimaryDestination.VEHICLES) },
+                                onSettings = { goPrimary(TruckiePrimaryDestination.SETTINGS) },
+                            )
+                        }
+                    }
+                }
+                composable(TruckieRoutes.PLAN_TRIP) {
+                    RootFillBody {
+                        TripStopsRoute(
+                            app = app,
+                            demoRevision = demoRevision,
+                            onAddStop = { navController.navigate(TruckieRoutes.ADD_STOP) },
+                            onViewStop = { stopId ->
+                                navController.navigate(TruckieRoutes.viewStop(stopId))
+                            },
+                            onBlocked = { reason ->
+                                navController.navigate(TruckieRoutes.blockedRoute(reason))
+                            },
+                        )
+                    }
+                }
+                composable(TruckieRoutes.VEHICLES) {
+                    RootFillBody {
+                        VehicleListRoute(
+                            app = app,
+                            demoRevision = demoRevision,
+                            onAdd = { navController.navigate(TruckieRoutes.vehicleEdit()) },
+                            onEdit = { vehicle ->
+                                navController.navigate(TruckieRoutes.vehicleEdit(vehicle.rego))
+                            },
+                        )
+                    }
+                }
+                composable(TruckieRoutes.ROUTES) {
+                    RootFillBody {
+                        RoutesListRoute(
+                            app = app,
+                            demoRevision = demoRevision,
+                            onOpened = { goPrimary(TruckiePrimaryDestination.HOME) },
+                        )
+                    }
+                }
+                composable(TruckieRoutes.SETTINGS) {
+                    val addressPackImportSnapshot = rememberAddressPackImportSnapshot(app.addressPackImport)
+                    RootScrollBody {
+                        SettingsScreen(
+                            bufferM = app.clearanceBufferM,
+                            showNavigationAppPicker = com.truckie1.app.settings.NavigationAppPreference
+                                .showsInSettings(app.featureFlags),
+                            navigationAppStore = app.navigationAppStore,
+                            navigationAppQuery = app.navigationAppQuery,
+                            featureFlags = app.featureFlags,
+                            showDemoModeSwitch = DemoModeCatalog.showsInSettings,
+                            onDemoModeChanged = { enabled ->
+                                app.demoModeController.setEnabled(enabled)
+                                demoEnabled = DemoModeCatalog.isEnabled(app.featureFlags)
+                                demoRevision = app.demoModeController.revision()
+                            },
+                            showDisclaimer = if (CabViewCatalog.isEnabled(app.featureFlags)) {
+                                false
+                            } else {
+                                SettingsDisclaimerCatalog.shouldShow(app.featureFlags)
+                            },
+                            showLicensesEntry = LicensesCatalog.shouldShow(app.featureFlags),
+                            onOpenLicenses = {
+                                navController.navigate(TruckieRoutes.LICENSES) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            showTollPreferences = TollsCatalog.shouldShow(app.featureFlags),
+                            tollPreferenceStore = app.tollPreferenceStore,
+                            themeAppearanceStore = app.themeAppearanceStore,
+                            addressPackImportSnapshot = addressPackImportSnapshot,
+                            onRetryAddressPackImport = { app.retryAddressPackImport() },
+                            installedAddressPackStates = app.installedAddressPackStates(),
+                            onDownloadAddressPackState = { state ->
+                                app.requestAddressPackState(state)
+                            },
+                            packUpdateScheduleStore = app.packUpdateScheduleStore,
+                            onPackUpdateScheduleChanged = {
+                                com.truckie1.app.packs.PackUpdateScheduleGate.rescheduleFromSettings(
+                                    context = activity,
+                                    flags = app.featureFlags,
+                                    store = app.packUpdateScheduleStore,
+                                )
+                            },
+                        )
+                    }
+                }
+                composable(TruckieRoutes.DRIVER) {
+                    RootScrollBody {
+                        DriverScreen()
+                    }
+                }
+                composable(TruckieRoutes.LICENSES) {
+                    RootScrollBody {
+                        val inventory = remember {
+                            LicenseInventory.loadFromAssets(activity.applicationContext)
+                        }
+                        LicensesScreen(inventory = inventory)
+                    }
+                }
+                composable(TruckieRoutes.ADD_STOP) {
+                    RootScrollBody {
+                        AddStopRoute(
+                            app = app,
+                            onSaved = { navController.popBackStack() },
+                        )
+                    }
+                }
+                composable(
+                    route = TruckieRoutes.VIEW_STOP_WITH_ID,
+                    arguments = listOf(
+                        navArgument(TruckieRoutes.ARG_STOP_ID) { type = NavType.StringType },
+                    ),
+                ) { entry ->
+                    val stopId = entry.arguments?.getString(TruckieRoutes.ARG_STOP_ID).orEmpty()
+                    RootScrollBody {
+                        ViewStopRoute(
+                            app = app,
+                            stopId = stopId,
+                            onEdit = { id -> navController.navigate(TruckieRoutes.editStop(id)) },
+                            onDeleted = { navController.popBackStack() },
+                        )
+                    }
+                }
+                composable(
+                    route = TruckieRoutes.EDIT_STOP_WITH_ID,
+                    arguments = listOf(
+                        navArgument(TruckieRoutes.ARG_STOP_ID) { type = NavType.StringType },
+                    ),
+                ) { entry ->
+                    val stopId = entry.arguments?.getString(TruckieRoutes.ARG_STOP_ID).orEmpty()
+                    RootScrollBody {
+                        EditStopRoute(
+                            app = app,
+                            stopId = stopId,
+                            onSaved = { navController.popBackStack() },
+                        )
+                    }
+                }
+                composable(TruckieRoutes.VEHICLE_EDIT) {
+                    RootScrollBody {
+                        VehicleEditRoute(
+                            app = app,
+                            existingRego = null,
+                            onSaved = { navController.popBackStack() },
+                        )
+                    }
+                }
+                composable(
+                    route = TruckieRoutes.VEHICLE_EDIT_WITH_REGO,
+                    arguments = listOf(
+                        navArgument(TruckieRoutes.ARG_REGO) { type = NavType.StringType },
+                    ),
+                ) { entry ->
+                    val rego = entry.arguments?.getString(TruckieRoutes.ARG_REGO)
+                    RootScrollBody {
+                        VehicleEditRoute(
+                            app = app,
+                            existingRego = rego,
+                            onSaved = { navController.popBackStack() },
+                        )
+                    }
+                }
+                composable(
+                    route = TruckieRoutes.BLOCKED_ROUTE_WITH_REASON,
+                    arguments = listOf(
+                        navArgument(TruckieRoutes.ARG_REASON) { type = NavType.StringType },
+                    ),
+                ) { entry ->
+                    val reason = entry.arguments?.getString(TruckieRoutes.ARG_REASON)
+                        ?.let { android.net.Uri.decode(it) }
+                        ?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.blocked_route_default_reason)
+                    RootScrollBody {
+                        BlockedRouteScreen(
+                            reason = reason,
+                            onEditStops = { navController.popBackStack() },
+                            onEditVehicle = {
+                                navController.popBackStack()
+                                if (app.featureFlags.isEnabled(FlagKeys.VEHICLE_PROFILES)) {
+                                    navController.navigate(TruckieRoutes.VEHICLES) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
-    }
-    Column(
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .statusBarsPadding()
-            .padding(top = 8.dp)
-            .zIndex(10f),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (demoEnabled) {
-            DemoModePill()
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 8.dp)
+                .zIndex(10f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (demoEnabled) {
+                DemoModePill()
+            }
+            // Badge leaf owns rememberAddressPackImportSnapshot (Project Butter).
+            DataPackDownloadPill(
+                progress = app.addressPackImport,
+                featureFlags = app.featureFlags,
+            )
         }
-        // Badge leaf owns rememberAddressPackImportSnapshot (Project Butter).
-        DataPackDownloadPill(
-            progress = app.addressPackImport,
-            featureFlags = app.featureFlags,
-        )
-    }
     } // Box — status pills float above chrome
 }
 
@@ -510,11 +518,15 @@ private fun openStartRoute(
         TruckieRoutes.EDIT_STOP,
         TruckieRoutes.BLOCKED_ROUTE,
         -> TruckieRoutes.PLAN_TRIP
+
         TruckieRoutes.VEHICLE_EDIT -> TruckieRoutes.VEHICLES
+
         TruckieRoutes.ROUTES,
         TruckieRoutes.DRIVER,
         -> TruckieRoutes.HOME
+
         TruckieRoutes.LICENSES -> TruckieRoutes.SETTINGS
+
         else -> TruckieRoutes.HOME
     }
     if (TruckieRoutes.baseRoute(navController.currentDestination?.route) != parent) {

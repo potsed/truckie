@@ -66,6 +66,7 @@ Regenerate detekt baselines:
 ## Spotless + ktlint
 
 - Spotless **8.12.0** with `ktlint()` on `*.kt` and `*.gradle.kts`.
+- Kotlin sources ignore `function-naming` when annotated with `@Composable` (Compose PascalCase factories).
 - `ratchetFrom("origin/main")` so legacy formatting is not forced in one mega-commit.
 - CI checkout uses `fetch-depth: 0` so `origin/main` exists for the ratchet.
 
