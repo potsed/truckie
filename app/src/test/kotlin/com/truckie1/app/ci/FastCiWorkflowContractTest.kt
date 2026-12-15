@@ -118,6 +118,21 @@ class FastCiWorkflowContractTest {
     }
 
     @Test
+    fun codeqlBuildForcesTracedCompileNotCacheHit() {
+        val workflow = readRepoFile(".github/workflows/codeql.yml")
+        val nonComment =
+            workflow.lineSequence().filterNot { it.trimStart().startsWith("#") }.joinToString("\n")
+        assertTrue(
+            "CodeQL assemble must disable build cache so the tracer sees Kotlin/Java",
+            nonComment.contains(":app:assembleDebug") && nonComment.contains("--no-build-cache"),
+        )
+        assertTrue(
+            "CodeQL assemble must rerun tasks; UP-TO-DATE cache hits skip extraction",
+            nonComment.contains("--rerun-tasks"),
+        )
+    }
+
+    @Test
     fun osvKeepsPrScanButSkipsDocsOnlyWhenPossible() {
         val workflow = readRepoFile(".github/workflows/osv-scanner.yml")
         assertTrue(

@@ -60,8 +60,11 @@ jobs:
           build-mode: manual
           queries: security-extended
 
+      # Gradle caches can make assemble UP-TO-DATE without compiling (~26s measured on
+      # main after #141), so CodeQL's tracer sees no Java/Kotlin and finalize fails with
+      # "didn't build any of it". Force a real traced compile for analysis.
       - name: Build (manual — required for Kotlin)
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: ./gradlew :app:assembleDebug --no-build-cache --rerun-tasks --stacktrace
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
