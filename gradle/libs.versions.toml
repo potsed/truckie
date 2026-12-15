@@ -31,6 +31,8 @@ profileinstaller = "1.4.1"
 uiautomator = "2.4.1"
 # JankStats (optional dogfood hook behind ff_jank_stats).
 metrics = "1.0.0"
+# java.time / NewApi on minSdk 24 — core library desugaring (ATNA-180).
+desugarJdkLibs = "2.1.5"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -73,6 +75,7 @@ androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstall
 androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 androidx-metrics = { module = "androidx.metrics:metrics-performance", version.ref = "metrics" }
+desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
