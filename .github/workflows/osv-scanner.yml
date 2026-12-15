@@ -2,13 +2,23 @@
 # Docs: https://google.github.io/osv-scanner/github-action/
 #        docs/static-analysis.md
 # PR job fails only on newly introduced vulns (existing lockfile debt is reported, not gated).
+# Kept on pull_request (measured ~25–35s — not the PR bottleneck) but path-filtered so
+# docs/Gherkin-only changes skip the scan.
 name: OSV-Scanner
 
 on:
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "features/**"
   push:
     branches:
       - main
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "features/**"
   schedule:
     # Catch newly published advisories against unchanged lockfiles (UTC Monday 12:30).
     - cron: "30 12 * * 1"

@@ -2,10 +2,13 @@
 # Docs: https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/configuring-advanced-setup-for-code-scanning
 # Kotlin requires a build (autobuild or manual) — none is not supported for Kotlin.
 # Repo is public → CodeQL is available without GitHub Code Security entitlement.
+#
+# PR critical path: intentionally NOT on pull_request. Measured CodeQL PR jobs spent
+# 88–276s on a second `:app:assembleDebug` alongside Android CI. Enforcement stays on
+# push to main, weekly schedule, and workflow_dispatch (see docs/github-actions-ci.md).
 name: CodeQL
 
 on:
-  pull_request:
   push:
     branches:
       - main

@@ -4,7 +4,7 @@ Hosted CI for Truckie. Workflows:
 
 | Workflow | File |
 | --- | --- |
-| Android CI (assemble, unit tests, Lint, detekt, Spotless) | [`.github/workflows/android-ci.yml`](../.github/workflows/android-ci.yml) |
+| Android CI (parallel assemble, unit tests, static analysis) | [`.github/workflows/android-ci.yml`](../.github/workflows/android-ci.yml) |
 | OSV-Scanner | [`.github/workflows/osv-scanner.yml`](../.github/workflows/osv-scanner.yml) |
 | CodeQL | [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml) |
 
@@ -12,50 +12,41 @@ Static analysis details and local commands: [`docs/static-analysis.md`](static-a
 
 ## Triggers
 
-| Event | Branches / scope |
-| --- | --- |
-| `pull_request` | all PRs (all three workflows) |
-| `push` | `main` |
-| `schedule` | OSV (weekly), CodeQL (weekly) |
-| `workflow_dispatch` | OSV, CodeQL |
+| Event | Android CI | OSV | CodeQL |
+| --- | --- | --- | --- |
+| `pull_request` | yes (Gradle jobs skipped for docs/non-code — see below) | yes (`paths-ignore` docs/features markdown) | **no** — not on the PR critical path |
+| `push` to `main` | yes | yes (same path filter) | yes |
+| `schedule` | — | weekly | weekly |
+| `workflow_dispatch` | — | yes | yes |
 
-Concurrency cancels an in-progress run for the same PR or ref when a newer one starts.
+Concurrency cancels an in-progress run for the same PR or ref when a newer one starts (all three workflows).
 
-## Android CI job
+### Why CodeQL is not on pull_request
 
-Single job on `ubuntu-latest` (no emulator / KVM / instrumented tests):
+Measured on 2026-12-15 (Australia/Brisbane): CodeQL PR jobs spent **88–276 s** on a second `:app:assembleDebug` while Android CI already assembled. Warm PR Android serial wall was **~4.4–5.4 min**; OSV **~25–35 s**. Moving CodeQL off PRs removes duplicate assemble/Maven pressure from the merge wait; CodeQL still runs on **`main`**, **weekly schedule**, and **manual dispatch**. Trade-off: a PR can merge before CodeQL has analysed that exact head — first catch is post-merge on `main` (or the next schedule). Re-enable a non-required PR CodeQL job later if PR annotations are wanted without blocking.
 
-1. **Checkout** with `fetch-depth: 0` (Spotless `ratchetFrom('origin/main')`).
-2. **JDK 21** (Temurin) — matches `jvmToolchain(21)` and `gradle/gradle-daemon-jvm.properties`. App `compileOptions` stay on **Java 17** bytecode.
-3. **Gradle** via `gradle/actions/setup-gradle` (dependency + build caches). Same-repo PRs may **write** the cache; fork PRs stay read-only.
-4. **Android SDK** via `android-actions/setup-android`, then `sdkmanager` installs `platforms;android-37.2` and `build-tools;36.0.0`.
-5. Gradle / analysis steps (in order):
-   - `./gradlew :app:assembleDebug`
-   - Kotlin compile (warnings captured into the job summary; not a hard fail)
-   - `./gradlew :app:testDebugUnitTest`
-   - `./gradlew spotlessCheck`
-   - `./gradlew detekt`
-   - `./gradlew :app:lintDebug` (all modules via `checkDependencies` + `app/lint-baseline.xml`)
+## Android CI jobs (parallel)
 
-On **job failure**, test HTML/XML, lint, and detekt reports upload as a workflow artifact (`android-ci-reports-<run_id>`, 14-day retention).
-
-## Maven Central rate limits (HTTP 429)
-
-Hosted runners share egress IPs. Maven Central (`repo.maven.apache.org`) can answer **429 Too Many Requests** during dependency resolution (verified once on PR #137 / Guava `33.7.2-android`, job `152223657436`). A scan of recent Android CI failures found that event **rare** (most reds were unit tests / Spotless / Lint), so Truckie uses **cheap hardening** only — no Maven Central mirror:
-
-| Layer | Where | Role |
+| Job | When | What |
 | --- | --- | --- |
-| `gradle/actions/setup-gradle` cache | `android-ci.yml` | Already present; same-repo PRs may **write** so lockfile bumps refresh the dependency cache |
-| Content filter on `google()` | `settings.gradle.kts` | Android/Google groups only — avoids probing Google for Central-only coords (e.g. Guava) |
-| Repository HTTP retries | `gradle.properties` | `max.tentatives=6`, `initial.backoff=2000` (+ longer HTTP timeouts) |
+| `changes` | always | Diff vs base; sets `android=true` if Kotlin/Gradle/XML/workflow/lockfile/detekt/lint-baseline paths change |
+| `assemble` | `android=true` | `./gradlew :app:assembleDebug` |
+| `unit-test` | `android=true` | `./gradlew :app:testDebugUnitTest` (tiny-fixture JVM/Robolectric only) |
+| `static-analysis` | `android=true` | `spotlessCheck`, `detekt`, `:app:lintDebug` |
+| `ci-ok` | always | Succeeds when docs-only skip **or** all three Gradle jobs succeeded — preferred single required check |
 
-Contract tests: `app/src/test/kotlin/com/truckie1/app/ci/MavenCentralCiResilienceTest.kt`.
+Each Gradle job: JDK 21 (Temurin), `gradle/actions/setup-gradle` (same-repo PRs may write cache; forks read-only), Android SDK + `platforms;android-37.2` / `build-tools;36.0.0`.
+
+**Removed from the default path:** Kotlin warning capture with `--rerun-tasks` (measured **17–23 s** forced rebuild after assemble; warnings were never a hard fail).
+
+On **job failure**, unit-test / static-analysis upload reports as artifacts (`android-ci-*-reports-<run_id>`, 14-day retention).
 
 ## What does not run on hosted CI
 
 - Emulator / `:app:connectedDebugAndroidTest` / Macrobenchmark / Baseline Profile generation — hosted runners lack easy KVM.
 - Signed release / Play AAB — no keystore secrets required for these workflows.
 - Optional Valhalla overrides — empty BuildConfig uses the FOSSGIS public interim (see `docs/valhalla-live.md`).
+- CodeQL on pull requests (see above).
 
 ## Feature flags / Gherkin
 
@@ -91,4 +82,8 @@ Requires JDK 17+ (21 recommended; daemon toolchain is 21) and the platform/build
 
 ## Lint gate note
 
-`:app:lintDebug` uses `app/lint-baseline.xml` so **existing** Lint errors/warnings do not fail CI; **new** issues fail the job. A sibling PR is expected to clear the baselined 16 errors (ATNA-168); after that, regenerate or shrink the baseline. See `docs/static-analysis.md`.
+`:app:lintDebug` uses `app/lint-baseline.xml` so **existing** Lint warnings do not fail CI; **new** issues fail the job. See `docs/static-analysis.md`.
+
+## Branch protection note
+
+After merging the fast-CI change, point required checks at **`ci-ok`** (and OSV if still required). Do **not** require the old serial job name `assemble + unit test + static analysis` or CodeQL on PRs unless you intentionally re-add a PR CodeQL workflow. Confirm names in repo Settings — the protection API was not readable from the agent token (403 / empty rulesets).
