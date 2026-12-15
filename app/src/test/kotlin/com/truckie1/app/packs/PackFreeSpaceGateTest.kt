@@ -19,22 +19,24 @@ class PackFreeSpaceGateTest {
 
     @Test
     fun allowsWhenUsableMeetsOnePointThreeTimes() {
-        val decision = PackFreeSpaceGate.check(
-            expectedBytes = 1000L,
-            usableBytes = 1300L,
-            enabled = true,
-        )
+        val decision =
+            PackFreeSpaceGate.check(
+                expectedBytes = 1000L,
+                usableBytes = 1300L,
+                enabled = true,
+            )
         assertEquals(PackFreeSpaceGate.Decision.Allow, decision)
         assertEquals(1300L, PackFreeSpaceGate.requiredBytes(1000L))
     }
 
     @Test
     fun refusesWhenUsableBelowRequirement() {
-        val decision = PackFreeSpaceGate.check(
-            expectedBytes = 1000L,
-            usableBytes = 1299L,
-            enabled = true,
-        )
+        val decision =
+            PackFreeSpaceGate.check(
+                expectedBytes = 1000L,
+                usableBytes = 1299L,
+                enabled = true,
+            )
         assertTrue(decision is PackFreeSpaceGate.Decision.Refuse)
         val refuse = decision as PackFreeSpaceGate.Decision.Refuse
         assertEquals(1300L, refuse.requiredBytes)
@@ -43,11 +45,12 @@ class PackFreeSpaceGateTest {
 
     @Test
     fun flagOffSkipsGate() {
-        val decision = PackFreeSpaceGate.check(
-            expectedBytes = 1_000_000L,
-            usableBytes = 0L,
-            enabled = false,
-        )
+        val decision =
+            PackFreeSpaceGate.check(
+                expectedBytes = 1_000_000L,
+                usableBytes = 0L,
+                enabled = false,
+            )
         assertEquals(PackFreeSpaceGate.Decision.Allow, decision)
     }
 }

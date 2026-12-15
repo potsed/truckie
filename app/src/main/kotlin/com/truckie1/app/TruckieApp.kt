@@ -2,6 +2,7 @@ package com.truckie1.app
 
 import android.app.Application
 import com.truckie1.app.packs.PackAtomicInstallCatalog
+import com.truckie1.app.packs.PackFreeSpaceCatalog
 import com.truckie1.app.packs.PackReadyCompleteCatalog
 import com.truckie1.app.profiles.RoomActiveTour
 import com.truckie1.app.profiles.RoomVehicleProfileRepository
@@ -400,6 +401,7 @@ class TruckieApp : Application() {
         // ATNA-187: atomic pack install + header/schema verify — defaults on.
         PackAtomicInstallCatalog.seedDefault(featureFlags)
         PackReadyCompleteCatalog.seedDefault(featureFlags)
+        PackFreeSpaceCatalog.seedDefault(featureFlags)
         // ATNA-132: vehicle e-TAG serial field — defaults on.
         featureFlags.seedIfAbsent(
             FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,
@@ -638,6 +640,7 @@ class TruckieApp : Application() {
             },
             atomicInstall = PackAtomicInstallCatalog.isEnabled(featureFlags),
             readyComplete = PackReadyCompleteCatalog.isEnabled(featureFlags),
+            freeSpaceEnabled = PackFreeSpaceCatalog.isEnabled(featureFlags),
         )
     }
 }
