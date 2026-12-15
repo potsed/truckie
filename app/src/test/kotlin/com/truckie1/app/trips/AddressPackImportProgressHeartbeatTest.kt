@@ -1,5 +1,6 @@
 package com.truckie1.app.trips
 
+import android.content.Context
 import com.truckie1.app.ui.DataPackDownloadPillCatalog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -25,7 +26,6 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class AddressPackImportProgressHeartbeatTest {
-
     @Test
     fun importCheckpointsEmitRowProgressForBadge() {
         val progress = AddressPackImportProgress()
@@ -65,10 +65,11 @@ class AddressPackImportProgressHeartbeatTest {
     @Test
     fun sqliteImportInvokesOnCheckpointEveryCommitInterval() {
         val context = RuntimeEnvironment.getApplication()
-        val store = AddressPackSqliteStore(
-            context = context,
-            dbName = "heartbeat_${System.nanoTime()}.db",
-        )
+        val store =
+            AddressPackSqliteStore(
+                context = context,
+                dbName = "heartbeat_${System.nanoTime()}.db",
+            )
         val beats = AtomicInteger(0)
         try {
             val json = packJson(state = "QLD", version = "1.0.0", count = 12_500)
@@ -94,60 +95,115 @@ class AddressPackImportProgressHeartbeatTest {
 
     @Test
     fun deferredIndexesImportFasterThanLiveIndexChurn() {
+        // Deterministic ATNA-173 proof (not wall-clock — flaky under CI load).
+        assertTrue(AddressPackImportPerfCatalog.deferSearchIndexesDuringImport)
         val context = RuntimeEnvironment.getApplication()
         val json = packJson(state = "WA", version = "1.0.0", count = 20_000)
-
-        val withIndexChurnMs = run {
-            val store = AddressPackSqliteStore(
-                context = context,
-                dbName = "bench_idx_${System.nanoTime()}.db",
+        val deferred = importTrackingIndexPresence(context, json, dbPrefix = "bench_def")
+        val liveChurn =
+            importTrackingIndexPresence(
+                context,
+                json,
+                dbPrefix = "bench_idx",
+                recreateIndexesEachCheckpoint = true,
             )
-            try {
-                val start = System.nanoTime()
-                store.importStateJson(
-                    state = "WA",
-                    version = "1.0.0",
-                    input = ByteArrayInputStream(json),
-                    commitEveryRows = 5_000,
-                    onCheckpoint = {
-                        // Recreate indexes every checkpoint ≈ maintaining indexes
-                        // during multi-million-row inserts (pre-ATNA-173 behaviour).
+        assertDeferredIndexImport(deferred)
+        assertLiveIndexChurnBeatsDeferred(deferred, liveChurn)
+    }
+
+    private data class IndexImportProbe(
+        val ensureCount: Int,
+        val dropCount: Int,
+        val checkpoints: Int,
+        val indexesPresentDuringCheckpoints: Int,
+    )
+
+    private fun importTrackingIndexPresence(
+        context: Context,
+        json: ByteArray,
+        dbPrefix: String,
+        recreateIndexesEachCheckpoint: Boolean = false,
+    ): IndexImportProbe {
+        val indexesPresent = AtomicInteger(0)
+        val checkpoints = AtomicInteger(0)
+        val store =
+            AddressPackSqliteStore(
+                context = context,
+                dbName = "${dbPrefix}_${System.nanoTime()}.db",
+            )
+        try {
+            store.importStateJson(
+                state = "WA",
+                version = "1.0.0",
+                input = ByteArrayInputStream(json),
+                commitEveryRows = 5_000,
+                onCheckpoint = {
+                    checkpoints.incrementAndGet()
+                    // Live-churn path ≈ maintaining indexes during multi-million-row inserts.
+                    if (recreateIndexesEachCheckpoint) {
                         store.ensureSearchIndexes()
-                    },
-                )
-                (System.nanoTime() - start) / 1_000_000L
-            } finally {
-                store.close()
-            }
-        }
-
-        val deferredMs = run {
-            val store = AddressPackSqliteStore(
-                context = context,
-                dbName = "bench_def_${System.nanoTime()}.db",
+                    }
+                    if (store.hasSearchIndexes()) {
+                        indexesPresent.incrementAndGet()
+                    }
+                },
             )
-            try {
-                val start = System.nanoTime()
-                store.importStateJson(
-                    state = "WA",
-                    version = "1.0.0",
-                    input = ByteArrayInputStream(json),
-                    commitEveryRows = 5_000,
-                )
-                (System.nanoTime() - start) / 1_000_000L
-            } finally {
-                store.close()
-            }
+            assertTrue(
+                "search indexes must exist after import ($dbPrefix)",
+                store.hasSearchIndexes(),
+            )
+            return IndexImportProbe(
+                ensureCount = store.searchIndexEnsureCountForTest(),
+                dropCount = store.searchIndexDropCountForTest(),
+                checkpoints = checkpoints.get(),
+                indexesPresentDuringCheckpoints = indexesPresent.get(),
+            )
+        } finally {
+            store.close()
         }
+    }
 
-        assertTrue(AddressPackImportPerfCatalog.deferSearchIndexesDuringImport)
+    private fun assertDeferredIndexImport(deferred: IndexImportProbe) {
         assertTrue(
-            "deferred indexes (${deferredMs}ms) should beat live-index churn (${withIndexChurnMs}ms)",
-            deferredMs < withIndexChurnMs,
+            "deferred path must emit multiple checkpoints, got ${deferred.checkpoints}",
+            deferred.checkpoints >= 3,
+        )
+        assertEquals(
+            "deferred import must not keep search indexes during checkpoints",
+            0,
+            deferred.indexesPresentDuringCheckpoints,
+        )
+        assertEquals("deferred import drops indexes once at state start", 1, deferred.dropCount)
+        assertEquals(
+            "deferred import rebuilds indexes once after state commit",
+            1,
+            deferred.ensureCount,
         )
     }
 
-    private fun packJson(state: String, version: String, count: Int): ByteArray {
+    private fun assertLiveIndexChurnBeatsDeferred(
+        deferred: IndexImportProbe,
+        liveChurn: IndexImportProbe,
+    ) {
+        assertTrue(
+            "live-index churn must rebuild indexes during checkpoints",
+            liveChurn.indexesPresentDuringCheckpoints >= 3,
+        )
+        assertTrue(
+            "live-index churn (${liveChurn.ensureCount} ensures) must exceed deferred (${deferred.ensureCount})",
+            liveChurn.ensureCount > deferred.ensureCount,
+        )
+        assertTrue(
+            "live churn checkpoints (${liveChurn.checkpoints}) should match deferred",
+            liveChurn.checkpoints >= 3,
+        )
+    }
+
+    private fun packJson(
+        state: String,
+        version: String,
+        count: Int,
+    ): ByteArray {
         val addresses = JSONArray()
         repeat(count) { i ->
             addresses.put(
@@ -187,8 +243,7 @@ class AddressPackImportProgressHeartbeatTest {
                             .put("url", "https://example.test")
                             .put("retrievedAt", "2026-12-14"),
                     ),
-            )
-            .put("addresses", addresses)
+            ).put("addresses", addresses)
             .toString()
             .toByteArray(Charsets.UTF_8)
     }

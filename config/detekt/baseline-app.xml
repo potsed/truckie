@@ -29,6 +29,7 @@
     <ID>FunctionOnlyReturningConstant:MapLocationFollow.kt:MapLocationFollow$fun usesHardCameraJump: Boolean</ID>
     <ID>FunctionOnlyReturningConstant:PrimaryNavigation.kt:PrimaryNavigation$@Suppress("UNUSED_PARAMETER") fun shouldUseChromeHost: Boolean</ID>
     <ID>FunctionParameterNaming:LegacyActivityRetirementCatalog.kt:LegacyActivityRetirementCatalog$_flags: FeatureFlags</ID>
+    <ID>LargeClass:AddressPackSqliteStore.kt:AddressPackSqliteStore : AddressPackSqliteSuggest</ID>
     <ID>LongMethod:AddressPackFtsImportBenchmarkTest.kt:AddressPackFtsImportBenchmarkTest$private fun importWithPerRowFts: Long</ID>
     <ID>LongMethod:AddressPackImportWorker.kt:AddressPackImportWorker$override suspend fun doWork: Result</ID>
     <ID>LongMethod:AddressPackRepository.kt:CachedAddressPackRepository$override fun refresh: AddressPackRefreshResult</ID>
