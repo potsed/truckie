@@ -68,9 +68,12 @@ class AddressPackImportWorker(
         }
         try {
             // FTS upgrade backfill stays on the import IO thread — never Application /
-            // Compose construction (maphome_sqlite_anr).
+            // Compose construction (maphome_sqlite_anr / #130).
             store.ensureFtsBackfillIfNeeded()
-            val specs = OwnedAddressPack.statePackSpecs()
+            val catalogSpecs = OwnedAddressPack.statePackSpecs()
+            // Sync prefs installed mirror from SQLite (IO thread — not main).
+            app.addressPackSelectionStore.syncInstalled(store.importedStates())
+            val specs = resolveImportSpecs(app, catalogSpecs)
             val plan = AddressPackImportPlanner.plan(
                 specs = specs,
                 completedVersions = store.completedVersions(),
@@ -171,6 +174,7 @@ class AddressPackImportWorker(
                         }
                         else -> {
                             completed += 1
+                            app.addressPackSelectionStore.markInstalled(spec.state)
                             val packBytes = spec.expectedCompressedBytes
                             if (packBytes != null) {
                                 completedBytes += packBytes
@@ -187,6 +191,10 @@ class AddressPackImportWorker(
                     }
                 }
                 app.addressPackImport.markDone(plan.totalStates)
+                // Settings may have requested more packs while this run finished.
+                if (hasPendingRequested(app, store)) {
+                    enqueue(applicationContext, replace = false)
+                }
                 Result.success()
             } finally {
                 removeProgressListener()
@@ -196,7 +204,7 @@ class AddressPackImportWorker(
             app.addressPackImport.markFailed(
                 failedState = snap.currentState ?: snap.failedState,
                 completedStates = snap.completedStates,
-                totalStates = snap.totalStates.coerceAtLeast(OwnedAddressPack.AU_STATES.size),
+                totalStates = snap.totalStates.coerceAtLeast(1),
             )
             markedFailedWorkResult()
         } finally {
@@ -205,6 +213,38 @@ class AddressPackImportWorker(
                 store.close()
             }
         }
+    }
+
+    private fun resolveImportSpecs(
+        app: TruckieApp,
+        catalogSpecs: List<OwnedAddressPack.StatePackSpec>,
+    ): List<OwnedAddressPack.StatePackSpec> {
+        if (!NearestAddressPackCatalog.isEnabled(app.featureFlags)) {
+            return catalogSpecs
+        }
+        // Ensure location-based defaults are requested at least once.
+        app.seedDefaultAddressPackSelection()
+        val requested = app.addressPackSelectionStore.requestedStates()
+        if (requested.isEmpty()) {
+            return NearestAddressPackSelector.selectSpecs(
+                location = app.addressPackImportLocation.lastKnownLocation(),
+                flags = app.featureFlags,
+                allSpecs = catalogSpecs,
+            )
+        }
+        return catalogSpecs.filter { it.state.trim().uppercase() in requested }
+    }
+
+    private fun hasPendingRequested(
+        app: TruckieApp,
+        store: AddressPackSqliteStore,
+    ): Boolean {
+        if (!NearestAddressPackCatalog.isEnabled(app.featureFlags)) return false
+        val requested = app.addressPackSelectionStore.requestedStates()
+        if (requested.isEmpty()) return false
+        val completed = store.completedVersions()
+        val version = OwnedAddressPack.REMOTE_VERSION
+        return requested.any { state -> completed[state] != version }
     }
 
     private fun markedFailedWorkResult(): Result =

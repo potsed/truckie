@@ -76,6 +76,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_shared_address_sqlite` | Project Butter: one shared on-device `AddressPackSqliteStore` for WorkManager G-NAF import + autocomplete UI (no open-per-factory churn). See `docs/project-butter.md`, `features/butter_address_pack_fts.feature` | **on** (defaults on) |
 | `ff_address_pack_fts` | Project Butter: FTS5 index for G-NAF address suggest (replaces `LIKE '%token%'` full scans). Flag off keeps legacy LIKE. See `docs/project-butter.md`, `features/butter_address_pack_fts.feature` | **on** (defaults on) |
 | `ff_address_pack_import_throttle` | Project Butter: pause/slow G-NAF pack import while the driver interacts (map pan, drawer drag, address typing) or on battery saver / ≤15% battery unless charging. Yields only between packs / at SQLite checkpoints — never inside `insertBatch`. Flag off keeps background priority only. See `docs/project-butter.md`, `features/butter_import_throttle.feature` | **on** (defaults on) |
+| `ff_nearest_address_pack_only` | Download covering / nearby G-NAF state packs only (ATNA-176): cold start selects packs covering last-known location (Brisbane default) plus neighbours within **250 km** (typical day travel 250–500 km). Other states via Settings / missing-pack prompt. Flag off → all eight AU packs. See `features/nearest_address_pack_only.feature` | **on** (defaults on) |
 
 ## Architecture (not a separate ship toggle)
 

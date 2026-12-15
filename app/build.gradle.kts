@@ -22,7 +22,7 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = 1
-        versionName = "0.8.75-fix-maphome-sqlite-anr"
+        versionName = "0.8.76-nearest-address-pack"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Live Valhalla endpoint (ATNA-113 / ATNA-9 / ATNA-123).
         // Empty secrets → FOSSGIS public interim (AU). Optional API key → Simple Routing.

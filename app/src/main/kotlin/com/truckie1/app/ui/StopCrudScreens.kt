@@ -129,6 +129,10 @@ fun ColumnScope.EditStopScreen(
     requireVerifiedAddress: Boolean = false,
     /** When true, title/tags use add-stop copy (Plan Trip create path). */
     creating: Boolean = false,
+    /** ATNA-176: installed G-NAF states for missing-pack prompt. */
+    installedAddressPackStates: Set<String> = emptySet(),
+    featureFlags: com.truckie1.flags.FeatureFlags? = null,
+    onRequestAddressPackState: ((String) -> Unit)? = null,
 ) {
     val cabView = LocalCabViewEnabled.current
     var query by remember(state.address) { mutableStateOf(state.address) }
@@ -205,6 +209,24 @@ fun ColumnScope.EditStopScreen(
             modifier = Modifier
                 .padding(top = 8.dp)
                 .testTag("edit_verified_address_hint"),
+        )
+    }
+    val missingPackState = featureFlags?.let { flags ->
+        val suggestion = state.selectedSuggestion
+            ?: suggestions.firstOrNull { it.isVerified }
+        suggestion?.let {
+            com.truckie1.app.trips.MissingAddressPackPrompt.missingStateForSuggestion(
+                suggestion = it,
+                installedStates = installedAddressPackStates,
+                flags = flags,
+            )
+        }
+    }
+    if (missingPackState != null && onRequestAddressPackState != null) {
+        Spacer(modifier = Modifier.height(8.dp))
+        MissingAddressPackPromptRow(
+            state = missingPackState,
+            onDownload = { onRequestAddressPackState(missingPackState) },
         )
     }
     Spacer(modifier = Modifier.height(12.dp))

@@ -7,6 +7,7 @@ when the owned pack covers the address.
 | Flag | Role |
 | --- | --- |
 | `ff_owned_address_pack` | Owned pack SoT + local-first download/refresh (**defaults on**) |
+| `ff_nearest_address_pack_only` | Cold start downloads covering / nearby state packs only (250 km border buffer; Settings + missing-pack prompt for the rest). **Defaults on.** |
 | `ff_gnaf_address_geocode` | Interim #69 QLD sample path (superseded when owned pack is on) |
 | `ff_address_autocomplete` | Verified suggestions required for stops |
 
@@ -112,8 +113,12 @@ Client (`ff_owned_address_pack` on by default):
 
 - `loadActive` — on-device only (bundled sample → `filesDir/address_packs/`)
 - Cold start (`TruckieApp`) — enqueues `AddressPackImportWorker` (WorkManager +
-  foreground notification). Nearest-first state order from last-known location;
-  chunked SQLite checkpoints resume after kill; finished states are searchable immediately.
+  foreground notification). With `ff_nearest_address_pack_only` (default on), only
+  packs covering last-known location (Brisbane default) plus neighbours within
+  **250 km** are requested; other states via Settings / missing-pack prompt.
+  Flag off keeps all eight AU packs. Import order among the selected set is still
+  nearest-first; chunked SQLite checkpoints resume after kill; finished states
+  are searchable immediately. Gherkin: `features/nearest_address_pack_only.feature`.
 - CabView progress — floating `DataPackDownloadPill` (“Downloading Data Packs” +
   `N of N Packs` / `N% of N MB` when known; unknown totals omitted) while Running;
   detailed `AddressPackImportIndicator` in **Settings** only (per-state `QLD · 3/8` /

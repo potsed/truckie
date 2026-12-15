@@ -328,6 +328,14 @@ object FlagKeys {
      * See docs/project-butter.md, features/butter_import_throttle.feature.
      */
     const val ADDRESS_PACK_IMPORT_THROTTLE = "ff_address_pack_import_throttle"
+    /**
+     * Download covering / nearby G-NAF state packs only (ATNA-176): cold start
+     * selects packs that cover last-known location (Brisbane default) plus
+     * neighbours within 250 km (typical day travel 250–500 km). Other states
+     * from Settings / missing-pack prompt. Flag off → all AU states.
+     * Defaults on. See features/nearest_address_pack_only.feature.
+     */
+    const val NEAREST_ADDRESS_PACK_ONLY = "ff_nearest_address_pack_only"
 }
 
 /**

@@ -290,6 +290,10 @@ fun TruckieRootApp(
                         themeAppearanceStore = app.themeAppearanceStore,
                         addressPackImportSnapshot = addressPackImportSnapshot,
                         onRetryAddressPackImport = { app.retryAddressPackImport() },
+                        installedAddressPackStates = app.installedAddressPackStates(),
+                        onDownloadAddressPackState = { state ->
+                            app.requestAddressPackState(state)
+                        },
                     )
                 }
             }

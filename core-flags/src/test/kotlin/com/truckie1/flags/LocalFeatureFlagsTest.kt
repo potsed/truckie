@@ -454,4 +454,13 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.ADDRESS_PACK_IMPORT_THROTTLE, true)
         assertTrue(flags.isEnabled(FlagKeys.ADDRESS_PACK_IMPORT_THROTTLE))
     }
+
+    @Test
+    fun nearestAddressPackOnlyFlagKey() {
+        assertTrue(FlagKeys.NEAREST_ADDRESS_PACK_ONLY == "ff_nearest_address_pack_only")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.NEAREST_ADDRESS_PACK_ONLY))
+        flags.setEnabled(FlagKeys.NEAREST_ADDRESS_PACK_ONLY, true)
+        assertTrue(flags.isEnabled(FlagKeys.NEAREST_ADDRESS_PACK_ONLY))
+    }
 }
