@@ -1,0 +1,54 @@
+# OSV-Scanner — dependency vulnerability scan (Google OSV).
+# Docs: https://google.github.io/osv-scanner/github-action/
+#        docs/static-analysis.md
+# PR job fails only on newly introduced vulns (existing lockfile debt is reported, not gated).
+name: OSV-Scanner
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  schedule:
+    # Catch newly published advisories against unchanged lockfiles (UTC Monday 12:30).
+    - cron: "30 12 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osv-scanner-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Full scan on main / schedule — reports all known vulns in committed gradle.lockfile files.
+  scan-scheduled:
+    if: github.event_name != 'pull_request'
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      # Recursive scan finds every module gradle.lockfile.
+      scan-args: |-
+        --recursive
+        ./
+      # Full scan uploads SARIF / annotations; do not fail the branch on known debt
+      # (documented in docs/static-analysis-report.md). PRs use scan-pr (new vulns only).
+      fail-on-vuln: false
+
+  # PR scan — fail only when the PR introduces new vulnerabilities vs the base branch.
+  scan-pr:
+    if: github.event_name == 'pull_request'
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      scan-args: |-
+        --recursive
+        ./
+      fail-on-vuln: true

@@ -1,6 +1,6 @@
-# Minimal Android CI — JVM unit tests, lint, debug assemble.
-# No emulator / instrumented jobs (hosted runners lack easy KVM).
-# Docs: docs/github-actions-ci.md
+# Android CI — assemble, unit tests, and static analysis gates.
+# Static analysis: Lint (all modules via checkDependencies + baseline), detekt, Spotless/ktlint.
+# OSV + CodeQL run in sibling workflows. Docs: docs/static-analysis.md, docs/github-actions-ci.md
 name: Android CI
 
 on:
@@ -15,13 +15,16 @@ concurrency:
 
 jobs:
   build-test-lint:
-    name: assemble + unit test + lint
+    name: assemble + unit test + static analysis
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Spotless ratchetFrom('origin/main') needs the base ref available.
+          fetch-depth: 0
 
       # Runner JDK matches jvmToolchain(21) / gradle-daemon-jvm.properties.
       # compileOptions remain JavaVersion.VERSION_17 (bytecode target).
@@ -44,13 +47,37 @@ jobs:
       - name: Assemble debug
         run: ./gradlew :app:assembleDebug --stacktrace
 
+      - name: Capture Kotlin compiler warnings
+        # Warnings are findings for the audit report; not a hard fail (no official warning baseline).
+        run: |
+          set +e
+          ./gradlew :app:compileDebugKotlin \
+            :core-flags:compileKotlin :core-maps:compileKotlin \
+            :core-profiles:compileKotlin :core-trips:compileKotlin \
+            :core-routing:compileKotlin \
+            --rerun-tasks --stacktrace 2>&1 | tee kotlin-compiler-warnings.log
+          status=${PIPESTATUS[0]}
+          echo "### Kotlin compiler warnings" >> "$GITHUB_STEP_SUMMARY"
+          if grep -E 'w: file://|warning:' kotlin-compiler-warnings.log >/dev/null; then
+            grep -E 'w: file://|warning:' kotlin-compiler-warnings.log | head -200 >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No compiler warnings matched in this run." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $status
+
       - name: Unit tests (debug)
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
-      - name: Lint (debug)
+      - name: Spotless (ktlint, ratchet from origin/main)
+        run: ./gradlew spotlessCheck --stacktrace
+
+      - name: detekt (baselined; new findings fail)
+        run: ./gradlew detekt --stacktrace
+
+      - name: Android Lint (all modules via checkDependencies + baseline)
         run: ./gradlew :app:lintDebug --stacktrace
 
-      - name: Upload test and lint reports (failure only)
+      - name: Upload test and analysis reports (failure only)
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -62,3 +89,5 @@ jobs:
             app/build/test-results/testDebugUnitTest/
             app/build/reports/lint-results-debug.*
             app/build/intermediates/lint_intermediate_text_report/debug/
+            **/build/reports/detekt/
+            kotlin-compiler-warnings.log

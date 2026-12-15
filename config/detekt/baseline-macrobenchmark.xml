@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>FunctionNaming:StartupBenchmark.kt:StartupBenchmark$@Test fun coldStartupToMapHome_baselineProfile</ID>
+    <ID>FunctionNaming:StartupBenchmark.kt:StartupBenchmark$@Test fun coldStartupToMapHome_none</ID>
+  </CurrentIssues>
+</SmellBaseline>
