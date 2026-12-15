@@ -4,11 +4,12 @@ import android.content.Context
 import org.json.JSONObject
 
 /**
- * Curated third-party licence inventory (ATNA-116).
+ * Curated third-party licence inventory (ATNA-116 / ATNA-197).
  *
  * Machine-readable SoT: [LicensesCatalog.INVENTORY_ASSET_PATH].
  * The Licenses UI renders from this model — do not hardcode a parallel list
- * only in Compose.
+ * only in Compose. Prefer attribution fields only; leave [LicenseEntry.notes]
+ * blank (UI does not display notes).
  */
 data class LicenseEntry(
     val id: String,

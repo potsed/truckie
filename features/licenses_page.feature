@@ -1,11 +1,13 @@
 Feature: Licenses page for third-party dependencies
   As a single-owner-operator driver (and Play / select-user reviewer)
-  I want a Settings → Licenses page listing what Truckie uses and under which licences
-  So that OSS / free-commercial attribution stays accurate and maintainable
+  I want a Settings → Licenses page that shows only the attribution each licence requires
+  So that OSS / free-commercial attribution stays accurate, short, and consistent
 
-  # ATNA-116. SoT is assets/licenses/third_party.json (UI renders from it);
+  # ATNA-116 / ATNA-197. SoT is assets/licenses/third_party.json (UI renders from it);
   # docs/licenses.md mirrors the same inventory for humans.
   # Flag ff_licenses_page defaults on (legal / attribution surface, like disclaimer).
+  # Daniel rule: name, required attribution/copyright, licence name and link only —
+  # no reason/purpose/commentary about why Truckie uses each item.
 
   Scenario: Licenses page is feature-flagged and defaults on
     Given a fresh production start
@@ -20,15 +22,22 @@ Feature: Licenses page for third-party dependencies
     When the driver taps Licenses
     Then the Licenses page lists third-party entries from the inventory SoT
     And each entry shows a name and licence
+    And each entry omits reason purpose or commentary notes
+    And the page has no intro commentary
 
-  Scenario: Inventory covers the current stack
+  Scenario: Inventory covers the current stack with attribution only
     Given the licenses inventory SoT
     Then it includes MapLibre Native Android
     And it includes OpenFreeMap with OpenStreetMap attribution
-    And it includes Valhalla with interim hosted and self-host (OCI) notes
-    And it includes the Valhalla scripted Docker image and Caddy as ops-only entries
-    And it includes G-NAF with CC-BY and EULA constraints
+    And it includes Valhalla
+    And it includes G-NAF with the official Geoscape attribution wording
+    And it includes TMR Structure Clearances
+    And it includes BCC Road Height Restrictions
+    And it includes Queensland Rail SEQ low rail bridges
     And it includes AndroidX / Compose / Room as practical curated entries
+    And it does not include ABS
+    And it does not include ops-only infra entries (Caddy, Valhalla Docker)
+    And no inventory entry carries purpose or commentary notes
 
   Scenario: OpenStreetMap / OpenFreeMap attribution is visible to drivers
     Given map home or the Licenses page

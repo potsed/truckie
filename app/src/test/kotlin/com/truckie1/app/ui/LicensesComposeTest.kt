@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Gherkin: features/licenses_page.feature — Settings entry + Licenses UI (ATNA-116).
+ * Gherkin: features/licenses_page.feature — Settings entry + Licenses UI (ATNA-116 / ATNA-197).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -65,7 +65,7 @@ class LicensesComposeTest {
     }
 
     @Test
-    fun licensesPageRendersInventoryEntries() {
+    fun licensesPageRendersInventoryEntriesWithoutNotesOrIntro() {
         val inventory = LicenseInventory(
             version = 1,
             entries = listOf(
@@ -73,9 +73,9 @@ class LicensesComposeTest {
                     id = "maplibre-android",
                     name = "MapLibre Native Android",
                     license = "BSD-2-Clause",
-                    copyright = "Copyright (c) MapLibre contributors",
+                    copyright = "Copyright (c) 2021 MapLibre contributors",
                     url = "https://github.com/maplibre/maplibre-native",
-                    notes = "Map render SDK",
+                    notes = "SHOULD NOT RENDER — purpose commentary",
                     attributionRequired = false,
                 ),
                 LicenseEntry(
@@ -105,6 +105,18 @@ class LicensesComposeTest {
         composeRule.onNodeWithText("Licence: ODbL", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("© OpenStreetMap contributors", substring = true)
             .assertIsDisplayed()
+        composeRule.onNodeWithText("Copyright (c) 2021 MapLibre contributors", substring = true)
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("https://github.com/maplibre/maplibre-native", substring = true)
+            .assertIsDisplayed()
+
+        // ATNA-197: no intro commentary and no per-entry notes / purpose text.
+        composeRule.onNodeWithText("Truckie uses open-source", substring = true)
+            .assertDoesNotExist()
+        composeRule.onNodeWithText("SHOULD NOT RENDER", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Basemap tiles", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("purpose commentary", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Inventory source", substring = true).assertDoesNotExist()
     }
 
     @Test
