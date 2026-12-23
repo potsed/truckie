@@ -20,8 +20,11 @@ import com.truckie1.flags.FlagKeys
 object AuLowBridgesPack {
     const val FLAG_KEY: String = FlagKeys.AU_LOW_BRIDGES_PACK
 
-    /** First public OSS pack semver (`v0.1.0` release). */
-    const val REMOTE_VERSION: String = "0.1.0"
+    /** Shipped pack consumer — defaults on in prod and debug. */
+    const val DEFAULT_ENABLED: Boolean = true
+
+    /** Live public OSS pack semver (`v0.2.0` release: QLD + NSW TfNSW). */
+    const val REMOTE_VERSION: String = "0.2.0"
 
     const val REGION: String = BridgeMarkersCatalog.REGION
 
@@ -37,8 +40,7 @@ object AuLowBridgesPack {
             "source{name,url,retrievedAt}; roadUnder/roadOver/passage/state/lga/weight/" +
             "signage when known; null over inventing. JSON only."
 
-    fun isEnabled(flags: FeatureFlags): Boolean =
-        flags.isEnabled(FlagKeys.AU_LOW_BRIDGES_PACK)
+    fun isEnabled(flags: FeatureFlags): Boolean = flags.isEnabled(FlagKeys.AU_LOW_BRIDGES_PACK)
 
     fun remoteManifest(): BridgePackManifest = BridgePackManifest(
         region = REGION,
@@ -49,12 +51,11 @@ object AuLowBridgesPack {
     /**
      * Downloader used when the flag is on. Tests inject [FixedPayloadBridgePackDownloader].
      */
-    fun downloaderFor(flags: FeatureFlags): BridgePackDownloader =
-        if (isEnabled(flags)) {
-            UrlBridgePackDownloader()
-        } else {
-            NoOpBridgePackDownloader
-        }
+    fun downloaderFor(flags: FeatureFlags): BridgePackDownloader = if (isEnabled(flags)) {
+        UrlBridgePackDownloader()
+    } else {
+        NoOpBridgePackDownloader
+    }
 }
 
 /**

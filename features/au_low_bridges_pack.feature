@@ -25,16 +25,30 @@ Feature: Australia low-bridges open source pack (Truckie source pack)
   Scenario: Flag on uses HTTPS pack URL and refreshes only when newer
     Given ff_au_low_bridges_pack is enabled
     And the local cache is at bootstrap sample version
-    And the remote au-low-bridges manifest advertises version "1.0.0"
+    And the remote au-low-bridges manifest advertises version "0.2.0"
     When the pack repository refreshes from the OSS pack URL
-    Then the on-device cache stores version "1.0.0"
+    Then the on-device cache stores version "0.2.0"
     And subsequent loadActive reads local cache without networking
 
+  Scenario: Published pack download failure keeps the bundled sample
+    Given ff_au_low_bridges_pack is enabled
+    And the local cache is seeded from the bundled AU sample
+    And the remote au-low-bridges download fails
+    When the pack repository refreshes from AuLowBridgesPack.remoteManifest
+    Then the cache remains at the bundled sample version
+    And loadActive still returns the bundled sample bridges
+
+  Scenario: NSW TfNSW pack rows parse with published clearance and source
+    Given a bridges JSON row from NSW TfNSW State Roads Vertical Clearances
+    When Truckie verifies and parses the pack JSON
+    Then the BridgePoint keeps the published clearanceHeightM and TfNSW source
+    And missing lga or weightRestriction stay null
+
   # ATNA-72 — cross-channel refresh must not wipe curated dogfood rows.
-  Scenario: Thinner OSS 0.1.0 does not clobber curated 0.8.0-sample
+  Scenario: Thinner OSS pack does not clobber curated 0.8.0-sample
     Given ff_au_low_bridges_pack is enabled
     And the local cache holds curated bootstrap "0.8.0-sample"
-    And the remote OSS pack is version "0.1.0" with fewer bridges than bootstrap
+    And the remote OSS pack is version "0.2.0" with fewer bridges than bootstrap
     When the pack repository refreshes from AuLowBridgesPack.remoteManifest
     Then PackChannel treats bootstrap as CURATED_SAMPLE and remote as PUBLIC_OSS
     And BridgePackMerge merges by id instead of full replace

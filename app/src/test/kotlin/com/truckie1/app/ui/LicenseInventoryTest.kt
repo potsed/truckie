@@ -53,6 +53,7 @@ class LicenseInventoryTest {
         assertTrue(blob.contains("tmr") || blob.contains("structure clearances"))
         assertTrue(blob.contains("bcc") || blob.contains("brisbane city"))
         assertTrue(blob.contains("queensland rail") || blob.contains("railbridges"))
+        assertTrue(blob.contains("transport for nsw") || blob.contains("tfnsw"))
     }
 
     @Test

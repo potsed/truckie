@@ -27,6 +27,7 @@ In-app: **Settings → Licenses** (`ff_licenses_page`, defaults **on**). Gherkin
 | TMR Structure Clearances in Queensland | CC BY 3.0 Australia | © The State of Queensland (Department of Transport and Main Roads) |
 | Brisbane City Council Road Height Restrictions | CC BY 4.0 | © Brisbane City Council |
 | Queensland Rail SEQ low rail bridges | Unverified (website source) | © Queensland Rail |
+| Transport for NSW State Roads Vertical Clearances | CC BY 4.0 | © Transport for NSW |
 | AndroidX / Jetpack Compose / Material3 / Room / Navigation / DataStore | Apache-2.0 | Copyright The Android Open Source Project |
 | Google Play Services Location | Play services ToS | Copyright Google LLC |
 | Kotlin / kotlinx.coroutines | Apache-2.0 | Copyright JetBrains s.r.o. and Kotlin contributors |

@@ -84,6 +84,31 @@ class QldTmrBccClearancesTest {
     }
 
     @Test
+    fun nswTfnswRowsStayVisibleWhenQldOpenFlagsAreOff() {
+        val nsw = BridgePoint(
+            id = "NSW_TFNSW_29_0000001",
+            name = "TOM UGLY'S BR., N/B",
+            latitude = -34.0011,
+            longitude = 151.1145,
+            clearanceHeightM = 4.56,
+            clearanceStatus = BridgeClearanceStatus.VERIFIED,
+            clearanceProvider = "nsw_tfnsw_vertical_clearances",
+            passage = BridgePassage.UNDER,
+            state = "NSW",
+        )
+        val off = LocalFeatureFlags(
+            mapOf(
+                FlagKeys.BRIDGE_MARKERS to true,
+                FlagKeys.QUEENSLAND_RAIL_CLEARANCES to false,
+                FlagKeys.TMR_STRUCTURE_CLEARANCES to false,
+                FlagKeys.BCC_ROAD_HEIGHT_RESTRICTIONS to false,
+            ),
+        )
+        val visible = QldOpenClearances.visibleBridges(listOf(nsw), off)
+        assertEquals(listOf(nsw.id), visible.map { it.id })
+    }
+
+    @Test
     fun tmrFlagOnShowsVerifiedPublishedHeights() {
         val bridges = BridgeMarkersCatalog.loadFromAssets(RuntimeEnvironment.getApplication())
         val on = LocalFeatureFlags(
