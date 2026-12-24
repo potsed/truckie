@@ -1,5 +1,6 @@
 package com.truckie1.app.ui
 
+import com.truckie1.app.packs.PackFileVerifier
 import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
 import org.junit.Assert.assertEquals
@@ -25,16 +26,17 @@ class AuLowBridgesPackTest {
     fun flagKeyAndRemoteManifest() {
         assertEquals("ff_au_low_bridges_pack", FlagKeys.AU_LOW_BRIDGES_PACK)
         assertEquals("ff_au_low_bridges_pack", AuLowBridgesPack.FLAG_KEY)
-        assertEquals("0.1.0", AuLowBridgesPack.REMOTE_VERSION)
+        assertEquals("0.2.0", AuLowBridgesPack.REMOTE_VERSION)
+        assertTrue(AuLowBridgesPack.DEFAULT_ENABLED)
         assertTrue(AuLowBridgesPack.DOWNLOAD_URL.startsWith("https://"))
         assertTrue(AuLowBridgesPack.DOWNLOAD_URL.contains("au-low-bridges-dataset"))
-        assertTrue(AuLowBridgesPack.DOWNLOAD_URL.contains("au-low-bridges-0.1.0.json"))
+        assertTrue(AuLowBridgesPack.DOWNLOAD_URL.contains("au-low-bridges-0.2.0.json"))
         val manifest = AuLowBridgesPack.remoteManifest()
         assertEquals("AU", manifest.region)
-        assertEquals("0.1.0", manifest.version)
+        assertEquals("0.2.0", manifest.version)
         assertEquals(AuLowBridgesPack.DOWNLOAD_URL, manifest.downloadUrl)
         assertTrue(
-            "Public 0.1.0 must fetch/merge over bootstrap 0.8.0-sample",
+            "Public 0.2.0 must fetch/merge over bootstrap 0.8.0-sample",
             BridgePackVersions.isNewer(
                 AuLowBridgesPack.REMOTE_VERSION,
                 CachedBridgePackRepository.BOOTSTRAP_VERSION,
@@ -117,6 +119,62 @@ class AuLowBridgesPackTest {
     }
 
     @Test
+    fun parsesNswTfnswRowWithoutInventing() {
+        val json = """
+            [
+              {
+                "id": "NSW_TFNSW_29_0000001",
+                "name": "TOM UGLY'S BR., N/B",
+                "lat": -34.0011,
+                "lng": 151.1145,
+                "state": "NSW",
+                "lga": null,
+                "roadUnder": "Princes Highway",
+                "roadOver": "OVER GEORGE'S RIVER",
+                "clearanceHeightM": 4.56,
+                "passage": "under",
+                "clearanceStatus": "verified",
+                "clearanceSourceId": "29/0000001",
+                "clearanceProvider": "nsw_tfnsw_vertical_clearances",
+                "weightRestriction": null,
+                "source": {
+                  "name": "Transport for NSW — NSW State Roads Vertical Clearances",
+                  "url": "https://opendata.transport.nsw.gov.au/dataset/nsw-state-roads-vertical-clearances",
+                  "retrievedAt": "2026-12-24"
+                }
+              }
+            ]
+        """.trimIndent()
+        val verified = PackFileVerifier.verifyBridgePackJson(json).getOrThrow()
+        assertEquals(1, verified.size)
+        val b = verified[0]
+        assertEquals("NSW", b.state)
+        assertEquals(4.56, b.clearanceHeightM!!, 0.0)
+        assertEquals("Princes Highway", b.roadUnder)
+        assertNull(b.lga)
+        assertNull(b.weightRestriction)
+        assertEquals("Transport for NSW — NSW State Roads Vertical Clearances", b.source!!.name)
+        assertEquals("2026-12-24", b.source!!.retrievedAt)
+    }
+
+    @Test
+    fun failedDownloadKeepsBundledSample() {
+        val context = RuntimeEnvironment.getApplication()
+        val dir = File(context.filesDir, "au_low_bridges_fail_${System.nanoTime()}")
+        val repo = CachedBridgePackRepository(
+            context = context,
+            downloader = NoOpBridgePackDownloader,
+            cacheDir = dir,
+        )
+        val seeded = repo.loadActive()
+        val result = repo.refresh(AuLowBridgesPack.remoteManifest())
+        assertTrue(result is BridgePackRefreshResult.Failed)
+        assertEquals(CachedBridgePackRepository.BOOTSTRAP_VERSION, repo.cachedVersion())
+        assertEquals(seeded.bridges.size, repo.loadActive().bridges.size)
+        assertEquals(BridgePackSource.BUNDLED_SAMPLE, seeded.source)
+    }
+
+    @Test
     fun urlDownloaderRequiresHttps() {
         val downloader = UrlBridgePackDownloader()
         val bad = downloader.download(
@@ -167,9 +225,9 @@ class AuLowBridgesPackTest {
         val result = repo.refresh(AuLowBridgesPack.remoteManifest())
         assertTrue(result is BridgePackRefreshResult.Updated)
         assertEquals(1, counting.downloadCount)
-        assertEquals("0.1.0", repo.cachedVersion())
+        assertEquals("0.2.0", repo.cachedVersion())
         val active = repo.loadActive()
-        assertEquals("0.1.0", active.manifest.version)
+        assertEquals("0.2.0", active.manifest.version)
         // Merge preserves curated bootstrap; OSS row overlays by id.
         assertTrue(active.bridges.size >= curatedCount)
         val oss = active.bridges.first { it.id == "qld-oss-1" }

@@ -30,7 +30,7 @@ class BridgePackMergeTest {
                 downloadUrl = AuLowBridgesPack.DOWNLOAD_URL,
             ),
         )
-        assertEquals(PackChannel.PUBLIC_OSS, PackChannel.of("0.1.0"))
+        assertEquals(PackChannel.PUBLIC_OSS, PackChannel.of(AuLowBridgesPack.REMOTE_VERSION))
         assertEquals(PackChannel.PUBLISHED, PackChannel.of("1.1.0"))
         assertEquals(PackChannel.PUBLISHED, PackChannel.of("2.0.0"))
     }

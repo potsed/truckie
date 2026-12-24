@@ -432,6 +432,11 @@ class TruckieApp : Application() {
         PackReadyCompleteCatalog.seedDefault(featureFlags)
         PackFreeSpaceCatalog.seedDefault(featureFlags)
         PackUpdateScheduleCatalog.seedDefault(featureFlags)
+        // ATNA-198: live AU low-bridges pack — defaults on (prod + debug).
+        featureFlags.seedIfAbsent(
+            FlagKeys.AU_LOW_BRIDGES_PACK,
+            AuLowBridgesPack.DEFAULT_ENABLED,
+        )
         // ATNA-132: vehicle e-TAG serial field — defaults on.
         featureFlags.seedIfAbsent(
             FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,
@@ -519,7 +524,6 @@ class TruckieApp : Application() {
             featureFlags.seedIfAbsent(FlagKeys.BCC_ROAD_HEIGHT_RESTRICTIONS, true)
             featureFlags.seedIfAbsent(FlagKeys.VEHICLE_HEIGHT_BRIDGE_FILTER, true)
             featureFlags.seedIfAbsent(FlagKeys.BRIDGE_PASSAGE, true)
-            featureFlags.seedIfAbsent(FlagKeys.AU_LOW_BRIDGES_PACK, true)
             // Demo mode stays off unless persisted / Settings opt-in.
             if (DemoModeCatalog.ENABLED_BY_DEFAULT_IN_DEBUG) {
                 featureFlags.seedIfAbsent(FlagKeys.DEMO_MODE, true)

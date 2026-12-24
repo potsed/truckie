@@ -175,9 +175,10 @@ object FlagKeys {
     const val BRIDGE_PASSAGE = "ff_bridge_passage"
 
     /**
-     * Consume the public AU low-bridges JSON pack (ATNA-50) as Truckie's source
-     * pack — local-first refresh from GitHub Release assets when newer.
-     * Shared full schema with potsed/au-low-bridges (no thinner parallel).
+     * Consume the public AU low-bridges JSON pack (ATNA-50 / ATNA-198) as Truckie's
+     * source pack — local-first refresh from GitHub Release assets when newer.
+     * Shared full schema with potsed/au-low-bridges-dataset (no thinner parallel).
+     * Defaults on.
      */
     const val AU_LOW_BRIDGES_PACK = "ff_au_low_bridges_pack"
 

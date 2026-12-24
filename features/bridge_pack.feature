@@ -50,7 +50,7 @@ Feature: Downloadable Australia bridge pack
   Scenario: OSS refresh merges into curated bootstrap instead of clobbering
     Given ff_bridge_markers is enabled
     And the local pack cache is seeded at version "0.8.0-sample" with curated CBD QR TMR BCC rows
-    And a remote PUBLIC_OSS manifest advertises version "0.1.0" with a thinner bridges JSON
+    And a remote PUBLIC_OSS manifest advertises version "0.2.0" with a thinner bridges JSON
     When the pack repository refreshes
     Then BridgePackMerge applies a merge-by-id overlay
     And curated bootstrap bridge ids remain in the on-device cache
