@@ -78,6 +78,7 @@ fun ColumnScope.ViewStopScreen(
             StopKind.PICKUP_LOAD -> stringResource(
                 if (cabView) R.string.stop_kind_pickup_cabview else R.string.stop_kind_pickup_load,
             )
+
             StopKind.DROP_OFF_UNLOAD -> stringResource(
                 if (cabView) {
                     R.string.stop_kind_drop_off_cabview
@@ -133,6 +134,9 @@ fun ColumnScope.EditStopScreen(
     installedAddressPackStates: Set<String> = emptySet(),
     featureFlags: com.truckie1.flags.FeatureFlags? = null,
     onRequestAddressPackState: ((String) -> Unit)? = null,
+    installedAddressTileIds: Set<String> = emptySet(),
+    addressTileCatalog: com.truckie1.app.trips.AddressTileCatalog? = null,
+    onRequestAddressPackTile: ((String) -> Unit)? = null,
 ) {
     val cabView = LocalCabViewEnabled.current
     var query by remember(state.address) { mutableStateOf(state.address) }
@@ -222,7 +226,26 @@ fun ColumnScope.EditStopScreen(
             )
         }
     }
-    if (missingPackState != null && onRequestAddressPackState != null) {
+    val missingTileId = featureFlags?.let { flags ->
+        val suggestion = state.selectedSuggestion
+            ?: suggestions.firstOrNull { it.isVerified }
+        suggestion?.let {
+            com.truckie1.app.trips.MissingAddressPackPrompt.missingTileForSuggestion(
+                suggestion = it,
+                catalog = addressTileCatalog,
+                installedTileIds = installedAddressTileIds,
+                flags = flags,
+            )
+        }
+    }
+    if (missingTileId != null && onRequestAddressPackTile != null) {
+        Spacer(modifier = Modifier.height(8.dp))
+        MissingAddressPackPromptRow(
+            state = missingTileId,
+            onDownload = { onRequestAddressPackTile(missingTileId) },
+            message = com.truckie1.app.trips.MissingAddressPackPrompt.TILE_PROMPT_MESSAGE,
+        )
+    } else if (missingPackState != null && onRequestAddressPackState != null) {
         Spacer(modifier = Modifier.height(8.dp))
         MissingAddressPackPromptRow(
             state = missingPackState,

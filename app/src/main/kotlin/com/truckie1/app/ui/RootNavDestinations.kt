@@ -11,9 +11,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import com.truckie1.app.AndroidAutoGate
 import com.truckie1.app.R
 import com.truckie1.app.TruckieApp
-import com.truckie1.app.AndroidAutoGate
 import com.truckie1.app.profiles.HomeVehicleSummary
 import com.truckie1.app.profiles.VehicleFormParser
 import com.truckie1.app.routing.ActiveTourPath
@@ -180,6 +180,7 @@ internal fun ColumnScope.TripStopsRoute(
                         )
                         bindList()
                     }
+
                     is OptimizeResult.Blocked -> onBlocked(result.reason)
                 }
             }
@@ -332,6 +333,7 @@ internal fun ColumnScope.AddStopRoute(
                 ) {
                     is com.truckie1.app.trips.VerifiedRouteStopBuilder.Result.Err ->
                         Toast.makeText(context, built.message, Toast.LENGTH_SHORT).show()
+
                     is com.truckie1.app.trips.VerifiedRouteStopBuilder.Result.Ok -> {
                         app.routeSession.addStop(built.stop)
                         Toast.makeText(
@@ -349,6 +351,9 @@ internal fun ColumnScope.AddStopRoute(
             installedAddressPackStates = app.installedAddressPackStates(),
             featureFlags = app.featureFlags,
             onRequestAddressPackState = { state -> app.requestAddressPackState(state) },
+            installedAddressTileIds = app.addressTileSelectionStore.installedTileIds(),
+            addressTileCatalog = app.cachedAddressTileCatalog(),
+            onRequestAddressPackTile = { tileId -> app.requestAddressPackTiles(listOf(tileId)) },
         )
         return
     }
@@ -388,6 +393,7 @@ internal fun ColumnScope.AddStopRoute(
             ) {
                 is StopFormParser.Result.Err ->
                     Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()
+
                 is StopFormParser.Result.Ok -> {
                     app.tripSession.addStop(result.stop)
                     Toast.makeText(
@@ -478,6 +484,7 @@ internal fun ColumnScope.EditStopRoute(
             ) {
                 is com.truckie1.app.trips.VerifiedRouteStopBuilder.Result.Err ->
                     Toast.makeText(context, built.message, Toast.LENGTH_SHORT).show()
+
                 is com.truckie1.app.trips.VerifiedRouteStopBuilder.Result.Ok -> {
                     app.routeSession.updateStop(built.stop.copy(cargo = existing.cargo))
                     Toast.makeText(
@@ -494,6 +501,9 @@ internal fun ColumnScope.EditStopRoute(
         installedAddressPackStates = app.installedAddressPackStates(),
         featureFlags = app.featureFlags,
         onRequestAddressPackState = { state -> app.requestAddressPackState(state) },
+        installedAddressTileIds = app.addressTileSelectionStore.installedTileIds(),
+        addressTileCatalog = app.cachedAddressTileCatalog(),
+        onRequestAddressPackTile = { tileId -> app.requestAddressPackTiles(listOf(tileId)) },
     )
 }
 
@@ -563,6 +573,7 @@ internal fun VehicleEditRoute(
             ) {
                 is VehicleFormParser.Result.Err ->
                     Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()
+
                 is VehicleFormParser.Result.Ok -> {
                     app.vehicleProfiles.save(result.vehicle)
                     Toast.makeText(

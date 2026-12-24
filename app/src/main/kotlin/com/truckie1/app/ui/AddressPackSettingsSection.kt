@@ -29,11 +29,11 @@ object AddressPackSettingsCatalog {
 
     fun shouldShow(flags: FeatureFlags?): Boolean {
         if (flags == null) return false
+        if (com.truckie1.app.trips.TiledAddressPackCatalog.isEnabled(flags)) return false
         return NearestAddressPackCatalog.shouldOfferOnDemandPacks(flags)
     }
 
-    fun rowTestTag(state: String): String =
-        "settings_address_pack_${state.trim().uppercase()}"
+    fun rowTestTag(state: String): String = "settings_address_pack_${state.trim().uppercase()}"
 }
 
 @Composable
@@ -90,6 +90,7 @@ fun MissingAddressPackPromptRow(
     state: String,
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
+    message: String = com.truckie1.app.trips.MissingAddressPackPrompt.messageFor(state),
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -98,7 +99,7 @@ fun MissingAddressPackPromptRow(
             .testTag(com.truckie1.app.trips.MissingAddressPackPrompt.TEST_TAG),
     ) {
         Text(
-            text = com.truckie1.app.trips.MissingAddressPackPrompt.messageFor(state),
+            text = message,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),

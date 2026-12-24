@@ -42,235 +42,273 @@ class AddressPackImportWorker(
      */
     override suspend fun getForegroundInfo(): ForegroundInfo = createForegroundInfo(progressLabel = "…")
 
-    override suspend fun doWork(): Result =
-        withContext(Dispatchers.IO) {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
-            val app =
-                applicationContext as? TruckieApp
-                    ?: return@withContext Result.failure()
-            if (!OwnedAddressPack.isEnabled(app.featureFlags)) {
-                return@withContext Result.success()
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        val app =
+            applicationContext as? TruckieApp
+                ?: return@withContext Result.failure()
+        if (!OwnedAddressPack.isEnabled(app.featureFlags)) {
+            return@withContext Result.success()
+        }
+        runCatching { setForeground(createForegroundInfo(progressLabel = "0/8")) }
+        val repo =
+            app.addressPackRepository
+                ?: CachedAddressPackRepository(
+                    context = applicationContext,
+                    downloader = OwnedAddressPack.downloaderFor(app.featureFlags),
+                ).also { app.bindAddressPackRepository(it) }
+        val locationSource = app.addressPackImportLocation
+        // Project Butter: reuse TruckieApp shared store when flagged — never close it.
+        val shared = AddressPackSharedStoreCatalog.isEnabled(app.featureFlags)
+        val store =
+            if (shared) {
+                app.sharedAddressPackSqlite()
+            } else {
+                AddressPackSqliteStore.open(
+                    applicationContext,
+                    ftsEnabled = AddressPackFtsCatalog.isEnabled(app.featureFlags),
+                )
             }
-            runCatching { setForeground(createForegroundInfo(progressLabel = "0/8")) }
-            val repo =
-                app.addressPackRepository
-                    ?: CachedAddressPackRepository(
-                        context = applicationContext,
-                        downloader = OwnedAddressPack.downloaderFor(app.featureFlags),
-                    ).also { app.bindAddressPackRepository(it) }
-            val locationSource = app.addressPackImportLocation
-            // Project Butter: reuse TruckieApp shared store when flagged — never close it.
-            val shared = AddressPackSharedStoreCatalog.isEnabled(app.featureFlags)
-            val store =
-                if (shared) {
-                    app.sharedAddressPackSqlite()
-                } else {
-                    AddressPackSqliteStore.open(
-                        applicationContext,
-                        ftsEnabled = AddressPackFtsCatalog.isEnabled(app.featureFlags),
-                    )
-                }
-            try {
-                // FTS upgrade backfill stays on the import IO thread — never Application /
-                // Compose construction (maphome_sqlite_anr / #130).
-                store.ensureFtsBackfillIfNeeded()
-                val catalogSpecs = OwnedAddressPack.statePackSpecs()
-                // Sync prefs installed mirror from SQLite (IO thread — not main).
-                app.addressPackSelectionStore.syncInstalled(store.importedStates())
-                val specs = resolveImportSpecs(app, catalogSpecs)
-                val plan =
-                    AddressPackImportPlanner.plan(
-                        specs = specs,
-                        completedVersions = store.completedVersions(),
-                        checkpoints = store.allCheckpoints(),
-                        location = locationSource.lastKnownLocation(),
-                        registrationState = locationSource.registrationState(),
-                    )
-                val bytesTotal = OwnedAddressPack.aggregateCompressedBytes(specs)
-                val completedSpecs =
-                    specs.filter { spec ->
-                        plan.pending.none { pending ->
-                            pending.state.equals(spec.state, ignoreCase = true)
-                        }
-                    }
-                val alreadyBytes = completedSpecs.mapNotNull { it.expectedCompressedBytes }.sum()
-                app.addressPackImport.begin(plan.totalStates, bytesTotal = bytesTotal)
-                if (plan.alreadyComplete > 0) {
-                    app.addressPackImport.stateCompleted(
-                        completedStates = plan.alreadyComplete,
-                        totalStates = plan.totalStates,
-                    )
-                    if (bytesTotal != null) {
-                        app.addressPackImport.bytesProgress(alreadyBytes)
-                    }
-                }
-                if (plan.pending.isEmpty()) {
-                    if (PackReadyCompleteCatalog.isEnabled(app.featureFlags)) {
-                        val planned = specs.map { it.state }
-                        val target = specs.firstOrNull()?.remoteVersion.orEmpty()
-                        if (!PackReadiness.plannedStatesReady(
-                                plannedStates = planned,
-                                completedVersions = store.completedVersions(),
-                                targetVersion = target,
+        try {
+            // FTS upgrade backfill stays on the import IO thread — never Application /
+            // Compose construction (maphome_sqlite_anr / #130).
+            store.ensureFtsBackfillIfNeeded()
+            if (TiledAddressPackCatalog.isEnabled(app.featureFlags)) {
+                val cacheDir = java.io.File(
+                    applicationContext.filesDir,
+                    CachedAddressPackRepository.CACHE_DIR_NAME,
+                )
+                val catalog = AddressTileCatalogLoader.loadOrDownload(cacheDir)
+                app.bindAddressTileCatalog(catalog)
+                if (catalog != null && catalog.tiles.isNotEmpty()) {
+                    app.addressTileSelectionStore.syncInstalled(store.importedTileIds())
+                    val outcome = AddressTileImportRunner.run(
+                        app = app,
+                        repo = repo,
+                        store = store,
+                        catalog = catalog,
+                        isStopped = { isStopped },
+                        onTileStarted = { tileId, completed, total ->
+                            app.addressPackImport.stateStarted(
+                                state = tileId,
+                                completedStates = completed,
+                                totalStates = total,
                             )
-                        ) {
-                            app.addressPackImport.markFailed(
-                                failedState = null,
-                                completedStates = plan.alreadyComplete,
-                                totalStates = plan.totalStates,
-                            )
-                            return@withContext markedFailedWorkResult()
-                        }
-                    }
-                    app.addressPackImport.markDone(plan.totalStates)
-                    return@withContext Result.success()
-                }
-                // Keep FGS text in sync with SQLite checkpoint row progress (long imports).
-                val removeProgressListener =
-                    app.addressPackImport.addListener {
-                        val label = app.addressPackImport.snapshot.progressLabel()
-                        runCatching {
-                            val nm =
-                                applicationContext.getSystemService(Context.NOTIFICATION_SERVICE)
-                                    as NotificationManager
-                            nm.notify(
-                                NOTIFICATION_ID,
-                                buildNotification(progressLabel = label),
-                            )
-                        }
-                    }
-                val throttle =
-                    AddressPackImportThrottle(
-                        enabled = AddressPackImportThrottleCatalog.isEnabled(app.featureFlags),
-                        signals = {
-                            val battery = BatteryImportReader.read(applicationContext)
-                            AddressPackImportThrottleSignals(
-                                nowMs = app.userInteractionClock.nowElapsedMs(),
-                                lastUserInteractionMs = app.userInteractionClock.lastInteractionElapsedMs,
-                                powerSaveMode = battery.powerSaveMode,
-                                charging = battery.charging,
-                                batteryPercent = battery.batteryPercent,
+                        },
+                        onDownloadBytes = { bytes ->
+                            app.addressPackImport.bytesProgress(bytes)
+                        },
+                        onImportRows = { tile, rows ->
+                            app.addressPackImport.importRowsProgress(
+                                rowsCommitted = rows,
+                                rowsExpected = tile.recordCount,
                             )
                         },
                     )
-                try {
-                    var completed = plan.alreadyComplete
-                    var completedBytes = alreadyBytes
-                    for (spec in plan.pending) {
-                        if (isStopped) {
-                            return@withContext Result.retry()
-                        }
-                        // Yield between packs — never inside insertBatch (bulk path stays fast).
-                        throttle.yieldUntilRunnable(isStopped = { isStopped })
-                        if (isStopped) {
-                            return@withContext Result.retry()
-                        }
-                        val label = "${spec.state} · $completed/${plan.totalStates}"
-                        runCatching { setForeground(createForegroundInfo(progressLabel = label)) }
-                        app.addressPackImport.stateStarted(
-                            state = spec.state,
-                            completedStates = completed,
+                    return@withContext when (outcome) {
+                        AddressTileImportOutcome.Done -> Result.success()
+                        AddressTileImportOutcome.Retry -> Result.retry()
+                        AddressTileImportOutcome.Failed -> markedFailedWorkResult()
+                    }
+                }
+            }
+            val catalogSpecs = OwnedAddressPack.statePackSpecs()
+            // Sync prefs installed mirror from SQLite (IO thread — not main).
+            app.addressPackSelectionStore.syncInstalled(store.importedStates())
+            val specs = resolveImportSpecs(app, catalogSpecs)
+            val plan =
+                AddressPackImportPlanner.plan(
+                    specs = specs,
+                    completedVersions = store.completedVersions(),
+                    checkpoints = store.allCheckpoints(),
+                    location = locationSource.lastKnownLocation(),
+                    registrationState = locationSource.registrationState(),
+                )
+            val bytesTotal = OwnedAddressPack.aggregateCompressedBytes(specs)
+            val completedSpecs =
+                specs.filter { spec ->
+                    plan.pending.none { pending ->
+                        pending.state.equals(spec.state, ignoreCase = true)
+                    }
+                }
+            val alreadyBytes = completedSpecs.mapNotNull { it.expectedCompressedBytes }.sum()
+            app.addressPackImport.begin(plan.totalStates, bytesTotal = bytesTotal)
+            if (plan.alreadyComplete > 0) {
+                app.addressPackImport.stateCompleted(
+                    completedStates = plan.alreadyComplete,
+                    totalStates = plan.totalStates,
+                )
+                if (bytesTotal != null) {
+                    app.addressPackImport.bytesProgress(alreadyBytes)
+                }
+            }
+            if (plan.pending.isEmpty()) {
+                if (PackReadyCompleteCatalog.isEnabled(app.featureFlags)) {
+                    val planned = specs.map { it.state }
+                    val target = specs.firstOrNull()?.remoteVersion.orEmpty()
+                    if (!PackReadiness.plannedStatesReady(
+                            plannedStates = planned,
+                            completedVersions = store.completedVersions(),
+                            targetVersion = target,
+                        )
+                    ) {
+                        app.addressPackImport.markFailed(
+                            failedState = null,
+                            completedStates = plan.alreadyComplete,
                             totalStates = plan.totalStates,
                         )
-                        val result =
-                            repo.refresh(
-                                remote = spec.toManifest(),
-                                onDownloadBytes = { downloadedInPack ->
-                                    if (bytesTotal != null) {
-                                        app.addressPackImport.bytesProgress(completedBytes + downloadedInPack)
-                                    }
-                                },
-                                onImportRows = { rowsCommitted ->
-                                    app.addressPackImport.importRowsProgress(
-                                        rowsCommitted = rowsCommitted,
-                                        rowsExpected = spec.expectedRecordCount,
-                                    )
-                                    // Checkpoint yield — FullSpeed is a no-op delay.
-                                    throttle.yieldOnce()
-                                },
+                        return@withContext markedFailedWorkResult()
+                    }
+                }
+                app.addressPackImport.markDone(plan.totalStates)
+                return@withContext Result.success()
+            }
+            // Keep FGS text in sync with SQLite checkpoint row progress (long imports).
+            val removeProgressListener =
+                app.addressPackImport.addListener {
+                    val label = app.addressPackImport.snapshot.progressLabel()
+                    runCatching {
+                        val nm =
+                            applicationContext.getSystemService(Context.NOTIFICATION_SERVICE)
+                                as NotificationManager
+                        nm.notify(
+                            NOTIFICATION_ID,
+                            buildNotification(progressLabel = label),
+                        )
+                    }
+                }
+            val throttle =
+                AddressPackImportThrottle(
+                    enabled = AddressPackImportThrottleCatalog.isEnabled(app.featureFlags),
+                    signals = {
+                        val battery = BatteryImportReader.read(applicationContext)
+                        AddressPackImportThrottleSignals(
+                            nowMs = app.userInteractionClock.nowElapsedMs(),
+                            lastUserInteractionMs = app.userInteractionClock.lastInteractionElapsedMs,
+                            powerSaveMode = battery.powerSaveMode,
+                            charging = battery.charging,
+                            batteryPercent = battery.batteryPercent,
+                        )
+                    },
+                )
+            try {
+                var completed = plan.alreadyComplete
+                var completedBytes = alreadyBytes
+                for (spec in plan.pending) {
+                    if (isStopped) {
+                        return@withContext Result.retry()
+                    }
+                    // Yield between packs — never inside insertBatch (bulk path stays fast).
+                    throttle.yieldUntilRunnable(isStopped = { isStopped })
+                    if (isStopped) {
+                        return@withContext Result.retry()
+                    }
+                    val label = "${spec.state} · $completed/${plan.totalStates}"
+                    runCatching { setForeground(createForegroundInfo(progressLabel = label)) }
+                    app.addressPackImport.stateStarted(
+                        state = spec.state,
+                        completedStates = completed,
+                        totalStates = plan.totalStates,
+                    )
+                    val result =
+                        repo.refresh(
+                            remote = spec.toManifest(),
+                            onDownloadBytes = { downloadedInPack ->
+                                if (bytesTotal != null) {
+                                    app.addressPackImport.bytesProgress(completedBytes + downloadedInPack)
+                                }
+                            },
+                            onImportRows = { rowsCommitted ->
+                                app.addressPackImport.importRowsProgress(
+                                    rowsCommitted = rowsCommitted,
+                                    rowsExpected = spec.expectedRecordCount,
+                                )
+                                // Checkpoint yield — FullSpeed is a no-op delay.
+                                throttle.yieldOnce()
+                            },
+                        )
+                    when (result) {
+                        is AddressPackRefreshResult.Failed -> {
+                            app.addressPackImport.markFailed(
+                                failedState = spec.state,
+                                completedStates = completed,
+                                totalStates = plan.totalStates,
                             )
-                        when (result) {
-                            is AddressPackRefreshResult.Failed -> {
+                            // Visible Failed + Retry in Settings — do not silent-loop WorkManager.
+                            return@withContext markedFailedWorkResult()
+                        }
+
+                        else -> {
+                            val sqliteReady =
+                                !PackReadyCompleteCatalog.isEnabled(app.featureFlags) ||
+                                    store.stateVersion(spec.state) == spec.remoteVersion
+                            if (!sqliteReady) {
                                 app.addressPackImport.markFailed(
                                     failedState = spec.state,
                                     completedStates = completed,
                                     totalStates = plan.totalStates,
                                 )
-                                // Visible Failed + Retry in Settings — do not silent-loop WorkManager.
                                 return@withContext markedFailedWorkResult()
                             }
-
-                            else -> {
-                                val sqliteReady =
-                                    !PackReadyCompleteCatalog.isEnabled(app.featureFlags) ||
-                                        store.stateVersion(spec.state) == spec.remoteVersion
-                                if (!sqliteReady) {
-                                    app.addressPackImport.markFailed(
-                                        failedState = spec.state,
-                                        completedStates = completed,
-                                        totalStates = plan.totalStates,
-                                    )
-                                    return@withContext markedFailedWorkResult()
+                            completed += 1
+                            app.addressPackSelectionStore.markInstalled(spec.state)
+                            val packBytes = spec.expectedCompressedBytes
+                            if (packBytes != null) {
+                                completedBytes += packBytes
+                                if (bytesTotal != null) {
+                                    app.addressPackImport.bytesProgress(completedBytes)
                                 }
-                                completed += 1
-                                app.addressPackSelectionStore.markInstalled(spec.state)
-                                val packBytes = spec.expectedCompressedBytes
-                                if (packBytes != null) {
-                                    completedBytes += packBytes
-                                    if (bytesTotal != null) {
-                                        app.addressPackImport.bytesProgress(completedBytes)
-                                    }
-                                }
-                                app.addressPackImport.stateCompleted(
-                                    completedStates = completed,
-                                    totalStates = plan.totalStates,
-                                    currentState = spec.state,
-                                )
                             }
-                        }
-                    }
-                    val readyComplete = PackReadyCompleteCatalog.isEnabled(app.featureFlags)
-                    if (readyComplete) {
-                        val planned = specs.map { it.state }
-                        val target = specs.firstOrNull()?.remoteVersion.orEmpty()
-                        if (!PackReadiness.plannedStatesReady(
-                                plannedStates = planned,
-                                completedVersions = store.completedVersions(),
-                                targetVersion = target,
-                            )
-                        ) {
-                            app.addressPackImport.markFailed(
-                                failedState = null,
+                            app.addressPackImport.stateCompleted(
                                 completedStates = completed,
                                 totalStates = plan.totalStates,
+                                currentState = spec.state,
                             )
-                            return@withContext markedFailedWorkResult()
                         }
                     }
-                    app.addressPackImport.markDone(plan.totalStates)
-                    // Settings may have requested more packs while this run finished.
-                    if (hasPendingRequested(app, store)) {
-                        enqueue(applicationContext, replace = false)
+                }
+                val readyComplete = PackReadyCompleteCatalog.isEnabled(app.featureFlags)
+                if (readyComplete) {
+                    val planned = specs.map { it.state }
+                    val target = specs.firstOrNull()?.remoteVersion.orEmpty()
+                    if (!PackReadiness.plannedStatesReady(
+                            plannedStates = planned,
+                            completedVersions = store.completedVersions(),
+                            targetVersion = target,
+                        )
+                    ) {
+                        app.addressPackImport.markFailed(
+                            failedState = null,
+                            completedStates = completed,
+                            totalStates = plan.totalStates,
+                        )
+                        return@withContext markedFailedWorkResult()
                     }
-                    Result.success()
-                } finally {
-                    removeProgressListener()
                 }
-            } catch (t: Throwable) {
-                val snap = app.addressPackImport.snapshot
-                app.addressPackImport.markFailed(
-                    failedState = snap.currentState ?: snap.failedState,
-                    completedStates = snap.completedStates,
-                    totalStates = snap.totalStates.coerceAtLeast(1),
-                )
-                markedFailedWorkResult()
+                app.addressPackImport.markDone(plan.totalStates)
+                // Settings may have requested more packs while this run finished.
+                if (hasPendingRequested(app, store)) {
+                    enqueue(applicationContext, replace = false)
+                }
+                Result.success()
             } finally {
-                // Never close the process-shared store (ATNA Butter shared sqlite).
-                if (!shared) {
-                    store.close()
-                }
+                removeProgressListener()
+            }
+        } catch (t: Throwable) {
+            val snap = app.addressPackImport.snapshot
+            app.addressPackImport.markFailed(
+                failedState = snap.currentState ?: snap.failedState,
+                completedStates = snap.completedStates,
+                totalStates = snap.totalStates.coerceAtLeast(1),
+            )
+            markedFailedWorkResult()
+        } finally {
+            // Never close the process-shared store (ATNA Butter shared sqlite).
+            if (!shared) {
+                store.close()
             }
         }
+    }
 
     private fun resolveImportSpecs(
         app: TruckieApp,
@@ -304,11 +342,10 @@ class AddressPackImportWorker(
         return requested.any { state -> completed[state] != version }
     }
 
-    private fun markedFailedWorkResult(): Result =
-        when (AddressPackImportWorkerFailurePolicy.WORK_RESULT_ON_MARKED_FAILED) {
-            AddressPackImportWorkerFailurePolicy.WorkResult.Failure -> Result.failure()
-            AddressPackImportWorkerFailurePolicy.WorkResult.Retry -> Result.retry()
-        }
+    private fun markedFailedWorkResult(): Result = when (AddressPackImportWorkerFailurePolicy.WORK_RESULT_ON_MARKED_FAILED) {
+        AddressPackImportWorkerFailurePolicy.WorkResult.Failure -> Result.failure()
+        AddressPackImportWorkerFailurePolicy.WorkResult.Retry -> Result.retry()
+    }
 
     private fun createForegroundInfo(progressLabel: String): ForegroundInfo {
         ensureImportChannel()

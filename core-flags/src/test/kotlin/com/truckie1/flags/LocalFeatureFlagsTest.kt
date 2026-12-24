@@ -472,4 +472,24 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.PACK_ATOMIC_INSTALL, true)
         assertTrue(flags.isEnabled(FlagKeys.PACK_ATOMIC_INSTALL))
     }
+
+    @Test
+    fun tiledAddressPacksFlagKey() {
+        assertTrue(FlagKeys.TILED_ADDRESS_PACKS == "ff_tiled_address_packs")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.TILED_ADDRESS_PACKS))
+        flags.setEnabled(FlagKeys.TILED_ADDRESS_PACKS, true)
+        assertTrue(flags.isEnabled(FlagKeys.TILED_ADDRESS_PACKS))
+    }
+
+    @Test
+    fun addressPackDownloadNoticeFlagKey() {
+        assertTrue(
+            FlagKeys.ADDRESS_PACK_DOWNLOAD_NOTICE == "ff_address_pack_download_notice",
+        )
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.ADDRESS_PACK_DOWNLOAD_NOTICE))
+        flags.setEnabled(FlagKeys.ADDRESS_PACK_DOWNLOAD_NOTICE, true)
+        assertTrue(flags.isEnabled(FlagKeys.ADDRESS_PACK_DOWNLOAD_NOTICE))
+    }
 }
