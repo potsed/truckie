@@ -298,6 +298,7 @@ fun TruckieRootApp(
                             selectedVehicle = remember(demoRevision) {
                                 app.vehicleProfiles.activeRego?.let { app.vehicleProfiles.findByRego(it) }
                             },
+                            pathRouter = remember(demoRevision) { app.pathRouter() },
                             themeAppearanceStore = app.themeAppearanceStore,
                             addressPackImportSnapshot = addressPackImportSnapshot,
                             onRetryAddressPackImport = { app.retryAddressPackImport() },

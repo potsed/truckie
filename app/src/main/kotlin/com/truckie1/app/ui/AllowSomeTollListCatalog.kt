@@ -11,9 +11,9 @@ import java.util.Locale
  * Gated by existing [TollsCatalog] (`ff_tolls`) and [TollRoadCatalog]
  * (`ff_au_toll_roads_pack`). Prices are pack `amountAud` for the selected
  * vehicle's Linkt class — missing amounts stay Unavailable. Distance around
- * the toll is the kilometre length of an official open centreline path on a
- * linked pack position, or the great-circle chain of two or more linked
- * positions. A single point, closed outline, or missing path → Unavailable.
+ * the toll is the extra Valhalla kilometres of leaving the toll and rejoining,
+ * minus travelling the toll between the same two official pack points.
+ * Unresolved distances stay Unavailable. Corridor length is not used.
  *
  * Gherkin: features/allow_some_toll_list.feature
  */
@@ -22,7 +22,6 @@ object AllowSomeTollListCatalog {
     const val UNAVAILABLE: String = "Unavailable"
     const val DISTANCE_UNIT: String = "km"
     const val VALUE_COLUMN_WIDTH_MULTIPLIER: Int = 4
-    const val MIN_GEOMETRY_POINTS: Int = 2
 
     data class Row(
         val roadId: String,
@@ -43,6 +42,7 @@ object AllowSomeTollListCatalog {
         preference: TollPreference,
         pack: TollRoadPack?,
         vehicle: Vehicle?,
+        detourDistanceLabels: Map<String, String> = emptyMap(),
     ): List<Row> {
         if (!shouldShow(flags, preference) || pack == null) return emptyList()
         val vehicleClass = TollVehicleClassPolicy.linktClass(vehicle)
@@ -53,7 +53,9 @@ object AllowSomeTollListCatalog {
                     tollPointId = point.id,
                     name = displayName(road.name, point.name),
                     priceLabel = priceLabel(point, vehicleClass),
-                    distanceLabel = distanceLabel(road, point),
+                    distanceLabel = detourDistanceLabels[
+                        AllowSomeTollDetourPolicy.rowKey(road.id, point.id),
+                    ] ?: UNAVAILABLE,
                 )
             }
         }
@@ -78,48 +80,6 @@ object AllowSomeTollListCatalog {
             peak != null && offPeak != null -> "${formatAud(peak)} / ${formatAud(offPeak)}"
             else -> (peak ?: offPeak ?: fees.first().amountAud)?.let { formatAud(it) } ?: UNAVAILABLE
         }
-    }
-
-    private fun distanceLabel(road: TollRoad, point: TollPoint): String {
-        val ids = buildList {
-            point.positionId?.let { add(it) }
-            addAll(point.positionIds)
-        }.distinct()
-        val positions = ids.mapNotNull { id -> road.positions.firstOrNull { it.id == id } }
-        val openPaths = positions.map { it.path }.filter { isOpenCentreline(it) }
-        val km = when {
-            openPaths.size == 1 -> pathKm(openPaths.single())
-
-            openPaths.isEmpty() && positions.size >= MIN_GEOMETRY_POINTS ->
-                chainKm(positions.map { TollPathPoint(it.latitude, it.longitude) })
-
-            else -> null
-        }
-        return km?.let { String.format(Locale.US, "%.1f %s", it, DISTANCE_UNIT) } ?: UNAVAILABLE
-    }
-
-    private fun isOpenCentreline(path: List<TollPathPoint>): Boolean {
-        if (path.size < MIN_GEOMETRY_POINTS) return false
-        val first = path.first()
-        val last = path.last()
-        return first.latitude != last.latitude || first.longitude != last.longitude
-    }
-
-    private fun pathKm(path: List<TollPathPoint>): Double = chainKm(path)
-
-    private fun chainKm(points: List<TollPathPoint>): Double {
-        var km = 0.0
-        for (i in 0 until points.lastIndex) {
-            val from = points[i]
-            val to = points[i + 1]
-            km += BridgeMarkersVisibility.distanceKm(
-                from.latitude,
-                from.longitude,
-                to.latitude,
-                to.longitude,
-            )
-        }
-        return km
     }
 
     private fun formatAud(amount: Double): String = String.format(Locale.US, "$%.2f", amount)

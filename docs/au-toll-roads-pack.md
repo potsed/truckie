@@ -18,12 +18,20 @@ app configurations.
 Valhalla `use_tolls` (ATNA-7 / #93) covers Avoid all / Allow some MVP / Allow all.
 Allow some Settings lists pack toll points with the selected vehicle's published
 price and the kilometre distance around that toll
-(`features/allow_some_toll_list.feature`). Distance uses official pack geometry
-only: an open OSM centreline `path` on a linked position, otherwise the
-great-circle chain of two or more linked positions. A single gantry, a
-Nominatim centroid, a closed outline, or an approximate map point has no
-length, so the row shows **Unavailable**. Missing class amounts also show
-**Unavailable**. There is still no per-road allowlist wired into
+(`features/allow_some_toll_list.feature`). Distance around the toll is **not**
+the length of the toll road. It is the extra kilometres of leaving the toll
+and rejoining after the toll point, minus travelling the toll between those
+same two points. The two points come from official pack geometry: the first
+and last vertices of exactly one open centreline `path`, otherwise the first
+and last of two or more linked pack positions. Both lengths are in-app
+Valhalla routes for the selected vehicle (allow tolls, then avoid tolls).
+Valhalla may travel those two points in either order so the on-toll route
+follows the pack centreline. If Avoid all stays on the toll, the around
+route excludes that pack corridor so Valhalla can leave and rejoin.
+A single gantry, centroid, closed outline, approximate map point, stub route,
+blocked route, a corridor Valhalla cannot leave, or an avoid-toll route that
+is not longer than the on-toll route shows **Unavailable**. Missing class
+amounts also show **Unavailable**. There is still no per-road allowlist wired into
 Valhalla. This pack supplies:
 
 - Road identity + map positions (OSM gantries / corridors)

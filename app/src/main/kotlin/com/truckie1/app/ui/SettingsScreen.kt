@@ -17,6 +17,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,8 +43,10 @@ import com.truckie1.app.settings.TollPreferenceRepository
 import com.truckie1.app.trips.AddressPackImportSnapshot
 import com.truckie1.flags.LocalFeatureFlags
 import com.truckie1.profiles.Vehicle
+import com.truckie1.routing.PathRouter
 import com.truckie1.routing.TollPreference
 import com.truckie1.routing.TollPreferencePolicy
+import com.truckie1.trips.ClearanceBuffer
 
 @Composable
 fun SettingsScreen(
@@ -84,6 +87,7 @@ fun SettingsScreen(
     tollPreferenceStore: TollPreferenceRepository? = null,
     tollRoadPack: TollRoadPack? = null,
     selectedVehicle: Vehicle? = null,
+    pathRouter: PathRouter? = null,
     themeAppearanceStore: ThemeAppearanceStore? = null,
     onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)? = null,
     /** ATNA-146: address pack download/import progress (CabView). */
@@ -113,6 +117,8 @@ fun SettingsScreen(
             tollPreferenceStore = tollPreferenceStore,
             tollRoadPack = tollRoadPack,
             selectedVehicle = selectedVehicle,
+            pathRouter = pathRouter,
+            clearanceBufferM = bufferM,
             themeAppearanceStore = themeAppearanceStore,
             onAppearanceChanged = onAppearanceChanged,
             addressPackImportSnapshot = addressPackImportSnapshot,
@@ -162,6 +168,8 @@ fun SettingsScreen(
             flags = featureFlags,
             pack = tollRoadPack,
             vehicle = selectedVehicle,
+            pathRouter = pathRouter,
+            clearanceBufferM = bufferM,
         )
     }
     val geometryStatus = routingGeometryStatus
@@ -224,6 +232,8 @@ private fun CabViewSettingsContent(
     tollPreferenceStore: TollPreferenceRepository?,
     tollRoadPack: TollRoadPack?,
     selectedVehicle: Vehicle?,
+    pathRouter: PathRouter?,
+    clearanceBufferM: Double,
     themeAppearanceStore: ThemeAppearanceStore?,
     onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)?,
     addressPackImportSnapshot: AddressPackImportSnapshot,
@@ -277,6 +287,8 @@ private fun CabViewSettingsContent(
                 flags = featureFlags,
                 pack = tollRoadPack,
                 vehicle = selectedVehicle,
+                pathRouter = pathRouter,
+                clearanceBufferM = clearanceBufferM,
             )
             Spacer(modifier = Modifier.height(CabViewSpacing.lg))
         }
@@ -378,6 +390,8 @@ private fun TollPreferencesSection(
     flags: LocalFeatureFlags? = null,
     pack: TollRoadPack? = null,
     vehicle: Vehicle? = null,
+    pathRouter: PathRouter? = null,
+    clearanceBufferM: Double = ClearanceBuffer.DEFAULT_M,
 ) {
     var selected by remember { mutableStateOf(store.mode()) }
     Text(
@@ -407,12 +421,30 @@ private fun TollPreferencesSection(
             )
         }
     }
+    var detourDistanceLabels by remember { mutableStateOf(emptyMap<String, String>()) }
+    LaunchedEffect(flags, selected, pack, vehicle, pathRouter, clearanceBufferM) {
+        detourDistanceLabels = if (
+            flags != null &&
+            pack != null &&
+            AllowSomeTollListCatalog.shouldShow(flags, selected)
+        ) {
+            AllowSomeTollDetourResolver.distanceLabels(
+                pack = pack,
+                vehicle = vehicle,
+                pathRouter = pathRouter,
+                clearanceBufferM = clearanceBufferM,
+            )
+        } else {
+            emptyMap()
+        }
+    }
     val allowSomeRows = if (flags != null) {
         AllowSomeTollListCatalog.rows(
             flags = flags,
             preference = selected,
             pack = pack,
             vehicle = vehicle,
+            detourDistanceLabels = detourDistanceLabels,
         )
     } else {
         emptyList()
