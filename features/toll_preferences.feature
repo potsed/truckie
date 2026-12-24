@@ -6,8 +6,9 @@ Feature: Toll preferences settings
   # ATNA-7 / Spoke gap. Flag ff_tolls stays for later flag configurations;
   # defaults ON (prod + debug). Demo mode stays off by default (unrelated).
   # Live PathRouter is Valhalla only — use_tolls (+ booth penalty / cash-only).
-  # Allow some MVP: soft prefer fewer tolls + exclude cash-only tolls; no
-  # per-road allowlist UX yet (documented in project notes).
+  # Allow some MVP: soft prefer fewer tolls + exclude cash-only tolls.
+  # Settings list of pack tolls (name, vehicle price, distance):
+  # features/allow_some_toll_list.feature. Routing stays the soft Valhalla MVP.
 
   @ff_tolls
   Scenario: Toll preferences are feature-flagged and default on

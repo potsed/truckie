@@ -49,6 +49,7 @@
     <string name="settings_toll_avoid_all">Avoid all</string>
     <string name="settings_toll_allow_some">Allow some</string>
     <string name="settings_toll_allow_all">Allow all</string>
+    <string name="settings_toll_unavailable">Unavailable</string>
     <!-- ATNA-96: Play / select-user safety disclaimer (ff_settings_disclaimer). -->
     <string name="settings_disclaimer_title">Safety disclaimer</string>
     <string name="settings_disclaimer_body">Truckie is not a permit. Physical roadside signs override digital packs. Always verify restrictions with NHVR or the road authority. On-board weight shown in Truckie is guidance only — not a hard lock.</string>

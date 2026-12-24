@@ -288,6 +288,16 @@ fun TruckieRootApp(
                             },
                             showTollPreferences = TollsCatalog.shouldShow(app.featureFlags),
                             tollPreferenceStore = app.tollPreferenceStore,
+                            tollRoadPack = remember(demoRevision) {
+                                if (TollRoadCatalog.isEnabled(app.featureFlags)) {
+                                    runCatching { app.tollRoadPackRepository.loadActive() }.getOrNull()
+                                } else {
+                                    null
+                                }
+                            },
+                            selectedVehicle = remember(demoRevision) {
+                                app.vehicleProfiles.activeRego?.let { app.vehicleProfiles.findByRego(it) }
+                            },
                             themeAppearanceStore = app.themeAppearanceStore,
                             addressPackImportSnapshot = addressPackImportSnapshot,
                             onRetryAddressPackImport = { app.retryAddressPackImport() },

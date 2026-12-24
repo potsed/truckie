@@ -49,6 +49,7 @@ object CabViewCopyAudit {
         "Avoid all",
         "Allow some",
         "Allow all",
+        "Unavailable",
         "Appearance",
         "System",
         "Light",

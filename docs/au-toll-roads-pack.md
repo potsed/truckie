@@ -15,8 +15,12 @@ app configurations.
 
 ## Why
 
-Valhalla `use_tolls` (ATNA-7 / #93) covers Avoid all / Allow some MVP / Allow all
-but has no per-road allowlist or AUD fee breakdown. This pack supplies:
+Valhalla `use_tolls` (ATNA-7 / #93) covers Avoid all / Allow some MVP / Allow all.
+Allow some Settings lists pack toll points with the selected vehicle's published
+price and the kilometre span of that toll's OSM positions
+(`features/allow_some_toll_list.feature`). Missing class amounts and single-point
+distances show **Unavailable**. There is still no per-road allowlist wired into
+Valhalla. This pack supplies:
 
 - Road identity + map positions (OSM gantries / corridors)
 - Published toll amounts by vehicle class (+ peak/off-peak where Linkt publishes)
@@ -100,4 +104,5 @@ operator systems override this pack. Not a permit / not legal advice.
 ## Related
 
 - Toll preferences Settings / Valhalla: `features/toll_preferences.feature`, `docs/feature-flags.md`
+- Allow some toll list: `features/allow_some_toll_list.feature`
 - Bridge pack pattern: `features/au_low_bridges_pack.feature`
