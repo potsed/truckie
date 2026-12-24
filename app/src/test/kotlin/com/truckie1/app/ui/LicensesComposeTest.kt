@@ -1,10 +1,15 @@
 package com.truckie1.app.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.truckie1.flags.LocalFeatureFlags
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -117,6 +122,52 @@ class LicensesComposeTest {
         composeRule.onNodeWithText("Basemap tiles", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("purpose commentary", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("Inventory source", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun licensesPageShowsOfficialPackSourceAttribution() {
+        val inventory = LicenseInventory.loadFromAssets(
+            org.robolectric.RuntimeEnvironment.getApplication(),
+        )
+        composeRule.setContent {
+            TruckieTheme {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                ) {
+                    LicensesScreen(inventory = inventory)
+                }
+            }
+        }
+
+        composeRule.onNodeWithText(
+            "Incorporates or developed using G-NAF © Geoscape Australia licensed by the " +
+                "Commonwealth of Australia under the Open Geo-coded National Address File " +
+                "(G-NAF) End User Licence Agreement.",
+            substring = true,
+        ).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "© State of Queensland (Transport and Main Roads), 2025",
+            substring = true,
+        ).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("© Brisbane City Council 2021", substring = true)
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "but we do not guarantee accuracy",
+            substring = true,
+        ).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Copyright of all materials presented on Queensland Rail websites",
+            substring = true,
+        ).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "© State of New South Wales (Transport for NSW)",
+            substring = true,
+        ).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Transport for NSW and the NSW Government accept no liability",
+            substring = true,
+        ).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Unverified", substring = true).assertDoesNotExist()
     }
 
     @Test

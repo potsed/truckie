@@ -43,18 +43,18 @@
       "id": "gnaf",
       "name": "Geoscape G-NAF / G-NAF Core",
       "component": "data.gov.au G-NAF",
-      "license": "CC-BY 4.0 + G-NAF EULA",
+      "license": "Creative Commons Attribution 4.0 International + G-NAF EULA",
       "copyright": "Incorporates or developed using G-NAF © Geoscape Australia licensed by the Commonwealth of Australia under the Open Geo-coded National Address File (G-NAF) End User Licence Agreement.",
-      "url": "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf",
+      "url": "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf\nhttps://creativecommons.org/licenses/by/4.0/",
       "attributionRequired": true
     },
     {
       "id": "tmr-structure-clearances",
       "name": "TMR Structure Clearances in Queensland",
       "component": "data.qld.gov.au structure-clearances-queensland",
-      "license": "CC BY 3.0 Australia",
-      "copyright": "© The State of Queensland (Department of Transport and Main Roads)",
-      "url": "https://creativecommons.org/licenses/by/3.0/au/",
+      "license": "Creative Commons Attribution 3.0",
+      "copyright": "© State of Queensland (Transport and Main Roads), 2025\nChanges were made to the source dataset.",
+      "url": "https://www.data.qld.gov.au/dataset/structure-clearances-queensland\nhttps://creativecommons.org/licenses/by/3.0/au/",
       "attributionRequired": true
     },
     {
@@ -62,26 +62,26 @@
       "name": "Brisbane City Council Road Height Restrictions",
       "component": "data.brisbane.qld.gov.au road-restrictions",
       "license": "CC BY 4.0",
-      "copyright": "© Brisbane City Council",
-      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "copyright": "© Brisbane City Council 2021\nChanges were made to the source dataset.\nThe low clearance height restrictions information given is correct and current to the best of our knowledge, but we do not guarantee accuracy.\nBrisbane City Council does not guarantee that the information posted is always current or correct.",
+      "url": "https://data.brisbane.qld.gov.au/explore/dataset/road-restrictions/\nhttps://creativecommons.org/licenses/by/4.0/",
       "attributionRequired": true
     },
     {
       "id": "queensland-rail-seq-bridges",
       "name": "Queensland Rail SEQ low rail bridges",
       "component": "queenslandrail.com.au/forcustomers/safetysecurity/railbridges",
-      "license": "Unverified (source website; no open-data licence found)",
-      "copyright": "© Queensland Rail",
-      "url": "https://www.queenslandrail.com.au/forcustomers/safetysecurity/railbridges",
+      "license": "Copyright vested in Queensland Rail",
+      "copyright": "Copyright of all materials presented on Queensland Rail websites including source codes, content and artwork, except for material produced by others and reproduced with permission, is vested in Queensland Rail.",
+      "url": "https://www.queenslandrail.com.au/forcustomers/safetysecurity/railbridges\nhttps://www.queenslandrail.com.au/aboutus/legal/copyright",
       "attributionRequired": true
     },
     {
       "id": "tfnsw-state-roads-vertical-clearances",
       "name": "Transport for NSW State Roads Vertical Clearances",
       "component": "opendata.transport.nsw.gov.au nsw-state-roads-vertical-clearances",
-      "license": "CC BY 4.0",
-      "copyright": "© Transport for NSW",
-      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "license": "Creative Commons Attribution 4.0",
+      "copyright": "© State of New South Wales (Transport for NSW)\nChanges were made to the source dataset.\nThe NSW State Roads Vertical Clearances dataset available on or from this website is intended as a general reference source and provided for information purposes only. Information, data and advice on this website is provided on the basis that site users are responsible for assessing the relevance and accuracy of its content. We make no representations, express or implied, as to the accuracy, currency or usefulness of the content of, or data available, on this site. Transport for NSW and the NSW Government accept no liability to any person for the information, data or advice (or the use of such information, data or advice) which is provided on this website or incorporated into it by reference.",
+      "url": "https://opendata.transport.nsw.gov.au/dataset/nsw-state-roads-vertical-clearances\nhttps://creativecommons.org/licenses/by/4.0/",
       "attributionRequired": true
     },
     {

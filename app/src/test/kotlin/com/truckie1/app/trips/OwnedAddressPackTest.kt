@@ -38,6 +38,17 @@ class OwnedAddressPackTest {
         assertEquals(AddressPackManifest.SCHEMA_VERSION, manifest.schemaVersion)
         assertNull(manifest.downloadUrl)
         assertTrue(manifest.source.url.contains("data.gov.au"))
+        val sample = RuntimeEnvironment.getApplication().assets
+            .open(OwnedAddressPack.ASSET_PATH)
+            .bufferedReader()
+            .use { it.readText() }
+        assertTrue(
+            sample.contains(
+                "Incorporates or developed using G-NAF © Geoscape Australia licensed by the " +
+                    "Commonwealth of Australia under the Open Geo-coded National Address File " +
+                    "(G-NAF) End User Licence Agreement.",
+            ),
+        )
         val remote = OwnedAddressPack.remoteManifest()
         assertEquals("1.0.0", remote.version)
         assertEquals(OwnedAddressPack.DOWNLOAD_URL, remote.downloadUrl)

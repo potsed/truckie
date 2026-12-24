@@ -1,5 +1,6 @@
 package com.truckie1.app.ui
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -92,6 +93,97 @@ class LicenseInventoryTest {
         }
     }
 
+    private fun entry(id: String): LicenseEntry = loadInventory().entries.single { it.id == id }
+
+    @Test
+    fun gnafPackSourceUsesOfficialAdaptedAttribution() {
+        val gnaf = entry("gnaf")
+        assertEquals(
+            "Incorporates or developed using G-NAF © Geoscape Australia licensed by the " +
+                "Commonwealth of Australia under the Open Geo-coded National Address File " +
+                "(G-NAF) End User Licence Agreement.",
+            gnaf.copyright,
+        )
+        assertEquals("Creative Commons Attribution 4.0 International + G-NAF EULA", gnaf.license)
+        assertTrue(gnaf.url.orEmpty().contains("data.gov.au"))
+        assertTrue(gnaf.url.orEmpty().contains("creativecommons.org/licenses/by/4.0"))
+    }
+
+    @Test
+    fun tmrPackSourceUsesOfficialCopyrightAndLicence() {
+        val tmr = entry("tmr-structure-clearances")
+        assertEquals(
+            """
+            |© State of Queensland (Transport and Main Roads), 2025
+            |Changes were made to the source dataset.
+            """.trimMargin(),
+            tmr.copyright,
+        )
+        assertEquals("Creative Commons Attribution 3.0", tmr.license)
+        assertTrue(
+            tmr.url.orEmpty().contains("data.qld.gov.au/dataset/structure-clearances-queensland"),
+        )
+        assertTrue(tmr.url.orEmpty().contains("creativecommons.org/licenses/by/3.0/au"))
+    }
+
+    @Test
+    fun bccPackSourceUsesDatasetAttributionAndDisclaimer() {
+        val bcc = entry("bcc-road-height-restrictions")
+        assertEquals(
+            """
+            |© Brisbane City Council 2021
+            |Changes were made to the source dataset.
+            |The low clearance height restrictions information given is correct and current
+            """.trimMargin() +
+                " to the best of our knowledge, but we do not guarantee accuracy.\n" +
+                "Brisbane City Council does not guarantee that the information posted is " +
+                "always current or correct.",
+            bcc.copyright,
+        )
+        assertEquals("CC BY 4.0", bcc.license)
+        assertTrue(
+            bcc.url.orEmpty().contains("data.brisbane.qld.gov.au/explore/dataset/road-restrictions"),
+        )
+        assertTrue(bcc.url.orEmpty().contains("creativecommons.org/licenses/by/4.0"))
+    }
+
+    @Test
+    fun queenslandRailPackSourceUsesOfficialCopyrightNotice() {
+        val qr = entry("queensland-rail-seq-bridges")
+        assertEquals(
+            "Copyright of all materials presented on Queensland Rail websites including source codes, " +
+                "content and artwork, except for material produced by others and reproduced with " +
+                "permission, is vested in Queensland Rail.",
+            qr.copyright,
+        )
+        assertEquals("Copyright vested in Queensland Rail", qr.license)
+        assertFalse(qr.license.contains("Unverified", ignoreCase = true))
+        assertTrue(
+            qr.url.orEmpty().contains("queenslandrail.com.au/forcustomers/safetysecurity/railbridges"),
+        )
+        assertTrue(qr.url.orEmpty().contains("queenslandrail.com.au/aboutus/legal/copyright"))
+    }
+
+    @Test
+    fun tfnswPackSourceUsesRequestedAttributionAndDisclaimer() {
+        val tfnsw = entry("tfnsw-state-roads-vertical-clearances")
+        assertEquals(TFNSW_COPYRIGHT, tfnsw.copyright)
+        assertEquals("Creative Commons Attribution 4.0", tfnsw.license)
+        assertTrue(
+            tfnsw.url.orEmpty().contains(
+                "opendata.transport.nsw.gov.au/dataset/nsw-state-roads-vertical-clearances",
+            ),
+        )
+        assertTrue(tfnsw.url.orEmpty().contains("creativecommons.org/licenses/by/4.0"))
+    }
+
+    @Test
+    fun inventoryOmitsUnverifiedLicenceCommentary() {
+        val blob = inventoryBlob(loadInventory())
+        assertFalse(blob.contains("unverified"))
+        assertFalse(blob.contains("no open-data licence found"))
+    }
+
     @Test
     fun gnafUsesOfficialAdaptedAttributionWording() {
         val inventory = loadInventory()
@@ -170,5 +262,21 @@ class LicenseInventoryTest {
         assertTrue(entry.attributionRequired)
         assertTrue(entry.url == "https://example.com")
         assertTrue(entry.notes == null)
+    }
+
+    private companion object {
+        const val TFNSW_COPYRIGHT =
+            "© State of New South Wales (Transport for NSW)\n" +
+                "Changes were made to the source dataset.\n" +
+                "The NSW State Roads Vertical Clearances dataset available on or from this " +
+                "website is intended as a general reference source and provided for information " +
+                "purposes only. Information, data and advice on this website is provided on the " +
+                "basis that site users are responsible for assessing the relevance and accuracy " +
+                "of its content. We make no representations, express or implied, as to the " +
+                "accuracy, currency or usefulness of the content of, or data available, on this " +
+                "site. Transport for NSW and the NSW Government accept no liability to any " +
+                "person for the information, data or advice (or the use of such information, " +
+                "data or advice) which is provided on this website or incorporated into it by " +
+                "reference."
     }
 }

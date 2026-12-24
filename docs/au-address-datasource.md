@@ -75,6 +75,7 @@ Canonical wire format is **JSON only**. Optional on-device Room/FTS is a **deriv
       "name": "Geoscape G-NAF / G-NAF Core",
       "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
       "licence": "CC-BY 4.0 (G-NAF EULA — no bulk mail sending)",
+      "attribution": "Incorporates or developed using G-NAF © Geoscape Australia licensed by the Commonwealth of Australia under the Open Geo-coded National Address File (G-NAF) End User Licence Agreement.",
       "retrievedAt": "2026-11-28"
     },
     "recordCount": 0,
