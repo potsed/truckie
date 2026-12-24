@@ -55,6 +55,7 @@ class LicenseInventoryTest {
         assertTrue(blob.contains("bcc") || blob.contains("brisbane city"))
         assertTrue(blob.contains("queensland rail") || blob.contains("railbridges"))
         assertTrue(blob.contains("transport for nsw") || blob.contains("tfnsw"))
+        assertTrue(blob.contains("vicroads"))
     }
 
     @Test
@@ -182,6 +183,19 @@ class LicenseInventoryTest {
         val blob = inventoryBlob(loadInventory())
         assertFalse(blob.contains("unverified"))
         assertFalse(blob.contains("no open-data licence found"))
+    }
+
+    @Test
+    fun vicRoadsEntryAcknowledgesCopyrightOwner() {
+        val inventory = loadInventory()
+        val vic = inventory.entries.first {
+            it.id.contains("vicroads", ignoreCase = true) ||
+                it.name.contains("VicRoads", ignoreCase = true)
+        }
+        val text = listOf(vic.copyright.orEmpty(), vic.name, vic.license).joinToString(" ")
+        assertTrue(text.contains("Acknowledge VicRoads as the copyright owner"))
+        assertTrue(vic.attributionRequired)
+        assertTrue(vic.notes.isNullOrBlank())
     }
 
     @Test

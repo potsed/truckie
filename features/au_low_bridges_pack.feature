@@ -25,9 +25,9 @@ Feature: Australia low-bridges open source pack (Truckie source pack)
   Scenario: Flag on uses HTTPS pack URL and refreshes only when newer
     Given ff_au_low_bridges_pack is enabled
     And the local cache is at bootstrap sample version
-    And the remote au-low-bridges manifest advertises version "0.2.0"
+    And the remote au-low-bridges manifest advertises version "0.3.0"
     When the pack repository refreshes from the OSS pack URL
-    Then the on-device cache stores version "0.2.0"
+    Then the on-device cache stores version "0.3.0"
     And subsequent loadActive reads local cache without networking
 
   Scenario: Published pack download failure keeps the bundled sample

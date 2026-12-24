@@ -23,8 +23,8 @@ object AuLowBridgesPack {
     /** Shipped pack consumer — defaults on in prod and debug. */
     const val DEFAULT_ENABLED: Boolean = true
 
-    /** Live public OSS pack semver (`v0.2.0` release: QLD + NSW TfNSW). */
-    const val REMOTE_VERSION: String = "0.2.0"
+    /** Live public OSS pack semver (`v0.3.0` release: QLD + NSW TfNSW + VIC). */
+    const val REMOTE_VERSION: String = "0.3.0"
 
     const val REGION: String = BridgeMarkersCatalog.REGION
 

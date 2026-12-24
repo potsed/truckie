@@ -25,6 +25,7 @@ import com.truckie1.app.settings.PackageManagerNavigationAppQuery
 import com.truckie1.app.settings.SharedAddressPackDownloadNoticeStore
 import com.truckie1.app.settings.SharedLegalBridgeNoticeStore
 import com.truckie1.app.settings.SharedNavigationAppStore
+import com.truckie1.app.settings.SharedPackDownloadTermsNoticeStore
 import com.truckie1.app.settings.SharedThemeAppearanceStore
 import com.truckie1.app.settings.SharedTollPreferenceStore
 import com.truckie1.app.settings.ThemeAppearanceStore
@@ -75,6 +76,12 @@ import com.truckie1.app.ui.MapRoutePolylineSession
 import com.truckie1.app.ui.NavigateLocationPointerCatalog
 import com.truckie1.app.ui.NavigateMultiStopCatalog
 import com.truckie1.app.ui.NavigateReuseComputedRouteCatalog
+import com.truckie1.app.ui.NotifyingAddressPackRepository
+import com.truckie1.app.ui.NotifyingBridgePackRepository
+import com.truckie1.app.ui.NotifyingTollRoadPackRepository
+import com.truckie1.app.ui.PackDownloadKind
+import com.truckie1.app.ui.PackDownloadTermsNoticeCatalog
+import com.truckie1.app.ui.PackDownloadTermsNoticeStore
 import com.truckie1.app.ui.RealAppDataSource
 import com.truckie1.app.ui.RoomRoutePersistCatalog
 import com.truckie1.app.ui.RoutePathFromLocationCatalog
@@ -138,6 +145,10 @@ class TruckieApp : Application() {
 
     /** G-NAF address pack download notice (shown once). */
     lateinit var addressPackDownloadNoticeStore: AddressPackDownloadNoticeStore
+        private set
+
+    /** Pending download notices for bridge, toll, and address packs. */
+    lateinit var packDownloadTermsNoticeStore: PackDownloadTermsNoticeStore
         private set
     lateinit var bridgePackRepository: BridgePackRepository
         private set
@@ -203,7 +214,17 @@ class TruckieApp : Application() {
     private val addressPackSqliteLock = Any()
 
     fun bindAddressPackRepository(repository: AddressPackRepository) {
-        addressPackRepository = repository
+        addressPackRepository =
+            if (repository is NotifyingAddressPackRepository) {
+                repository
+            } else {
+                NotifyingAddressPackRepository(
+                    inner = repository,
+                    onDownloaded = {
+                        packDownloadTermsNoticeStore.markPending(PackDownloadKind.ADDRESS)
+                    },
+                )
+            }
     }
 
     /**
@@ -445,6 +466,10 @@ class TruckieApp : Application() {
             FlagKeys.AU_LOW_BRIDGES_PACK,
             AuLowBridgesPack.DEFAULT_ENABLED,
         )
+        featureFlags.seedIfAbsent(
+            FlagKeys.PACK_DOWNLOAD_TERMS,
+            PackDownloadTermsNoticeCatalog.DEFAULT_ENABLED,
+        )
         // ATNA-132: vehicle e-TAG serial field — defaults on.
         featureFlags.seedIfAbsent(
             FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,
@@ -473,6 +498,7 @@ class TruckieApp : Application() {
         packUpdateScheduleStore = SharedPackUpdateScheduleStore(this)
         legalBridgeNoticeStore = SharedLegalBridgeNoticeStore(this)
         addressPackDownloadNoticeStore = SharedAddressPackDownloadNoticeStore(this)
+        packDownloadTermsNoticeStore = SharedPackDownloadTermsNoticeStore(this)
         // Dogfood: enable shipped capabilities in debug builds only.
         // seedIfAbsent — never clobber persisted Demo / heading-up overrides.
         if (BuildConfig.DEBUG) {
@@ -550,22 +576,34 @@ class TruckieApp : Application() {
         // never networks; refresh only when a newer remote version is advertised.
         // ff_au_low_bridges_pack → HTTPS GitHub Release asset (shared OSS schema).
         bridgePackRepository =
-            CachedBridgePackRepository(
-                context = this,
-                downloader = AuLowBridgesPack.downloaderFor(featureFlags),
-                atomicInstall = PackAtomicInstallCatalog.isEnabled(featureFlags),
-                readyComplete = PackReadyCompleteCatalog.isEnabled(featureFlags),
+            NotifyingBridgePackRepository(
+                inner =
+                CachedBridgePackRepository(
+                    context = this,
+                    downloader = AuLowBridgesPack.downloaderFor(featureFlags),
+                    atomicInstall = PackAtomicInstallCatalog.isEnabled(featureFlags),
+                    readyComplete = PackReadyCompleteCatalog.isEnabled(featureFlags),
+                ),
+                onDownloaded = {
+                    packDownloadTermsNoticeStore.markPending(PackDownloadKind.BRIDGE)
+                },
             )
         // Bridge/toll remote refresh: PackUpdateCheckWorker (WorkManager) after
         // app load — never raw Thread from Application.onCreate (ATNA-187).
         // AU toll-roads pack: local-first (one national bundled sample → disk cache).
         // loadActive never networks; refresh only when a newer remote is advertised.
         tollRoadPackRepository =
-            CachedTollRoadPackRepository(
-                context = this,
-                downloader = AuTollRoadsPack.downloaderFor(featureFlags),
-                atomicInstall = PackAtomicInstallCatalog.isEnabled(featureFlags),
-                readyComplete = PackReadyCompleteCatalog.isEnabled(featureFlags),
+            NotifyingTollRoadPackRepository(
+                inner =
+                CachedTollRoadPackRepository(
+                    context = this,
+                    downloader = AuTollRoadsPack.downloaderFor(featureFlags),
+                    atomicInstall = PackAtomicInstallCatalog.isEnabled(featureFlags),
+                    readyComplete = PackReadyCompleteCatalog.isEnabled(featureFlags),
+                ),
+                onDownloaded = {
+                    packDownloadTermsNoticeStore.markPending(PackDownloadKind.TOLL)
+                },
             )
         // AU G-NAF address packs: local-first bootstrap → WorkManager import
         // (nearest-first, resumable checkpoints). Not tied to any screen.
@@ -725,28 +763,35 @@ class TruckieApp : Application() {
         return addressPackSelectionStore.installedStates()
     }
 
-    private fun newAddressPackRepository(): CachedAddressPackRepository {
+    private fun newAddressPackRepository(): AddressPackRepository {
         val shared = AddressPackSharedStoreCatalog.isEnabled(featureFlags)
-        return CachedAddressPackRepository(
-            context = this,
-            downloader = OwnedAddressPack.downloaderFor(featureFlags),
-            sqliteStoreFactory =
-            if (shared) {
-                { sharedAddressPackSqlite() }
-            } else {
-                {
-                    AddressPackSqliteStore.open(
-                        context = this,
-                        ftsEnabled = AddressPackFtsCatalog.isEnabled(featureFlags),
-                    )
-                }
+        val inner =
+            CachedAddressPackRepository(
+                context = this,
+                downloader = OwnedAddressPack.downloaderFor(featureFlags),
+                sqliteStoreFactory =
+                if (shared) {
+                    { sharedAddressPackSqlite() }
+                } else {
+                    {
+                        AddressPackSqliteStore.open(
+                            context = this,
+                            ftsEnabled = AddressPackFtsCatalog.isEnabled(featureFlags),
+                        )
+                    }
+                },
+                onSqliteCheckpoint = { _, rows ->
+                    addressPackImport.importRowsProgress(rowsCommitted = rows)
+                },
+                atomicInstall = PackAtomicInstallCatalog.isEnabled(featureFlags),
+                readyComplete = PackReadyCompleteCatalog.isEnabled(featureFlags),
+                freeSpaceEnabled = PackFreeSpaceCatalog.isEnabled(featureFlags),
+            )
+        return NotifyingAddressPackRepository(
+            inner = inner,
+            onDownloaded = {
+                packDownloadTermsNoticeStore.markPending(PackDownloadKind.ADDRESS)
             },
-            onSqliteCheckpoint = { _, rows ->
-                addressPackImport.importRowsProgress(rowsCommitted = rows)
-            },
-            atomicInstall = PackAtomicInstallCatalog.isEnabled(featureFlags),
-            readyComplete = PackReadyCompleteCatalog.isEnabled(featureFlags),
-            freeSpaceEnabled = PackFreeSpaceCatalog.isEnabled(featureFlags),
         )
     }
 }

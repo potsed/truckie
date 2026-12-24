@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -66,7 +67,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
 import com.truckie1.app.R
 import com.truckie1.app.TruckieApp
 import com.truckie1.app.trips.AddressAutocomplete
@@ -77,9 +77,9 @@ import com.truckie1.trips.Route
 import com.truckie1.trips.RouteStop
 import com.truckie1.trips.RouteSummary
 import com.truckie1.trips.StopKind
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.util.UUID
+import kotlin.math.roundToInt
 
 data class MapHomeUiState(
     val route: Route?,
@@ -142,6 +142,9 @@ fun MapHomeScreen(
     /** CabView dismissible legal notice (Navigate, once). */
     showLegalBridgeNotice: Boolean = false,
     onDismissLegalBridgeNotice: () -> Unit = {},
+    /** Pending download notice for the next unacknowledged pack. */
+    packDownloadTermsBody: String? = null,
+    onDismissPackDownloadTermsNotice: () -> Unit = {},
     cabViewEnabled: Boolean = false,
     featureFlags: com.truckie1.flags.LocalFeatureFlags? = null,
     existingRouteCountOnDate: (java.time.LocalDate) -> Int = { 0 },
@@ -438,7 +441,17 @@ fun MapHomeScreen(
             }
         }
 
-        if (showLegalBridgeNotice) {
+        if (!packDownloadTermsBody.isNullOrBlank()) {
+            PackDownloadTermsNoticeCard(
+                body = packDownloadTermsBody,
+                onDismiss = onDismissPackDownloadTermsNotice,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(bottom = 88.dp),
+            )
+        } else if (showLegalBridgeNotice) {
             LegalBridgeNoticeCard(
                 onDismiss = onDismissLegalBridgeNotice,
                 modifier = Modifier
@@ -653,8 +666,10 @@ private fun overflowIcon(destination: TruckiePrimaryDestination): ImageVector = 
  * Resolves the sheet top Y for AnchoredDraggable: prefer the live offset when
  * finite; otherwise fall back to the target anchor (first layout / NaN).
  */
-internal fun resolveSheetTopOffsetPx(rawOffset: Float, fallbackOffsetPx: Float): Float =
-    if (rawOffset.isNaN()) fallbackOffsetPx else rawOffset
+internal fun resolveSheetTopOffsetPx(
+    rawOffset: Float,
+    fallbackOffsetPx: Float,
+): Float = if (rawOffset.isNaN()) fallbackOffsetPx else rawOffset
 
 internal fun nearestSheetValue(fraction: Float): RouteSheetValue {
     val peek = MapHomeCatalog.peekFraction

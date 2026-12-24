@@ -375,6 +375,15 @@ class LocalFeatureFlagsTest {
     }
 
     @Test
+    fun packDownloadTermsFlagKey() {
+        assertTrue(FlagKeys.PACK_DOWNLOAD_TERMS == "ff_pack_download_terms")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.PACK_DOWNLOAD_TERMS))
+        flags.setEnabled(FlagKeys.PACK_DOWNLOAD_TERMS, true)
+        assertTrue(flags.isEnabled(FlagKeys.PACK_DOWNLOAD_TERMS))
+    }
+
+    @Test
     fun mapOverlayZOrderFlagKey() {
         assertTrue(FlagKeys.MAP_OVERLAY_Z_ORDER == "ff_map_overlay_z_order")
         val flags = LocalFeatureFlags()

@@ -26,17 +26,17 @@ class AuLowBridgesPackTest {
     fun flagKeyAndRemoteManifest() {
         assertEquals("ff_au_low_bridges_pack", FlagKeys.AU_LOW_BRIDGES_PACK)
         assertEquals("ff_au_low_bridges_pack", AuLowBridgesPack.FLAG_KEY)
-        assertEquals("0.2.0", AuLowBridgesPack.REMOTE_VERSION)
+        assertEquals("0.3.0", AuLowBridgesPack.REMOTE_VERSION)
         assertTrue(AuLowBridgesPack.DEFAULT_ENABLED)
         assertTrue(AuLowBridgesPack.DOWNLOAD_URL.startsWith("https://"))
         assertTrue(AuLowBridgesPack.DOWNLOAD_URL.contains("au-low-bridges-dataset"))
-        assertTrue(AuLowBridgesPack.DOWNLOAD_URL.contains("au-low-bridges-0.2.0.json"))
+        assertTrue(AuLowBridgesPack.DOWNLOAD_URL.contains("au-low-bridges-0.3.0.json"))
         val manifest = AuLowBridgesPack.remoteManifest()
         assertEquals("AU", manifest.region)
-        assertEquals("0.2.0", manifest.version)
+        assertEquals("0.3.0", manifest.version)
         assertEquals(AuLowBridgesPack.DOWNLOAD_URL, manifest.downloadUrl)
         assertTrue(
-            "Public 0.2.0 must fetch/merge over bootstrap 0.8.0-sample",
+            "Public 0.3.0 must fetch/merge over bootstrap 0.8.0-sample",
             BridgePackVersions.isNewer(
                 AuLowBridgesPack.REMOTE_VERSION,
                 CachedBridgePackRepository.BOOTSTRAP_VERSION,
@@ -225,9 +225,9 @@ class AuLowBridgesPackTest {
         val result = repo.refresh(AuLowBridgesPack.remoteManifest())
         assertTrue(result is BridgePackRefreshResult.Updated)
         assertEquals(1, counting.downloadCount)
-        assertEquals("0.2.0", repo.cachedVersion())
+        assertEquals("0.3.0", repo.cachedVersion())
         val active = repo.loadActive()
-        assertEquals("0.2.0", active.manifest.version)
+        assertEquals("0.3.0", active.manifest.version)
         // Merge preserves curated bootstrap; OSS row overlays by id.
         assertTrue(active.bridges.size >= curatedCount)
         val oss = active.bridges.first { it.id == "qld-oss-1" }
