@@ -82,6 +82,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_pack_free_space` | Free-space gate before large pack downloads (ATNA-187): usable bytes ≥ **1.3×** expected size. See `features/pack_free_space.feature`, `docs/pack-free-space.md` | **on** (defaults on) |
 | `ff_pack_update_schedule` | Global scheduled pack update checks (ATNA-187): one Daily/Weekly/Monthly WorkManager job (default **Monthly**, no Off) + unmetered-only default on for bridge/toll/address. See `features/pack_update_schedule.feature`, `docs/pack-update-schedule.md` | **on** (defaults on) |
 | `ff_tiled_address_packs` | Tiled G-NAF packs (ATNA-196): first install downloads ~50 km tiles in a **250 km** radius; route / pan / missing-tile prompt fetch more. Download then upsert into the same SQLite index. Catalog miss or flag off keeps whole-state packs. See `docs/tiled-address-packs.md` | **on** (defaults on) |
+| `ff_address_pack_download_notice` | Address pack download notice: Geoscape G-NAF source, personal use, and required G-NAF EULA / CC BY 4.0 terms. Shown once on download. See `features/address_pack_download_notice.feature` | **on** (defaults on) |
 
 ## Architecture (not a separate ship toggle)
 

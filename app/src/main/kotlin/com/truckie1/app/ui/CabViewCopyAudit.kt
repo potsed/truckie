@@ -95,6 +95,8 @@ object CabViewCopyAudit {
         LegalBridgeNoticeCatalog.SETTINGS_LINE,
         LegalBridgeNoticeCatalog.BODY,
         LegalBridgeNoticeCatalog.UNDERSTAND_LABEL,
+        AddressPackDownloadNoticeCatalog.BODY,
+        AddressPackDownloadNoticeCatalog.UNDERSTAND_LABEL,
     )
 
     /** @deprecated Use [cabViewVisibleLabels]. */
@@ -127,10 +129,8 @@ object CabViewCopyAudit {
         return truckWord.containsMatchIn(scrubbed)
     }
 
-    fun containsForbiddenCommentary(text: String): Boolean =
-        forbiddenCommentarySnippets.any { text.contains(it, ignoreCase = true) }
+    fun containsForbiddenCommentary(text: String): Boolean = forbiddenCommentarySnippets.any { text.contains(it, ignoreCase = true) }
 
     /** Assert CabView-visible copy is clean. */
-    fun assertCleanCabViewCopy(text: String): Boolean =
-        !containsForbiddenCommentary(text) && !containsForbiddenTruckNoun(text)
+    fun assertCleanCabViewCopy(text: String): Boolean = !containsForbiddenCommentary(text) && !containsForbiddenTruckNoun(text)
 }

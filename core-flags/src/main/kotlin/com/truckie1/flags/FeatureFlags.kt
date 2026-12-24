@@ -433,6 +433,13 @@ object FlagKeys {
      * See features/tiled_address_pack_catalog.feature.
      */
     const val TILED_ADDRESS_PACKS = "ff_tiled_address_packs"
+
+    /**
+     * Address pack download notice: source, personal use, and required
+     * G-NAF licence terms. Defaults on. Shown once on download.
+     * See features/address_pack_download_notice.feature.
+     */
+    const val ADDRESS_PACK_DOWNLOAD_NOTICE = "ff_address_pack_download_notice"
 }
 
 /**

@@ -9,6 +9,7 @@ when the owned pack covers the address.
 | `ff_owned_address_pack` | Owned pack SoT + local-first download/refresh (**defaults on**) |
 | `ff_nearest_address_pack_only` | Cold start downloads covering / nearby state packs only (250 km border buffer; Settings + missing-pack prompt for the rest). **Defaults on.** Used when tiled packs are off or the tile catalog is unavailable. |
 | `ff_tiled_address_packs` | First install downloads ~50 km G-NAF tiles in a 250 km radius; later route / pan / travel fetch missing tiles. **Defaults on.** See [`tiled-address-packs.md`](tiled-address-packs.md). |
+| `ff_address_pack_download_notice` | Address pack download shows Geoscape G-NAF source, personal use, and required G-NAF terms once. **Defaults on.** |
 | `ff_pack_atomic_install` | Atomic `.tmp` → verify → rename for on-disk packs; keep previous on failure (**defaults on**). See [`pack-atomic-install.md`](pack-atomic-install.md). |
 | `ff_gnaf_address_geocode` | Interim #69 QLD sample path (superseded when owned pack is on) |
 | `ff_address_autocomplete` | Verified suggestions required for stops |
@@ -186,3 +187,9 @@ Bootstrap-only smoke (before Release assets resolve):
 
 Geoscape G-NAF / G-NAF Core: **CC-BY 4.0** + G-NAF EULA (**no bulk mail sending**).
 Fine for navigation geocoding. See [`docs/licenses.md`](licenses.md).
+
+When an address pack downloads, Truckie shows the source (Geoscape G-NAF), that
+the data is for personal use, and the required G-NAF terms: official Adapted
+Material attribution, Open G-NAF EULA / CC BY 4.0, dataset URI, as-is disclaimer,
+mail-use restriction, and Australian Privacy Principles. Attribution stays limited
+to the official G-NAF wording.

@@ -481,4 +481,15 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.TILED_ADDRESS_PACKS, true)
         assertTrue(flags.isEnabled(FlagKeys.TILED_ADDRESS_PACKS))
     }
+
+    @Test
+    fun addressPackDownloadNoticeFlagKey() {
+        assertTrue(
+            FlagKeys.ADDRESS_PACK_DOWNLOAD_NOTICE == "ff_address_pack_download_notice",
+        )
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.ADDRESS_PACK_DOWNLOAD_NOTICE))
+        flags.setEnabled(FlagKeys.ADDRESS_PACK_DOWNLOAD_NOTICE, true)
+        assertTrue(flags.isEnabled(FlagKeys.ADDRESS_PACK_DOWNLOAD_NOTICE))
+    }
 }

@@ -22,6 +22,7 @@ import com.truckie1.app.settings.FeatureFlagStore
 import com.truckie1.app.settings.GoogleMapsRouteHandoffCatalog
 import com.truckie1.app.settings.NavigationAppStore
 import com.truckie1.app.settings.PackageManagerNavigationAppQuery
+import com.truckie1.app.settings.SharedAddressPackDownloadNoticeStore
 import com.truckie1.app.settings.SharedLegalBridgeNoticeStore
 import com.truckie1.app.settings.SharedNavigationAppStore
 import com.truckie1.app.settings.SharedThemeAppearanceStore
@@ -51,6 +52,8 @@ import com.truckie1.app.trips.RouteNavigateSession
 import com.truckie1.app.trips.TiledAddressPackCatalog
 import com.truckie1.app.trips.UserInteractionClock
 import com.truckie1.app.ui.ActiveTourCatalog
+import com.truckie1.app.ui.AddressPackDownloadNoticeCatalog
+import com.truckie1.app.ui.AddressPackDownloadNoticeStore
 import com.truckie1.app.ui.AuLowBridgesPack
 import com.truckie1.app.ui.AuTollRoadsPack
 import com.truckie1.app.ui.BridgePackRepository
@@ -131,6 +134,10 @@ class TruckieApp : Application() {
 
     /** CabView dismissible legal bridge notice (shown once). */
     lateinit var legalBridgeNoticeStore: LegalBridgeNoticeStore
+        private set
+
+    /** G-NAF address pack download notice (shown once). */
+    lateinit var addressPackDownloadNoticeStore: AddressPackDownloadNoticeStore
         private set
     lateinit var bridgePackRepository: BridgePackRepository
         private set
@@ -427,6 +434,7 @@ class TruckieApp : Application() {
         AddressPackImportThrottleCatalog.seedDefault(featureFlags)
         NearestAddressPackCatalog.seedDefault(featureFlags)
         TiledAddressPackCatalog.seedDefault(featureFlags)
+        AddressPackDownloadNoticeCatalog.seedDefault(featureFlags)
         // ATNA-187: atomic pack install + header/schema verify — defaults on.
         PackAtomicInstallCatalog.seedDefault(featureFlags)
         PackReadyCompleteCatalog.seedDefault(featureFlags)
@@ -464,6 +472,7 @@ class TruckieApp : Application() {
         themeAppearanceStore = SharedThemeAppearanceStore(this)
         packUpdateScheduleStore = SharedPackUpdateScheduleStore(this)
         legalBridgeNoticeStore = SharedLegalBridgeNoticeStore(this)
+        addressPackDownloadNoticeStore = SharedAddressPackDownloadNoticeStore(this)
         // Dogfood: enable shipped capabilities in debug builds only.
         // seedIfAbsent — never clobber persisted Demo / heading-up overrides.
         if (BuildConfig.DEBUG) {

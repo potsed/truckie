@@ -63,3 +63,6 @@ Client catalog URL:
 5. Route create / map pan / travel / missing-tile prompt request additional tiles
 
 Licence: CC-BY 4.0 + G-NAF EULA (no bulk mail sending).
+
+Each address pack download shows the Geoscape G-NAF source, personal-use notice,
+and the required G-NAF terms once (`ff_address_pack_download_notice`).

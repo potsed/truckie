@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -426,6 +427,17 @@ fun TruckieRootApp(
                 featureFlags = app.featureFlags,
             )
         }
+        AddressPackDownloadNoticeHost(
+            progress = app.addressPackImport,
+            store = app.addressPackDownloadNoticeStore,
+            featureFlags = app.featureFlags,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(bottom = 88.dp)
+                .zIndex(AddressPackDownloadNoticeCatalog.CARD_Z_INDEX),
+        )
     } // Box — status pills float above chrome
 }
 
