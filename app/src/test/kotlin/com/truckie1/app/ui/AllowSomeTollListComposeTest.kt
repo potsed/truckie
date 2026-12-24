@@ -11,12 +11,21 @@ import com.truckie1.app.settings.InMemoryTollPreferenceStore
 import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
 import com.truckie1.profiles.Vehicle
+import com.truckie1.routing.LatLngPoint
+import com.truckie1.routing.PathResult
+import com.truckie1.routing.PathRouter
+import com.truckie1.routing.RoutePath
+import com.truckie1.routing.RoutingBridgeConstraint
 import com.truckie1.routing.TollPreference
+import com.truckie1.routing.TruckRoutingModel
+import com.truckie1.routing.TruckRoutingPreferences
+import com.truckie1.trips.RouteEndpoint
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Locale
 
 /**
  * Gherkin: features/allow_some_toll_list.feature — Settings Allow some list.
@@ -53,7 +62,7 @@ class AllowSomeTollListComposeTest {
     )
 
     @Test
-    fun allowSomeShowsTollRowsWithPriceAndDistance() {
+    fun allowSomeShowsTollRowsWithPriceAndUnavailableUntilRouted() {
         val flags = LocalFeatureFlags(
             mapOf(
                 FlagKeys.TOLLS to true,
@@ -83,6 +92,38 @@ class AllowSomeTollListComposeTest {
     }
 
     @Test
+    fun allowSomeShowsDetourDistanceFromFakeValhalla() {
+        val flags = LocalFeatureFlags(
+            mapOf(
+                FlagKeys.TOLLS to true,
+                FlagKeys.AU_TOLL_ROADS_PACK to true,
+            ),
+        )
+        val extraKm = AllowSomeTollDetourPolicy.routeKm(COMPOSE_AROUND) -
+            AllowSomeTollDetourPolicy.routeKm(COMPOSE_ON_TOLL)
+        composeRule.setContent {
+            TruckieTheme {
+                SettingsScreen(
+                    bufferM = 0.3,
+                    featureFlags = flags,
+                    showTollPreferences = true,
+                    tollPreferenceStore = InMemoryTollPreferenceStore(),
+                    tollRoadPack = fixturePack(),
+                    selectedVehicle = hcvVehicle(),
+                    pathRouter = ComposeFixtureRouter(),
+                )
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(String.format(Locale.US, "%.1f km", extraKm))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        composeRule.onNodeWithText(String.format(Locale.US, "%.1f km", extraKm)).assertIsDisplayed()
+    }
+
+    @Test
     fun avoidAllHidesAllowSomeTollList() {
         val flags = LocalFeatureFlags(
             mapOf(
@@ -106,5 +147,45 @@ class AllowSomeTollListComposeTest {
 
         composeRule.onNodeWithTag(TollsCatalog.modeTestTag(TollPreference.AVOID_ALL)).performClick()
         composeRule.onNodeWithTag(AllowSomeTollListCatalog.LIST_TAG).assertDoesNotExist()
+    }
+
+    private class ComposeFixtureRouter : PathRouter {
+        override suspend fun path(
+            start: RouteEndpoint,
+            end: RouteEndpoint,
+            preferences: TruckRoutingPreferences,
+            customModel: TruckRoutingModel?,
+            avoidUnderBridges: List<RoutingBridgeConstraint>,
+        ): PathResult {
+            if (start.latitude != -27.4700 || start.longitude != 153.0000) {
+                return PathResult.Blocked(reason = "compose fixture only routes the path-corridor endpoints")
+            }
+            val points = if (preferences.tollPreference == TollPreference.AVOID_ALL) {
+                COMPOSE_AROUND
+            } else {
+                COMPOSE_ON_TOLL
+            }
+            return PathResult.Ok(
+                RoutePath(
+                    id = "compose-fixture",
+                    points = points,
+                    source = RoutePath.SOURCE_VALHALLA,
+                    preferences = preferences,
+                ),
+            )
+        }
+    }
+
+    companion object {
+        private val COMPOSE_ON_TOLL = listOf(
+            LatLngPoint(-27.4700, 153.0000),
+            LatLngPoint(-27.4710, 153.0010),
+            LatLngPoint(-27.4720, 153.0020),
+        )
+        private val COMPOSE_AROUND = listOf(
+            LatLngPoint(-27.4700, 153.0000),
+            LatLngPoint(-27.4710, 153.0100),
+            LatLngPoint(-27.4720, 153.0020),
+        )
     }
 }

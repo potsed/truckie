@@ -28,7 +28,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_valhalla_live` | Live Valhalla PathRouter (ATNA-113 / ATNA-9 / ATNA-123): road-network polylines with **truck costing**. **Interim dogfood (default):** FOSSGIS public Valhalla (AU, no key). **Optional:** Simple Routing via `VALHALLA_API_KEY` (NA/EU free tier — not AU). **Self-host:** `VALHALLA_BASE_URL` → OCI Free Tier / compose ([`infra/oci-valhalla/`](../infra/oci-valhalla/), [`oci-valhalla-runbook.md`](./oci-valhalla-runbook.md)); clear API key. See `docs/valhalla-live.md` | off (on in debug) |
 | `ff_valhalla_optimized` | Valhalla native Optimise (ATNA-124): one `/optimized_route` (truck costing; start/end fixed; intermediates reordered on the road network; polyline6) instead of geographicTourOrder + N× `/route`. Requires live Valhalla; falls back to PathRouter tour when unavailable. See `docs/valhalla-live.md`, `features/valhalla_optimized_route.feature` | off (on in debug) |
 | `ff_path_block_detour` | Alternate around geographic path blocks via PathRouter (ATNA-102): live Valhalla truck costing / exclude polygons; never erase the tour polyline; stub only for tests / missing credentials | **on** (defaults on) |
-| `ff_tolls` | Toll preferences Settings (ATNA-7): Avoid all / Allow some / Allow all; Valhalla truck `use_tolls` (+ booth penalty / cash-only) on Navigate + Optimise when live. Allow some also lists pack tolls with the selected vehicle price and distance when `ff_au_toll_roads_pack` is on. Flag kept for later configs. See `features/allow_some_toll_list.feature` | **on** (defaults on; on in debug) |
+| `ff_tolls` | Toll preferences Settings (ATNA-7): Avoid all / Allow some / Allow all; Valhalla truck `use_tolls` (+ booth penalty / cash-only) on Navigate + Optimise when live. Allow some also lists pack tolls with the selected vehicle price and extra km around the toll when `ff_au_toll_roads_pack` is on. Flag kept for later configs. See `features/allow_some_toll_list.feature` | **on** (defaults on; on in debug) |
 | `ff_au_toll_roads_pack` | One national AU toll-roads JSON pack (ATNA-131): local-first roads + OSM positions and corridor centrelines + public Linkt/operator fees & admin extras (video matching); Allow-some list prices and distances. See `docs/au-toll-roads-pack.md` | **on** (defaults on; on in debug) |
 | `ff_vehicle_electronic_toll_tag` | Vehicle e-TAG serial field (ATNA-132): optional `electronicTollTagSerial` on vehicle profile; empty = video-matching rates; non-empty = tagged rates. Room v4. Vehicles edit field gated by this flag. See `features/vehicle_electronic_toll_tag.feature` | **on** (defaults on; on in debug) |
 | `ff_offline_maps` | Offline MapLibre pack manager (ATNA-95): OfflineManager + pack download UX + offline-capable style. **Off in production and debug** until that path ships — see `features/offline_maps.feature`, `OfflineMapsCatalog` | **off** (including debug) |
@@ -138,8 +138,9 @@ enablement. Catalogs encode the contracts; Gherkin lives under `features/`.
    does not `allowMainThreadQueries`. With `ff_tolls` (defaults on, ATNA-7), Settings
    toll mode (Avoid all / Allow some / Allow all) drives Valhalla truck
    `use_tolls` via `TollPreferencePolicy`; flag-off stays allow-all passthrough.
-   Allow some lists pack tolls (name, selected-vehicle price, km distance) when
-   `ff_au_toll_roads_pack` is also on — see `features/allow_some_toll_list.feature`.
+   Allow some lists pack tolls (name, selected-vehicle price, extra km around
+   the toll from in-app Valhalla) when `ff_au_toll_roads_pack` is also on —
+   see `features/allow_some_toll_list.feature`.
    **Fastest** and **Cost Effective** are checkboxes (not radio), both on by
    default — AND selection via `TourOptimizeGoals` / `TourPathSelector`
    (prefer fast and cost-effective together).

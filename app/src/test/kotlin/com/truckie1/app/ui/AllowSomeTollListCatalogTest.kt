@@ -12,7 +12,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.Locale
 
 /**
  * Gherkin: features/allow_some_toll_list.feature — Allow some toll rows from a tiny fixture.
@@ -61,24 +60,21 @@ class AllowSomeTollListCatalogTest {
     )
 
     @Test
-    fun allowSomeListsNamePriceAndDistanceFromFixture() {
+    fun allowSomeListsNamePriceAndResolvedDetourDistance() {
         val pack = fixturePack()
         val rows = AllowSomeTollListCatalog.rows(
             flags = flagsOn(),
             preference = TollPreference.ALLOW_SOME,
             pack = pack,
             vehicle = hcvVehicle(),
+            detourDistanceLabels = mapOf(
+                AllowSomeTollDetourPolicy.rowKey("fix-gateway", "kuraby-compton-road") to "1.4 km",
+            ),
         )
         val kuraby = rows.single { it.tollPointId == "kuraby-compton-road" }
         assertEquals("Fixture Gateway · Kuraby and Compton Road toll points", kuraby.name)
         assertEquals("$12.24", kuraby.priceLabel)
-        val expectedKm = BridgeMarkersVisibility.distanceKm(
-            -27.6086368,
-            153.082044,
-            -27.6156908,
-            153.0785171,
-        )
-        assertEquals(String.format(Locale.US, "%.1f km", expectedKm), kuraby.distanceLabel)
+        assertEquals("1.4 km", kuraby.distanceLabel)
 
         val murarrie = rows.single { it.tollPointId == "murarrie" }
         assertEquals("$20.74", murarrie.priceLabel)
@@ -86,29 +82,22 @@ class AllowSomeTollListCatalogTest {
     }
 
     @Test
-    fun openCentrelinePathShowsKilometreLength() {
+    fun unresolvedDistanceStaysUnavailableAndDoesNotUseCorridorLength() {
         val rows = AllowSomeTollListCatalog.rows(
             flags = flagsOn(),
             preference = TollPreference.ALLOW_SOME,
             pack = fixturePack(),
             vehicle = hcvVehicle(),
         )
-        val expectedKm =
+        val centrelineKm =
             BridgeMarkersVisibility.distanceKm(-27.4700, 153.0000, -27.4710, 153.0010) +
                 BridgeMarkersVisibility.distanceKm(-27.4710, 153.0010, -27.4720, 153.0020)
+        val path = rows.single { it.tollPointId == "path-corridor" }
+        assertEquals(AllowSomeTollListCatalog.UNAVAILABLE, path.distanceLabel)
+        assertTrue(path.distanceLabel != String.format(java.util.Locale.US, "%.1f km", centrelineKm))
         assertEquals(
-            String.format(Locale.US, "%.1f km", expectedKm),
-            rows.single { it.tollPointId == "path-corridor" }.distanceLabel,
-        )
-    }
-
-    @Test
-    fun closedOutlinePathDoesNotInventALength() {
-        val rows = AllowSomeTollListCatalog.rows(
-            flags = flagsOn(),
-            preference = TollPreference.ALLOW_SOME,
-            pack = fixturePack(),
-            vehicle = hcvVehicle(),
+            AllowSomeTollListCatalog.UNAVAILABLE,
+            rows.single { it.tollPointId == "kuraby-compton-road" }.distanceLabel,
         )
         assertEquals(
             AllowSomeTollListCatalog.UNAVAILABLE,
@@ -150,6 +139,7 @@ class AllowSomeTollListCatalogTest {
         assertTrue(noVehicle.isNotEmpty())
         noVehicle.forEach { row ->
             assertEquals(AllowSomeTollListCatalog.UNAVAILABLE, row.priceLabel)
+            assertEquals(AllowSomeTollListCatalog.UNAVAILABLE, row.distanceLabel)
         }
     }
 

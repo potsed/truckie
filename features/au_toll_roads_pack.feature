@@ -13,7 +13,8 @@ Feature: Australia toll-roads pack (national)
   # Pack includes fee types + amounts + provenance per road/operator.
   # Fees are public on operator sites (Linkt); Wikipedia is national inventory
   # + cited price tables. Corridor positions may store an official OSM
-  # centreline path for Allow-some distance; gantry points stay coordinates.
+  # centreline path whose endpoints bound Allow-some detour routing;
+  # gantry points stay coordinates.
   # Vehicle optional electronicTollTagSerial (ATNA-132):
   # empty = video-matching rates; non-empty = tagged rates (omit video matching).
   # See features/vehicle_electronic_toll_tag.feature.

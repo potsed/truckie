@@ -252,21 +252,35 @@ class AuTollRoadsPackTest {
     }
 
     @Test
-    fun bundledPackShowsDistanceOnlyWhenOfficialGeometrySupportsIt() {
+    fun bundledPackPicksTwoOfficialPointsOnlyWhenGeometrySupportsThem() {
         val pack = bundledPack()
-        val rows = allowSomeRows(pack)
-        fun distance(tollPointId: String) = rows.single { it.tollPointId == tollPointId }.distanceLabel
-
-        assertEquals("0.9 km", distance("kuraby-compton-road"))
-        assertEquals("5.4 km", distance("clem7"))
-        assertEquals("0.3 km", distance("go-between-bridge"))
-        assertEquals("5.6 km", distance("legacy-way"))
-        assertEquals("5.7 km", distance("bowen-hills-kedron-or-toombul"))
-        assertEquals("5.7 km", distance("kedron-toombul"))
+        fun endpoints(tollPointId: String): TollDetourEndpoints? {
+            pack.roads.forEach { road ->
+                val point = road.tollPoints.firstOrNull { it.id == tollPointId } ?: return@forEach
+                return AllowSomeTollDetourPolicy.endpoints(road, point)
+            }
+            return null
+        }
+        listOf(
+            "kuraby-compton-road",
+            "clem7",
+            "go-between-bridge",
+            "legacy-way",
+            "bowen-hills-kedron-or-toombul",
+            "kedron-toombul",
+        ).forEach { tollPointId ->
+            assertTrue(endpoints(tollPointId) != null)
+        }
         listOf("murarrie", "loganlea", "heathwood", "paradise-road", "toowoomba-bypass")
             .forEach { tollPointId ->
-                assertEquals(AllowSomeTollListCatalog.UNAVAILABLE, distance(tollPointId))
+                assertTrue(endpoints(tollPointId) == null)
             }
+
+        val rows = allowSomeRows(pack)
+        fun distance(tollPointId: String) = rows.single { it.tollPointId == tollPointId }.distanceLabel
+        pack.roads.flatMap { it.tollPoints }.forEach { point ->
+            assertEquals(AllowSomeTollListCatalog.UNAVAILABLE, distance(point.id))
+        }
 
         val hcv = pack.roads.single { it.id == "qld-toowoomba-bypass" }
             .tollPoints.single()

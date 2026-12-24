@@ -7,8 +7,8 @@ Feature: Toll preferences settings
   # defaults ON (prod + debug). Demo mode stays off by default (unrelated).
   # Live PathRouter is Valhalla only — use_tolls (+ booth penalty / cash-only).
   # Allow some MVP: soft prefer fewer tolls + exclude cash-only tolls.
-  # Settings list of pack tolls (name, vehicle price, distance):
-  # features/allow_some_toll_list.feature. Routing stays the soft Valhalla MVP.
+  # Settings list of pack tolls (name, vehicle price, extra km around the toll):
+  # features/allow_some_toll_list.feature. Navigate / Optimise stay the soft Valhalla MVP.
 
   @ff_tolls
   Scenario: Toll preferences are feature-flagged and default on
