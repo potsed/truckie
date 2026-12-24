@@ -41,7 +41,7 @@ Inject another `AddressAutocomplete` (or `AddressHttpClient` for Nominatim tests
 
 Respect Nominatim usage policy (identify the app; avoid heavy polling).
 
-**SoT:** **Full Australia G-NAF** via per-state Release packs → on-device SQLite (`ff_owned_address_pack`, ATNA-111 / ATNA-146) — [`docs/owned-address-pack.md`](owned-address-pack.md). One G-NAF pack/search path (`OwnedAddressAutocomplete`); no multi-dataset merges. **Nominatim = typeahead UI at most** until G-NAF resolves the hit. Cold start streams ACT–WA packs (not APK-bundled). Interim `ff_gnaf_address_geocode` remains only when the owned pack flag is off.
+**SoT:** **Full Australia G-NAF** via per-state Release packs or tiled packs → on-device SQLite (`ff_owned_address_pack`, ATNA-111 / ATNA-146) — [`docs/owned-address-pack.md`](owned-address-pack.md). One G-NAF pack/search path (`OwnedAddressAutocomplete`); no multi-dataset merges. Imported tiles count as G-NAF coverage even when `state_meta` is empty (`features/tiled_address_search.feature`). **Nominatim = typeahead UI at most** until G-NAF resolves the hit. Cold start streams covering packs (not APK-bundled). Interim `ff_gnaf_address_geocode` remains only when the owned pack flag is off.
 
 ## G-NAF (premise-level)
 

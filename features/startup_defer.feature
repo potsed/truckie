@@ -27,4 +27,4 @@ Feature: Cold-start startup deferrals
     Then the deferred autocomplete has not loaded pack or SQLite yet
     When the driver focuses an address field or types a suggest query
     Then the pack/index loads once
-    And cold-start address pack import still runs in the background
+    And cold-start address pack import still runs in the background after the app is loaded

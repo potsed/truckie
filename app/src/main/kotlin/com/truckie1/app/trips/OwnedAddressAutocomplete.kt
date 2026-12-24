@@ -11,15 +11,22 @@ import kotlinx.coroutines.withContext
 interface AddressPackSqliteSuggest {
     fun suggest(query: String, limit: Int = AddressPackIndex.DEFAULT_LIMIT): List<AddressSuggestion>
     fun importedStates(): Set<String>
+
+    /**
+     * True when G-NAF rows are on device. State packs write [importedStates];
+     * tiled packs write tile_meta only — both count as coverage.
+     */
+    fun hasImportedCoverage(): Boolean = importedStates().isNotEmpty()
 }
 
 /**
  * G-NAF owned-pack SoT autocomplete (ATNA-111 / ATNA-146).
  *
- * Full AU state packs live in [AddressPackSqliteStore]. Bootstrap sample is
+ * Full AU state packs and tiled packs live in [AddressPackSqliteStore].
+ * Tile import writes tile_meta, not state_meta. Bootstrap sample is
  * dogfood-only until import finishes — street-only sample hits must not lock
- * out Nominatim typeahead. When SQLite has imported states, pack/SQLite hits
- * are exclusive SoT; Nominatim remains typeahead on miss only.
+ * out Nominatim typeahead. When SQLite has imported states or tiles,
+ * pack/SQLite hits are exclusive SoT; Nominatim remains typeahead on miss only.
  *
  * [suggest] hops to [ioDispatcher] before blocking SQLite / in-memory pack
  * work (Project Butter) so Compose LaunchedEffect never owns the query on main.
@@ -42,8 +49,8 @@ class OwnedAddressAutocomplete(
             if (sqliteHits.isNotEmpty()) {
                 return@withContext sqliteHits
             }
-            // Imported AU slices are the SoT index — miss → Nominatim typeahead only.
-            if (sqlite != null && sqlite.importedStates().isNotEmpty()) {
+            // Imported AU slices or tiles are the SoT index — miss → Nominatim typeahead only.
+            if (sqlite != null && sqlite.hasImportedCoverage()) {
                 return@withContext nominatim.suggest(trimmed)
             }
 

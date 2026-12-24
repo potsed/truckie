@@ -23,7 +23,7 @@ class DataPackDownloadPillCatalogTest {
     }
 
     @Test
-    fun shouldShowOnlyWhenFlagOnAndRunning() {
+    fun shouldShowWhenFlagOnAndRunningOrFailed() {
         val off = LocalFeatureFlags()
         val on = LocalFeatureFlags(mapOf(FlagKeys.OWNED_ADDRESS_PACK to true))
         val running = AddressPackImportSnapshot(
@@ -41,7 +41,11 @@ class DataPackDownloadPillCatalogTest {
         assertTrue(DataPackDownloadPillCatalog.shouldShow(on, running))
         assertFalse(DataPackDownloadPillCatalog.shouldShow(on, idle))
         assertFalse(DataPackDownloadPillCatalog.shouldShow(on, done))
-        assertFalse(DataPackDownloadPillCatalog.shouldShow(on, failed))
+        assertTrue(DataPackDownloadPillCatalog.shouldShow(on, failed))
+        assertEquals(
+            DataPackDownloadPillCatalog.FAILED_TITLE,
+            DataPackDownloadPillCatalog.formatFromSnapshot(failed),
+        )
     }
 
     @Test

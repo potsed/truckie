@@ -84,6 +84,13 @@ Same pattern as bridges / owned address packs:
 Upgrade path: publish a Release asset and point
 `AuTollRoadsPack.DOWNLOAD_URL` at it (bootstrap remains `-sample` until then).
 
+The client currently requests
+`https://github.com/potsed/truckie/releases/download/toll-pack-v0.1.0/au-toll-roads-0.1.0.json`.
+That Release asset is **not** published. The repo ships only the bootstrap
+sample `app/src/main/assets/tolls/au_toll_roads.json` (`version: 0.1.1-sample`).
+There is no `au-toll-roads-0.1.0.json` in the tree. Do not change the 404 URL
+until a Release is approved.
+
 ## Sources (cite in pack rows)
 
 **Toll amounts and admin/extras are public on operator websites** (Linkt for

@@ -32,6 +32,7 @@ import com.truckie1.app.settings.ThemeAppearanceStore
 import com.truckie1.app.settings.TollPreferenceRepository
 import com.truckie1.app.trips.AddressPackFtsCatalog
 import com.truckie1.app.trips.AddressPackImportProgress
+import com.truckie1.app.trips.AddressPackImportStartGate
 import com.truckie1.app.trips.AddressPackImportThrottleCatalog
 import com.truckie1.app.trips.AddressPackImportWorker
 import com.truckie1.app.trips.AddressPackRepository
@@ -618,11 +619,9 @@ class TruckieApp : Application() {
         if (OwnedAddressPack.isEnabled(featureFlags)) {
             seedDefaultAddressPackSelection()
             addressPackRepository = newAddressPackRepository()
-            runCatching { AddressPackImportWorker.enqueue(this) }
-                .onFailure {
-                    android.util.Log.w("TruckieApp", "Pack import enqueue failed: ${it.message}")
-                }
         }
+        // First-run G-NAF import starts from MainActivity after the app is loaded
+        // (features/address_pack_first_run_start.feature) — not Application.onCreate.
     }
 
     /**
@@ -656,6 +655,23 @@ class TruckieApp : Application() {
         addressPackSelectionStore.ensureRequested(selected)
     }
 
+    /**
+     * First-run / resume: enqueue G-NAF import after the activity is interactive.
+     * Enqueue failure marks Failed so the download pill and Settings can Retry.
+     */
+    fun startAddressPackImportAfterAppLoad() {
+        if (!OwnedAddressPack.isEnabled(featureFlags)) return
+        if (addressPackRepository == null) {
+            addressPackRepository = newAddressPackRepository()
+        }
+        seedDefaultAddressPackSelection()
+        AddressPackImportStartGate.ensureStartedAfterAppLoad(
+            progress = addressPackImport,
+            enabled = true,
+            enqueue = { AddressPackImportWorker.enqueue(this) },
+        )
+    }
+
     /** CabView Failed → Retry for address pack download/import. */
     fun retryAddressPackImport() {
         if (!OwnedAddressPack.isEnabled(featureFlags)) return
@@ -663,9 +679,7 @@ class TruckieApp : Application() {
             addressPackRepository = newAddressPackRepository()
         }
         runCatching { AddressPackImportWorker.enqueue(this, replace = true) }
-            .onFailure {
-                android.util.Log.w("TruckieApp", "Pack import retry enqueue failed: ${it.message}")
-            }
+            .onFailure { AddressPackImportStartGate.markEnqueueFailed(addressPackImport) }
     }
 
     /**
@@ -681,9 +695,7 @@ class TruckieApp : Application() {
             addressPackRepository = newAddressPackRepository()
         }
         runCatching { AddressPackImportWorker.enqueue(this, replace = false) }
-            .onFailure {
-                android.util.Log.w("TruckieApp", "Tile request enqueue failed: ${it.message}")
-            }
+            .onFailure { AddressPackImportStartGate.markEnqueueFailed(addressPackImport) }
         return true
     }
 
@@ -748,9 +760,7 @@ class TruckieApp : Application() {
             addressPackRepository = newAddressPackRepository()
         }
         runCatching { AddressPackImportWorker.enqueue(this, replace = false) }
-            .onFailure {
-                android.util.Log.w("TruckieApp", "Pack request enqueue failed: ${it.message}")
-            }
+            .onFailure { AddressPackImportStartGate.markEnqueueFailed(addressPackImport) }
         return true
     }
 

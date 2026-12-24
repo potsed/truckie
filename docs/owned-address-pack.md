@@ -116,8 +116,9 @@ merging millions of rows into one in-memory AU list.
 Client (`ff_owned_address_pack` on by default):
 
 - `loadActive` — on-device only (bundled sample → `filesDir/address_packs/`)
-- Cold start (`TruckieApp`) — enqueues `AddressPackImportWorker` (WorkManager +
-  foreground notification). With `ff_nearest_address_pack_only` (default on), only
+- After app load (`MainActivity.onResume`) — enqueues `AddressPackImportWorker` (WorkManager +
+  foreground notification). `Application.onCreate` prepares stores only. Enqueue
+  failure marks Failed. With `ff_nearest_address_pack_only` (default on), only
   packs covering last-known location (Brisbane default) plus neighbours within
   **250 km** are requested; other states via Settings / missing-pack prompt.
   Flag off keeps all eight AU packs. Import order among the selected set is still
@@ -125,7 +126,8 @@ Client (`ff_owned_address_pack` on by default):
   are searchable immediately. Gherkin: `features/nearest_address_pack_only.feature`.
 - CabView progress — floating `DataPackDownloadPill` (“Downloading Data Packs” +
   `N of N Packs` / `N% of N MB` when known; unknown totals omitted) while Running;
-  detailed `AddressPackImportIndicator` in **Settings** only (per-state `QLD · 3/8` /
+  Failed shows “Data pack download failed” and tap retries. Detailed
+  `AddressPackImportIndicator` stays in **Settings** (per-state `QLD · 3/8` /
   percent bar; Done `8/8`; Failed + **Retry**). **Not** in the map drawer.
   See `features/pack_download_badge.feature`.
 - **Progress semantics (ATNA-173):** `N of N Packs` increments only after each state’s

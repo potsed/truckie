@@ -139,6 +139,8 @@
     <string name="date_today">Today %1$s</string>
     <string name="date_tomorrow">Tomorrow %1$s</string>
     <string name="date_pick">Pick a date</string>
+    <string name="date_picker_ok">OK</string>
+    <string name="date_picker_cancel">Cancel</string>
     <string name="confirm_route">Confirm</string>
     <string name="add_or_find_stops">Add or find stops</string>
     <string name="add_stop_to_route">Add stop</string>
