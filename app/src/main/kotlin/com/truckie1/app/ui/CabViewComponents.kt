@@ -44,16 +44,9 @@ fun CabViewPrimaryButton(
     enabled: Boolean = true,
     amber: Boolean = false,
 ) {
-    val container = if (amber) {
-        MaterialTheme.colorScheme.secondary
-    } else {
-        MaterialTheme.colorScheme.primaryContainer
-    }
-    val content = if (amber) {
-        MaterialTheme.colorScheme.onSecondary
-    } else {
-        MaterialTheme.colorScheme.onPrimary
-    }
+    val scheme = MaterialTheme.colorScheme
+    val container = CabViewButtonColors.primaryContainer(scheme, amber)
+    val content = CabViewButtonColors.primaryLabel(scheme, amber)
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -76,7 +69,7 @@ fun CabViewPrimaryButton(
     }
 }
 
-/** CabView secondary — white / navy text / 1px slate border. */
+/** CabView secondary — outlined; navy label in light, on-surface label in dark. */
 @Composable
 fun CabViewSecondaryButton(
     text: String,
@@ -90,7 +83,7 @@ fun CabViewSecondaryButton(
         shape = CabViewShapes.control,
         border = BorderStroke(1.dp, CabViewPalette.Slate),
         colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = CabViewPalette.Navy,
+            contentColor = CabViewButtonColors.secondaryLabel(MaterialTheme.colorScheme),
         ),
         modifier = modifier
             .height(CabViewSpacing.minTouch)
