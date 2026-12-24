@@ -86,6 +86,37 @@ class AllowSomeTollListCatalogTest {
     }
 
     @Test
+    fun openCentrelinePathShowsKilometreLength() {
+        val rows = AllowSomeTollListCatalog.rows(
+            flags = flagsOn(),
+            preference = TollPreference.ALLOW_SOME,
+            pack = fixturePack(),
+            vehicle = hcvVehicle(),
+        )
+        val expectedKm =
+            BridgeMarkersVisibility.distanceKm(-27.4700, 153.0000, -27.4710, 153.0010) +
+                BridgeMarkersVisibility.distanceKm(-27.4710, 153.0010, -27.4720, 153.0020)
+        assertEquals(
+            String.format(Locale.US, "%.1f km", expectedKm),
+            rows.single { it.tollPointId == "path-corridor" }.distanceLabel,
+        )
+    }
+
+    @Test
+    fun closedOutlinePathDoesNotInventALength() {
+        val rows = AllowSomeTollListCatalog.rows(
+            flags = flagsOn(),
+            preference = TollPreference.ALLOW_SOME,
+            pack = fixturePack(),
+            vehicle = hcvVehicle(),
+        )
+        assertEquals(
+            AllowSomeTollListCatalog.UNAVAILABLE,
+            rows.single { it.tollPointId == "closed-outline" }.distanceLabel,
+        )
+    }
+
+    @Test
     fun lcvVehicleUsesClass3PackPrice() {
         val rows = AllowSomeTollListCatalog.rows(
             flags = flagsOn(),

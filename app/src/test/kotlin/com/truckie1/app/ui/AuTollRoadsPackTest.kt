@@ -2,6 +2,7 @@ package com.truckie1.app.ui
 
 import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
+import com.truckie1.profiles.Vehicle
 import com.truckie1.routing.TollPreference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +28,7 @@ class AuTollRoadsPackTest {
         assertEquals("ff_au_toll_roads_pack", AuTollRoadsPack.FLAG_KEY)
         assertTrue(AuTollRoadsPack.DEFAULT_ENABLED)
         assertTrue(TollRoadCatalog.DEFAULT_ENABLED)
-        assertEquals("0.1.0-sample", AuTollRoadsPack.BOOTSTRAP_VERSION)
+        assertEquals("0.1.1-sample", AuTollRoadsPack.BOOTSTRAP_VERSION)
         assertEquals("0.1.0", AuTollRoadsPack.REMOTE_VERSION)
         assertTrue(AuTollRoadsPack.DOWNLOAD_URL.startsWith("https://"))
         assertTrue(AuTollRoadsPack.DOWNLOAD_URL.contains("au-toll-roads-0.1.0.json"))
@@ -65,7 +66,7 @@ class AuTollRoadsPackTest {
             .use { it.readText() }
         val pack = TollRoadPackJson.parse(json)
         assertEquals("au-toll-roads", pack.manifest.pack)
-        assertEquals("0.1.0-sample", pack.manifest.version)
+        assertEquals("0.1.1-sample", pack.manifest.version)
         assertTrue(pack.roads.size >= 7)
         assertTrue(pack.roads.any { it.id == "qld-gateway-motorway" })
         assertTrue(pack.roads.any { it.id == "qld-clem7" })
@@ -245,8 +246,66 @@ class AuTollRoadsPackTest {
 
     @Test
     fun lifecycleIsLocalFirst() {
-        assertTrue(TollRoadPackLifecycle.isLocalFirst)
-        assertFalse(TollRoadPackLifecycle.loadActiveUsesNetwork)
-        assertTrue(TollRoadPackLifecycle.refreshOnlyWhenVersionNewer)
+        assertTrue(TollRoadPackLifecycle.IS_LOCAL_FIRST)
+        assertFalse(TollRoadPackLifecycle.LOAD_ACTIVE_USES_NETWORK)
+        assertTrue(TollRoadPackLifecycle.REFRESH_ONLY_WHEN_VERSION_NEWER)
     }
+
+    @Test
+    fun bundledPackShowsDistanceOnlyWhenOfficialGeometrySupportsIt() {
+        val pack = bundledPack()
+        val rows = allowSomeRows(pack)
+        fun distance(tollPointId: String) = rows.single { it.tollPointId == tollPointId }.distanceLabel
+
+        assertEquals("0.9 km", distance("kuraby-compton-road"))
+        assertEquals("5.4 km", distance("clem7"))
+        assertEquals("0.3 km", distance("go-between-bridge"))
+        assertEquals("5.6 km", distance("legacy-way"))
+        assertEquals("5.7 km", distance("bowen-hills-kedron-or-toombul"))
+        assertEquals("5.7 km", distance("kedron-toombul"))
+        listOf("murarrie", "loganlea", "heathwood", "paradise-road", "toowoomba-bypass")
+            .forEach { tollPointId ->
+                assertEquals(AllowSomeTollListCatalog.UNAVAILABLE, distance(tollPointId))
+            }
+
+        val hcv = pack.roads.single { it.id == "qld-toowoomba-bypass" }
+            .tollPoints.single()
+            .fees.single { it.vehicleClass == "class_4_hcv" }
+        assertEquals(28.62, hcv.amountAud!!, 0.0)
+        assertEquals("$28.62", rows.single { it.tollPointId == "toowoomba-bypass" }.priceLabel)
+    }
+
+    private fun bundledPack(): TollRoadPack {
+        val json = RuntimeEnvironment.getApplication().assets.open(AuTollRoadsPack.ASSET_PATH)
+            .bufferedReader()
+            .use { it.readText() }
+        return TollRoadPackJson.parse(json)
+    }
+
+    private fun allowSomeRows(pack: TollRoadPack) = AllowSomeTollListCatalog.rows(
+        flags = LocalFeatureFlags(
+            mapOf(
+                FlagKeys.TOLLS to true,
+                FlagKeys.AU_TOLL_ROADS_PACK to true,
+            ),
+        ),
+        preference = TollPreference.ALLOW_SOME,
+        pack = pack,
+        vehicle = Vehicle(
+            rego = "ABC123",
+            nickname = "Rigid HCV",
+            vehicleType = "Rigid",
+            make = "Hino",
+            model = "500",
+            year = 2024,
+            heightM = 3.5,
+            widthM = 2.5,
+            lengthM = 8.0,
+            massT = 8.0,
+            tareT = 5.0,
+            gvmT = 12.0,
+            gcmT = 18.0,
+            axleCount = 2,
+        ),
+    )
 }

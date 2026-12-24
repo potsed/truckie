@@ -54,6 +54,12 @@ data class TollOsmRef(
     val id: Long,
 )
 
+/** Official centreline vertex stored on a pack position. */
+data class TollPathPoint(
+    val latitude: Double,
+    val longitude: Double,
+)
+
 data class TollPosition(
     val id: String,
     val name: String,
@@ -63,6 +69,8 @@ data class TollPosition(
     val osm: TollOsmRef? = null,
     val source: TollSource? = null,
     val notes: String? = null,
+    /** Open OSM centreline when the pack stores one. Empty when unknown. */
+    val path: List<TollPathPoint> = emptyList(),
 ) {
     init {
         require(id.isNotBlank()) { "position.id required" }
@@ -186,8 +194,9 @@ fun interface TollRoadPackDownloader {
 }
 
 object NoOpTollRoadPackDownloader : TollRoadPackDownloader {
-    override fun download(manifest: TollRoadPackManifest): Result<ByteArray> =
-        Result.failure(IllegalStateException("No remote toll pack host configured"))
+    override fun download(manifest: TollRoadPackManifest): Result<ByteArray> = Result.failure(
+        IllegalStateException("No remote toll pack host configured"),
+    )
 }
 
 class UrlTollRoadPackDownloader(
@@ -210,8 +219,7 @@ class UrlTollRoadPackDownloader(
 class FixedPayloadTollRoadPackDownloader(
     private val payload: ByteArray,
 ) : TollRoadPackDownloader {
-    override fun download(manifest: TollRoadPackManifest): Result<ByteArray> =
-        Result.success(payload)
+    override fun download(manifest: TollRoadPackManifest): Result<ByteArray> = Result.success(payload)
 }
 
 class CountingTollRoadPackDownloader(
@@ -227,10 +235,10 @@ class CountingTollRoadPackDownloader(
 }
 
 object TollRoadPackLifecycle {
-    const val isLocalFirst: Boolean = true
-    const val loadActiveUsesNetwork: Boolean = false
-    const val refreshOnlyWhenVersionNewer: Boolean = true
-    const val seedsBundledSampleToDisk: Boolean = true
+    const val IS_LOCAL_FIRST: Boolean = true
+    const val LOAD_ACTIVE_USES_NETWORK: Boolean = false
+    const val REFRESH_ONLY_WHEN_VERSION_NEWER: Boolean = true
+    const val SEEDS_BUNDLED_SAMPLE_TO_DISK: Boolean = true
 }
 
 object TollRoadPackVersions {

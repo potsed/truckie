@@ -186,6 +186,80 @@
           ]
         }
       ]
+    },
+    {
+      "id": "fix-path",
+      "name": "Fixture Path",
+      "state": "QLD",
+      "operatorId": "linkt-qld",
+      "positions": [
+        {
+          "id": "path-corridor",
+          "name": "Fixture Path",
+          "lat": -27.47,
+          "lng": 153.00,
+          "role": "corridor",
+          "path": [
+            {"lat": -27.4700, "lng": 153.0000},
+            {"lat": -27.4710, "lng": 153.0010},
+            {"lat": -27.4720, "lng": 153.0020}
+          ]
+        },
+        {
+          "id": "closed-outline",
+          "name": "Fixture Outline",
+          "lat": -27.46,
+          "lng": 153.01,
+          "role": "corridor",
+          "path": [
+            {"lat": -27.4600, "lng": 153.0100},
+            {"lat": -27.4605, "lng": 153.0105},
+            {"lat": -27.4600, "lng": 153.0100}
+          ]
+        }
+      ],
+      "tollPoints": [
+        {
+          "id": "path-corridor",
+          "positionId": "path-corridor",
+          "name": "Fixture Path",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 5.5,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "source": {
+                "name": "Linkt fixture",
+                "url": "https://example.test/linkt",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ]
+        },
+        {
+          "id": "closed-outline",
+          "positionId": "closed-outline",
+          "name": "Fixture Outline",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 1.1,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "source": {
+                "name": "Linkt fixture",
+                "url": "https://example.test/linkt",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

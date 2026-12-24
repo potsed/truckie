@@ -7,8 +7,11 @@ Feature: Allow some toll list
   # (published pack fees + OSM positions). Defaults ON. No extra commentary.
   # Price is the pack toll amountAud for the selected vehicle's Linkt class.
   # Missing class amount → Unavailable. Do not invent prices.
-  # Distance around the toll is the great-circle km of pack OSM positions
-  # linked to that toll point. Fewer than two linked positions → Unavailable.
+  # Distance around the toll uses official pack geometry only:
+  # an open centreline path stored on a linked position, otherwise the
+  # great-circle km of two or more linked pack positions.
+  # A single gantry, centroid, closed outline, or approximate map point
+  # has no length → Unavailable. Do not invent a radius or a length.
   # App distance unit is kilometres. Routing stays the ATNA-7 soft Valhalla MVP.
 
   @ff_tolls @ff_au_toll_roads_pack
@@ -24,6 +27,15 @@ Feature: Allow some toll list
     And the row shows the kilometre distance of those linked positions
 
   @ff_tolls @ff_au_toll_roads_pack
+  Scenario: Official centreline path shows the toll distance
+    Given feature flag "ff_tolls" is enabled
+    And feature flag "ff_au_toll_roads_pack" is enabled
+    And the toll preference is "ALLOW_SOME"
+    And a pack toll is linked to an open centreline path of official positions
+    When I open toll preferences
+    Then that toll row shows the kilometre length of that path
+
+  @ff_tolls @ff_au_toll_roads_pack
   Scenario: Missing vehicle-class price is shown as unavailable
     Given feature flag "ff_tolls" is enabled
     And feature flag "ff_au_toll_roads_pack" is enabled
@@ -34,11 +46,11 @@ Feature: Allow some toll list
     Then that toll row shows the price as Unavailable
 
   @ff_tolls @ff_au_toll_roads_pack
-  Scenario: Single-position tolls show distance as unavailable
+  Scenario: Tolls without a supporting length stay unavailable
     Given feature flag "ff_tolls" is enabled
     And feature flag "ff_au_toll_roads_pack" is enabled
     And the toll preference is "ALLOW_SOME"
-    And a pack toll is linked to only one OSM position
+    And a pack toll is linked to only one OSM position and no centreline path
     When I open toll preferences
     Then that toll row shows the distance as Unavailable
 

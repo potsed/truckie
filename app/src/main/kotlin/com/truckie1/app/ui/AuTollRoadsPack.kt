@@ -22,9 +22,10 @@ object AuTollRoadsPack {
     const val DEFAULT_ENABLED: Boolean = true
     const val ENABLED_BY_DEFAULT_IN_DEBUG: Boolean = true
 
-    const val BOOTSTRAP_VERSION: String = "0.1.0-sample"
+    const val BOOTSTRAP_VERSION: String = "0.1.1-sample"
     const val REMOTE_VERSION: String = "0.1.0"
     const val REGION: String = "AU"
+
     /** One national pack id — never split SEQ/Toowoomba/state into separate packs. */
     const val PACK_ID: String = "au-toll-roads"
     const val ASSET_PATH: String = TollRoadPackJson.ASSET_PATH
@@ -46,8 +47,7 @@ object AuTollRoadsPack {
             "operator sites (Linkt) / TMR / Wikipedia inventory. Video matching " +
             "applies when electronic tag is not detected. Prefer null over inventing."
 
-    fun isEnabled(flags: FeatureFlags): Boolean =
-        flags.isEnabled(FlagKeys.AU_TOLL_ROADS_PACK)
+    fun isEnabled(flags: FeatureFlags): Boolean = flags.isEnabled(FlagKeys.AU_TOLL_ROADS_PACK)
 
     fun bootstrapManifest(): TollRoadPackManifest = TollRoadPackManifest(
         region = REGION,
@@ -63,10 +63,9 @@ object AuTollRoadsPack {
         downloadUrl = DOWNLOAD_URL,
     )
 
-    fun downloaderFor(flags: FeatureFlags): TollRoadPackDownloader =
-        if (isEnabled(flags)) {
-            UrlTollRoadPackDownloader()
-        } else {
-            NoOpTollRoadPackDownloader
-        }
+    fun downloaderFor(flags: FeatureFlags): TollRoadPackDownloader = if (isEnabled(flags)) {
+        UrlTollRoadPackDownloader()
+    } else {
+        NoOpTollRoadPackDownloader
+    }
 }

@@ -11,8 +11,9 @@ import java.util.Locale
  * Gated by existing [TollsCatalog] (`ff_tolls`) and [TollRoadCatalog]
  * (`ff_au_toll_roads_pack`). Prices are pack `amountAud` for the selected
  * vehicle's Linkt class — missing amounts stay Unavailable. Distance around
- * the toll is the kilometre great-circle length of pack OSM positions linked
- * to that toll point; fewer than two positions → Unavailable.
+ * the toll is the kilometre length of an official open centreline path on a
+ * linked pack position, or the great-circle chain of two or more linked
+ * positions. A single point, closed outline, or missing path → Unavailable.
  *
  * Gherkin: features/allow_some_toll_list.feature
  */
@@ -21,6 +22,7 @@ object AllowSomeTollListCatalog {
     const val UNAVAILABLE: String = "Unavailable"
     const val DISTANCE_UNIT: String = "km"
     const val VALUE_COLUMN_WIDTH_MULTIPLIER: Int = 4
+    const val MIN_GEOMETRY_POINTS: Int = 2
 
     data class Row(
         val roadId: String,
@@ -84,11 +86,32 @@ object AllowSomeTollListCatalog {
             addAll(point.positionIds)
         }.distinct()
         val positions = ids.mapNotNull { id -> road.positions.firstOrNull { it.id == id } }
-        if (positions.size < 2) return UNAVAILABLE
+        val openPaths = positions.map { it.path }.filter { isOpenCentreline(it) }
+        val km = when {
+            openPaths.size == 1 -> pathKm(openPaths.single())
+
+            openPaths.isEmpty() && positions.size >= MIN_GEOMETRY_POINTS ->
+                chainKm(positions.map { TollPathPoint(it.latitude, it.longitude) })
+
+            else -> null
+        }
+        return km?.let { String.format(Locale.US, "%.1f %s", it, DISTANCE_UNIT) } ?: UNAVAILABLE
+    }
+
+    private fun isOpenCentreline(path: List<TollPathPoint>): Boolean {
+        if (path.size < MIN_GEOMETRY_POINTS) return false
+        val first = path.first()
+        val last = path.last()
+        return first.latitude != last.latitude || first.longitude != last.longitude
+    }
+
+    private fun pathKm(path: List<TollPathPoint>): Double = chainKm(path)
+
+    private fun chainKm(points: List<TollPathPoint>): Double {
         var km = 0.0
-        for (i in 0 until positions.lastIndex) {
-            val from = positions[i]
-            val to = positions[i + 1]
+        for (i in 0 until points.lastIndex) {
+            val from = points[i]
+            val to = points[i + 1]
             km += BridgeMarkersVisibility.distanceKm(
                 from.latitude,
                 from.longitude,
@@ -96,7 +119,7 @@ object AllowSomeTollListCatalog {
                 to.longitude,
             )
         }
-        return String.format(Locale.US, "%.1f %s", km, DISTANCE_UNIT)
+        return km
     }
 
     private fun formatAud(amount: Double): String = String.format(Locale.US, "$%.2f", amount)
