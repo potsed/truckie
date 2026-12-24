@@ -35,13 +35,20 @@ import com.truckie1.app.trips.AddressPackImportWorker
 import com.truckie1.app.trips.AddressPackRepository
 import com.truckie1.app.trips.AddressPackSharedStoreCatalog
 import com.truckie1.app.trips.AddressPackSqliteStore
+import com.truckie1.app.trips.AddressTileCatalog
+import com.truckie1.app.trips.AddressTileCatalogLoader
+import com.truckie1.app.trips.AddressTileGrid
+import com.truckie1.app.trips.AddressTileSelector
 import com.truckie1.app.trips.CachedAddressPackRepository
+import com.truckie1.app.trips.GeoPoint
 import com.truckie1.app.trips.NearestAddressPackCatalog
 import com.truckie1.app.trips.NearestAddressPackSelector
 import com.truckie1.app.trips.OwnedAddressPack
 import com.truckie1.app.trips.PrefsAddressPackImportLocationSource
 import com.truckie1.app.trips.PrefsAddressPackSelectionStore
+import com.truckie1.app.trips.PrefsAddressTileSelectionStore
 import com.truckie1.app.trips.RouteNavigateSession
+import com.truckie1.app.trips.TiledAddressPackCatalog
 import com.truckie1.app.trips.UserInteractionClock
 import com.truckie1.app.ui.ActiveTourCatalog
 import com.truckie1.app.ui.AuLowBridgesPack
@@ -153,6 +160,21 @@ class TruckieApp : Application() {
     /** Requested G-NAF state packs (nearest default + Settings / prompts). */
     lateinit var addressPackSelectionStore: PrefsAddressPackSelectionStore
         private set
+
+    lateinit var addressTileSelectionStore: PrefsAddressTileSelectionStore
+        private set
+
+    @Volatile
+    private var addressTileCatalog: AddressTileCatalog? = null
+
+    @Volatile
+    private var lastTravelTileId: String? = null
+
+    fun bindAddressTileCatalog(catalog: AddressTileCatalog?) {
+        addressTileCatalog = catalog
+    }
+
+    fun cachedAddressTileCatalog(): AddressTileCatalog? = addressTileCatalog
 
     /**
      * Last map pan / drawer drag / address typing — import throttle quiet window
@@ -404,6 +426,7 @@ class TruckieApp : Application() {
         AddressPackFtsCatalog.seedDefault(featureFlags)
         AddressPackImportThrottleCatalog.seedDefault(featureFlags)
         NearestAddressPackCatalog.seedDefault(featureFlags)
+        TiledAddressPackCatalog.seedDefault(featureFlags)
         // ATNA-187: atomic pack install + header/schema verify — defaults on.
         PackAtomicInstallCatalog.seedDefault(featureFlags)
         PackReadyCompleteCatalog.seedDefault(featureFlags)
@@ -540,6 +563,7 @@ class TruckieApp : Application() {
                 registrationStateProvider = { null },
             )
         addressPackSelectionStore = PrefsAddressPackSelectionStore(this)
+        addressTileSelectionStore = PrefsAddressTileSelectionStore(this)
         if (OwnedAddressPack.isEnabled(featureFlags)) {
             seedDefaultAddressPackSelection()
             addressPackRepository = newAddressPackRepository()
@@ -556,6 +580,19 @@ class TruckieApp : Application() {
      */
     fun seedDefaultAddressPackSelection() {
         if (!OwnedAddressPack.isEnabled(featureFlags)) return
+        if (TiledAddressPackCatalog.isEnabled(featureFlags)) {
+            val cacheDir = java.io.File(filesDir, CachedAddressPackRepository.CACHE_DIR_NAME)
+            val catalog = addressTileCatalog ?: AddressTileCatalogLoader.loadCached(cacheDir)
+            if (catalog != null) {
+                bindAddressTileCatalog(catalog)
+                val tiles = AddressTileSelector.firstRunTiles(
+                    catalog,
+                    addressPackImportLocation.lastKnownLocation(),
+                )
+                addressTileSelectionStore.ensureRequested(tiles.map { it.tileId })
+                return
+            }
+        }
         if (!NearestAddressPackCatalog.isEnabled(featureFlags)) {
             addressPackSelectionStore.ensureRequested(OwnedAddressPack.AU_STATES)
             return
@@ -584,7 +621,74 @@ class TruckieApp : Application() {
      * Settings / missing-pack prompt: request one more state and enqueue import.
      * Returns false when the flag stack does not offer on-demand packs.
      */
+    fun requestAddressPackTiles(tileIds: Collection<String>): Boolean {
+        if (!TiledAddressPackCatalog.isEnabled(featureFlags)) return false
+        val ids = tileIds.map { it.trim() }.filter { it.startsWith("g50_") }
+        if (ids.isEmpty()) return false
+        addressTileSelectionStore.ensureRequested(ids)
+        if (addressPackRepository == null) {
+            addressPackRepository = newAddressPackRepository()
+        }
+        runCatching { AddressPackImportWorker.enqueue(this, replace = false) }
+            .onFailure {
+                android.util.Log.w("TruckieApp", "Tile request enqueue failed: ${it.message}")
+            }
+        return true
+    }
+
+    fun requestTilesForViewport(
+        minLat: Double,
+        minLon: Double,
+        maxLat: Double,
+        maxLon: Double,
+    ): Boolean {
+        val catalog = cachedAddressTileCatalog() ?: return false
+        val missing = AddressTileSelector.missingTiles(
+            needed = AddressTileSelector.tilesInViewport(
+                catalog,
+                minLat,
+                minLon,
+                maxLat,
+                maxLon,
+            ),
+            installedTileIds = addressTileSelectionStore.installedTileIds(),
+        )
+        return requestAddressPackTiles(missing.map { it.tileId })
+    }
+
+    fun requestTilesForTravel(location: GeoPoint): Boolean {
+        val catalog = cachedAddressTileCatalog() ?: return false
+        val tileId = AddressTileGrid.tileIdFor(location.lat, location.lon)
+        if (tileId == lastTravelTileId) return false
+        lastTravelTileId = tileId
+        val missing = AddressTileSelector.missingTiles(
+            needed = AddressTileSelector.firstRunTiles(catalog, location),
+            installedTileIds = addressTileSelectionStore.installedTileIds(),
+        )
+        val pending = missing.map { it.tileId }
+            .filter { it !in addressTileSelectionStore.requestedTileIds() }
+        return requestAddressPackTiles(pending)
+    }
+
+    fun requestTilesForRoute(points: List<GeoPoint>): Boolean {
+        val catalog = cachedAddressTileCatalog() ?: return false
+        val missing = AddressTileSelector.missingTiles(
+            needed = AddressTileSelector.tilesAlongCorridor(
+                catalog = catalog,
+                points = points,
+                corridorKm = TiledAddressPackCatalog.CORRIDOR_KM,
+            ),
+            installedTileIds = addressTileSelectionStore.installedTileIds(),
+        )
+        return requestAddressPackTiles(missing.map { it.tileId })
+    }
+
     fun requestAddressPackState(state: String): Boolean {
+        if (TiledAddressPackCatalog.isEnabled(featureFlags) &&
+            cachedAddressTileCatalog() != null
+        ) {
+            return false
+        }
         if (!NearestAddressPackCatalog.shouldOfferOnDemandPacks(featureFlags)) return false
         val normalized = state.trim().uppercase()
         if (normalized !in OwnedAddressPack.AU_STATES) return false

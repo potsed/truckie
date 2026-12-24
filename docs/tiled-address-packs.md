@@ -1,0 +1,65 @@
+# Tiled G-NAF address packs (ATNA-196)
+
+Whole-state packs on Release `address-pack-v1.0.0` stay published. When
+`ff_tiled_address_packs` is on **and** `tile-manifest.json` downloads, cold
+start installs only the ~50 km tiles that intersect a **250 km radius**
+(500 km diameter) around the driver (Brisbane default if there is no fix).
+Missing tiles download later for route corridors (30 km), map pan, and
+verified addresses outside installed tiles.
+
+One G-NAF search path: tiles upsert into the same `gnaf_address_packs.db`.
+No ABS, electorate, or region names. G-NAF attribution stays on the catalog
+and in-app Licenses.
+
+## Flag
+
+| Flag | Role |
+| --- | --- |
+| `ff_tiled_address_packs` | Tiled distribution. **Defaults on.** Flag off or catalog miss → existing whole-state packs. |
+
+Gherkin: `features/tiled_address_pack_catalog.feature`,
+`features/tiled_address_pack_selection.feature`,
+`features/tiled_address_pack_import.feature`,
+`features/tiled_address_pack_ondemand.feature`.
+
+## Grid
+
+- Origin: lat `-44.0`, lon `112.0`
+- Cell: `50 km` (`AddressTileGrid` / `tools/gnaf-etl/gnaf_to_tiles.py`)
+- Tile id: `g50_<latIndex>_<lonIndex>`
+
+## Publish
+
+Do **not** commit tile binaries.
+
+```bash
+python3 tools/gnaf-etl/gnaf_to_tiles.py --self-test
+
+# After downloading address-pack-v1.0.0 state assets:
+python3 tools/gnaf-etl/gnaf_to_tiles.py \
+  --state-dir /path/to/state-packs \
+  --out-dir /path/to/tiles \
+  --version 1.0.0
+```
+
+GitHub Releases allow 1000 assets, so 1.0.0 tiles are split:
+
+- `address-tiles-v1.0.0`: `tile-manifest.json` + first 999 tiles
+- `address-tiles-v1.0.0-2`: next 1000 tiles
+- `address-tiles-v1.0.0-3`: remaining tiles
+
+Each catalog row carries its own download URL. Whole-state packs on
+`address-pack-v1.0.0` stay published.
+
+Client catalog URL:
+`https://github.com/potsed/truckie/releases/download/address-tiles-v1.0.0/tile-manifest.json`
+
+## Client
+
+1. Download catalog (cache under `filesDir/address_packs/tile-manifest.json`)
+2. Select first-run tiles
+3. Download each `.json.gz` → verify sha256 → upsert by `tile_id`
+4. Ready only when every planned tile has matching `tile_meta.version`
+5. Route create / map pan / travel / missing-tile prompt request additional tiles
+
+Licence: CC-BY 4.0 + G-NAF EULA (no bulk mail sending).

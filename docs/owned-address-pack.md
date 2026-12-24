@@ -7,7 +7,8 @@ when the owned pack covers the address.
 | Flag | Role |
 | --- | --- |
 | `ff_owned_address_pack` | Owned pack SoT + local-first download/refresh (**defaults on**) |
-| `ff_nearest_address_pack_only` | Cold start downloads covering / nearby state packs only (250 km border buffer; Settings + missing-pack prompt for the rest). **Defaults on.** |
+| `ff_nearest_address_pack_only` | Cold start downloads covering / nearby state packs only (250 km border buffer; Settings + missing-pack prompt for the rest). **Defaults on.** Used when tiled packs are off or the tile catalog is unavailable. |
+| `ff_tiled_address_packs` | First install downloads ~50 km G-NAF tiles in a 250 km radius; later route / pan / travel fetch missing tiles. **Defaults on.** See [`tiled-address-packs.md`](tiled-address-packs.md). |
 | `ff_pack_atomic_install` | Atomic `.tmp` → verify → rename for on-disk packs; keep previous on failure (**defaults on**). See [`pack-atomic-install.md`](pack-atomic-install.md). |
 | `ff_gnaf_address_geocode` | Interim #69 QLD sample path (superseded when owned pack is on) |
 | `ff_address_autocomplete` | Verified suggestions required for stops |

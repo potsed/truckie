@@ -422,6 +422,16 @@ object FlagKeys {
      * Defaults on. See features/pack_update_schedule.feature.
      */
     const val PACK_UPDATE_SCHEDULE = "ff_pack_update_schedule"
+
+    /**
+     * Tiled G-NAF address packs (ATNA-196): first install downloads ~50 km
+     * tiles intersecting a 250 km radius; later route / pan / travel fetch
+     * missing tiles. Download then upsert into the same on-device SQLite
+     * index. Flag off keeps whole-state packs. Defaults on once tile assets
+     * are published; catalog miss falls back to state packs.
+     * See features/tiled_address_pack_catalog.feature.
+     */
+    const val TILED_ADDRESS_PACKS = "ff_tiled_address_packs"
 }
 
 /**

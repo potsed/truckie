@@ -24,9 +24,9 @@ class AddressPackSqliteStore(
     dbName: String = DB_NAME,
     private val ftsEnabled: Boolean = AddressPackFtsCatalog.DEFAULT_ENABLED,
 ) : AddressPackSqliteSuggest {
-    private val db: SQLiteDatabase =
+    internal val db: SQLiteDatabase =
         context.applicationContext.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null)
-    private var ftsReady: Boolean = false
+    internal var ftsReady: Boolean = false
 
     /** Test/harness: [ensureSearchIndexes] invocations (ATNA-173 deferred-index proof). */
     private val searchIndexEnsureCount = AtomicInteger(0)
@@ -78,6 +78,7 @@ class AddressPackSqliteStore(
             )
             """.trimIndent(),
         )
+        ensureTileSchema()
         // Indexes are ensured after each completed state import — never in the
         // constructor. Opening on the UI thread (pre-ANR MapHome remember) must
         // not CREATE INDEX / FTS backfill multi-million-row tables.
@@ -470,12 +471,12 @@ class AddressPackSqliteStore(
                         latitude = c.getDouble(latIdx),
                         longitude = c.getDouble(lonIdx),
                         precision =
-                            when (c.getString(precisionIdx).lowercase()) {
-                                "unit" -> AddressPrecision.UNIT
-                                "building" -> AddressPrecision.BUILDING
-                                "street" -> AddressPrecision.STREET
-                                else -> AddressPrecision.HOUSE
-                            },
+                        when (c.getString(precisionIdx).lowercase()) {
+                            "unit" -> AddressPrecision.UNIT
+                            "building" -> AddressPrecision.BUILDING
+                            "street" -> AddressPrecision.STREET
+                            else -> AddressPrecision.HOUSE
+                        },
                         source = AddressPackIndex.SOURCE_ID,
                     )
                 var score = 10
@@ -649,6 +650,33 @@ class AddressPackSqliteStore(
         }
     }
 
+    private fun ensureTileSchema() {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS tile_meta (
+              tile_id TEXT PRIMARY KEY NOT NULL,
+              version TEXT NOT NULL,
+              record_count INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        val hasTileId =
+            db.rawQuery("PRAGMA table_info(addresses)", null).use { c ->
+                var found = false
+                val nameIdx = c.getColumnIndex("name")
+                while (c.moveToNext()) {
+                    if (nameIdx >= 0 && c.getString(nameIdx) == "tile_id") {
+                        found = true
+                        break
+                    }
+                }
+                found
+            }
+        if (!hasTileId) {
+            db.execSQL("ALTER TABLE addresses ADD COLUMN tile_id TEXT")
+        }
+    }
+
     private fun deleteFtsForState(stateU: String) {
         if (!ftsReady) return
         db.execSQL(
@@ -761,10 +789,10 @@ class AddressPackSqliteStore(
             id = id,
             state = state.uppercase(),
             formatted =
-                formatted.ifBlank {
-                    listOfNotNull(unit?.let { "U$it" }, number, street, locality, state, postcode)
-                        .joinToString(" ")
-                },
+            formatted.ifBlank {
+                listOfNotNull(unit?.let { "U$it" }, number, street, locality, state, postcode)
+                    .joinToString(" ")
+            },
             number = number,
             street = street,
             locality = locality,
@@ -776,12 +804,11 @@ class AddressPackSqliteStore(
         )
     }
 
-    private fun unitDigits(raw: String): String =
-        Regex("""(?i)(?:unit\s*|u)?(\d+[A-Za-z]?)""")
-            .find(raw)
-            ?.groupValues
-            ?.get(1)
-            .orEmpty()
+    private fun unitDigits(raw: String): String = Regex("""(?i)(?:unit\s*|u)?(\d+[A-Za-z]?)""")
+        .find(raw)
+        ?.groupValues
+        ?.get(1)
+        .orEmpty()
 
     companion object {
         const val DB_NAME: String = "gnaf_address_packs.db"
@@ -796,11 +823,10 @@ class AddressPackSqliteStore(
         fun open(
             context: Context,
             ftsEnabled: Boolean = AddressPackFtsCatalog.DEFAULT_ENABLED,
-        ): AddressPackSqliteStore =
-            AddressPackSqliteStore(
-                context = context,
-                ftsEnabled = ftsEnabled,
-            )
+        ): AddressPackSqliteStore = AddressPackSqliteStore(
+            context = context,
+            ftsEnabled = ftsEnabled,
+        )
     }
 }
 

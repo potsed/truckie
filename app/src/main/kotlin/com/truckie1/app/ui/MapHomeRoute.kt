@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.truckie1.app.TruckieApp
 import com.truckie1.app.routing.ValhallaLiveCatalog
 import com.truckie1.app.trips.AddressAutocompleteFactory
+import com.truckie1.app.trips.GeoPoint
 import com.truckie1.app.trips.RouteNavigateSession
 import com.truckie1.app.trips.VerifiedAddressCatalog
 import com.truckie1.flags.FlagKeys
@@ -166,6 +167,7 @@ internal fun MapHomeRouteContent(
         },
         onCreateRoute = { input ->
             controller.createRoute(input)
+            app.requestTilesForRoute(routeEndpointTilePoints(input))
             bump()
         },
         onAddStop = { addressLabel, kind, suggestion ->
@@ -220,6 +222,7 @@ internal fun MapHomeRouteContent(
                         bump()
                         // Handoff already launched eagerly above — do not startActivity again.
                     }
+
                     else -> bump() // Surface Blocked / MissingEndpoints via navigateNotice
                 }
             }
@@ -254,9 +257,9 @@ internal fun MapHomeRouteContent(
         onLocationFixChange = { fix ->
             controller.onLocationFix(fix)
             if (fix != null) {
-                app.addressPackImportLocation.remember(
-                    com.truckie1.app.trips.GeoPoint(fix.latitude, fix.longitude),
-                )
+                val point = com.truckie1.app.trips.GeoPoint(fix.latitude, fix.longitude)
+                app.addressPackImportLocation.remember(point)
+                app.requestTilesForTravel(point)
             }
             if (MapHomeButterCatalog.narrowsLocationToApproachState) {
                 approachLocation = fix?.let { LatLngPoint(it.latitude, it.longitude) }
@@ -283,4 +286,17 @@ internal fun MapHomeRouteContent(
         },
         modifier = Modifier.fillMaxSize(),
     )
+}
+
+private fun routeEndpointTilePoints(input: CreateRouteInput): List<GeoPoint> = listOfNotNull(
+    input.start?.let { geoPointOrNull(it.latitude, it.longitude) },
+    input.end?.let { geoPointOrNull(it.latitude, it.longitude) },
+)
+
+private fun geoPointOrNull(
+    lat: Double?,
+    lon: Double?,
+): GeoPoint? {
+    if (lat == null || lon == null) return null
+    return GeoPoint(lat, lon)
 }

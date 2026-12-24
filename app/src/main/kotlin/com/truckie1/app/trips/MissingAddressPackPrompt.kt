@@ -15,8 +15,7 @@ object MissingAddressPackPrompt {
     val TITLE: String = NearestAddressPackCatalog.MISSING_PACK_PROMPT_TITLE
     val ACTION_LABEL: String = NearestAddressPackCatalog.MISSING_PACK_PROMPT_ACTION
 
-    fun shouldOffer(flags: FeatureFlags): Boolean =
-        NearestAddressPackCatalog.shouldOfferOnDemandPacks(flags)
+    fun shouldOffer(flags: FeatureFlags): Boolean = NearestAddressPackCatalog.shouldOfferOnDemandPacks(flags)
 
     /**
      * Covering state for a verified suggestion (no border buffer) — the pack
@@ -44,13 +43,27 @@ object MissingAddressPackPrompt {
         return state.takeIf { it !in installed }
     }
 
-    fun messageFor(state: String): String =
-        NearestAddressPackSelector.promptMessage(state)
+    fun messageFor(state: String): String = NearestAddressPackSelector.promptMessage(state)
+
+    fun missingTileForSuggestion(
+        suggestion: AddressSuggestion,
+        catalog: AddressTileCatalog?,
+        installedTileIds: Set<String>,
+        flags: FeatureFlags,
+    ): String? {
+        if (!TiledAddressPackCatalog.isEnabled(flags) || catalog == null) return null
+        val lat = suggestion.latitude ?: return null
+        val lon = suggestion.longitude ?: return null
+        val tileId = AddressTileGrid.tileIdFor(lat, lon)
+        if (catalog.tile(tileId) == null) return null
+        return tileId.takeIf { it !in installedTileIds }
+    }
+
+    const val TILE_PROMPT_MESSAGE: String = "Download address data for this area."
 
     /** Forces nearest-pack selection path for covering-only lookups. */
     private object AlwaysOnNearestFlags : FeatureFlags {
-        override fun isEnabled(key: String): Boolean =
-            key == NearestAddressPackCatalog.FLAG_KEY ||
-                key == OwnedAddressPack.FLAG_KEY
+        override fun isEnabled(key: String): Boolean = key == NearestAddressPackCatalog.FLAG_KEY ||
+            key == OwnedAddressPack.FLAG_KEY
     }
 }

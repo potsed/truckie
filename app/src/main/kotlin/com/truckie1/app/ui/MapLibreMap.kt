@@ -120,14 +120,13 @@ fun MapLibreMap(
         }
     }
 
-    fun runtimeFor(host: MapLibreHost, following: Boolean = followStateRef.value.isFollowing) =
-        host.followRuntime(
-            isFollowing = following,
-            hasPuckFix = locationFix != null,
-            showLocationPuck = showLocationPuck,
-            locationFollowEnabled = locationFollowEnabled,
-            headingUp = headingUpEnabled,
-        )
+    fun runtimeFor(host: MapLibreHost, following: Boolean = followStateRef.value.isFollowing) = host.followRuntime(
+        isFollowing = following,
+        hasPuckFix = locationFix != null,
+        showLocationPuck = showLocationPuck,
+        locationFollowEnabled = locationFollowEnabled,
+        headingUp = headingUpEnabled,
+    )
 
     fun executeReconcile(host: MapLibreHost, event: MapFollowEvent, following: Boolean = followStateRef.value.isFollowing) {
         host.headingUpEnabled = headingUpEnabled
@@ -292,8 +291,11 @@ fun MapLibreMap(
         val label = when {
             locationFix != null && showLocationPuck && followState.isFollowing ->
                 "MapLibre · following location"
+
             locationFix != null && showLocationPuck -> "MapLibre · location puck"
+
             cameraTarget.usedFallback -> "MapLibre · Brisbane fallback"
+
             else -> "MapLibre · current location"
         }
         Box(
@@ -320,16 +322,21 @@ fun MapLibreMap(
                     mapView.onStart()
                     mapHost.onStart()
                 }
+
                 Lifecycle.Event.ON_RESUME -> mapView.onResume()
+
                 Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+
                 Lifecycle.Event.ON_STOP -> {
                     mapHost.onStop()
                     mapView.onStop()
                 }
+
                 Lifecycle.Event.ON_DESTROY -> {
                     mapHost.dispose()
                     mapView.onDestroy()
                 }
+
                 else -> Unit
             }
         }
@@ -416,8 +423,17 @@ fun MapLibreMap(
                                     mapHost.bindFollowGestures(
                                         map = map,
                                         onUserPanAway = {
-                                            (context.applicationContext as? TruckieApp)
-                                                ?.noteUserInteraction()
+                                            val app = context.applicationContext as? TruckieApp
+                                            app?.noteUserInteraction()
+                                            runCatching {
+                                                val bounds = map.projection.visibleRegion.latLngBounds
+                                                app?.requestTilesForViewport(
+                                                    minLat = bounds.latitudeSouth,
+                                                    minLon = bounds.longitudeWest,
+                                                    maxLat = bounds.latitudeNorth,
+                                                    maxLon = bounds.longitudeEast,
+                                                )
+                                            }
                                             mapHost.executeFollowCommands(
                                                 MapFollowReconcile.reconcile(
                                                     MapFollowEvent.UserPan,
@@ -475,4 +491,3 @@ fun MapLibreMap(
         },
     )
 }
-

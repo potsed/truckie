@@ -472,4 +472,13 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.PACK_ATOMIC_INSTALL, true)
         assertTrue(flags.isEnabled(FlagKeys.PACK_ATOMIC_INSTALL))
     }
+
+    @Test
+    fun tiledAddressPacksFlagKey() {
+        assertTrue(FlagKeys.TILED_ADDRESS_PACKS == "ff_tiled_address_packs")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.TILED_ADDRESS_PACKS))
+        flags.setEnabled(FlagKeys.TILED_ADDRESS_PACKS, true)
+        assertTrue(flags.isEnabled(FlagKeys.TILED_ADDRESS_PACKS))
+    }
 }

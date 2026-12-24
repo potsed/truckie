@@ -55,6 +55,15 @@ interface AddressPackRepository {
         specs: List<OwnedAddressPack.StatePackSpec> = OwnedAddressPack.statePackSpecs(),
         onProgress: ((AddressPackImportEvent) -> Unit)? = null,
     ): List<AddressPackRefreshResult>
+
+    fun refreshTile(
+        spec: AddressTileSpec,
+        onDownloadBytes: ((bytesDownloaded: Long) -> Unit)? = null,
+        onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
+    ): AddressPackRefreshResult = AddressPackRefreshResult.Failed(
+        reason = "Tile refresh is not supported",
+        fallback = loadActive(),
+    )
 }
 
 sealed class AddressPackRefreshResult {
@@ -77,8 +86,10 @@ fun interface AddressPackDownloader {
 }
 
 object NoOpAddressPackDownloader : AddressPackDownloader {
-    override fun download(manifest: AddressPackManifest): Result<ByteArray> =
-        Result.failure(IllegalStateException("No remote address pack host configured"))
+    override fun download(manifest: AddressPackManifest): Result<ByteArray> {
+        val reason = IllegalStateException("No remote address pack host configured")
+        return Result.failure(reason)
+    }
 }
 
 class UrlAddressPackDownloader(
@@ -112,7 +123,7 @@ class UrlAddressPackDownloader(
                     .toURL()
                     .openConnection()
                     as java.net.HttpURLConnection
-            ).apply {
+                ).apply {
                 connectTimeout = connectTimeoutMs
                 readTimeout = readTimeoutMs
                 instanceFollowRedirects = true
@@ -178,15 +189,14 @@ class UrlAddressPackDownloader(
     private fun prepareDownloadTarget(
         dest: File,
         atomicInstall: Boolean,
-    ): File =
-        if (atomicInstall) {
-            AtomicFiles.stagedSibling(dest).also { staged ->
-                if (staged.exists()) staged.delete()
-            }
-        } else {
-            if (dest.exists()) dest.delete()
-            dest
+    ): File = if (atomicInstall) {
+        AtomicFiles.stagedSibling(dest).also { staged ->
+            if (staged.exists()) staged.delete()
         }
+    } else {
+        if (dest.exists()) dest.delete()
+        dest
+    }
 
     private fun streamToFile(
         url: String,
@@ -406,29 +416,27 @@ class CachedAddressPackRepository(
         version: String,
         input: java.io.InputStream,
         onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
-    ): Int =
-        sqliteStore().importStateJson(
-            state = state,
-            version = version,
-            input = input,
-            onCheckpoint = { rows ->
-                onImportRows?.invoke(rows)
-                onSqliteCheckpoint?.invoke(state, rows)
-            },
-        )
+    ): Int = sqliteStore().importStateJson(
+        state = state,
+        version = version,
+        input = input,
+        onCheckpoint = { rows ->
+            onImportRows?.invoke(rows)
+            onSqliteCheckpoint?.invoke(state, rows)
+        },
+    )
 
     private fun importState(
         state: String,
         version: String,
         json: ByteArray,
         onImportRows: ((rowsCommitted: Int) -> Unit)? = null,
-    ): Int =
-        importState(
-            state = state,
-            version = version,
-            input = java.io.ByteArrayInputStream(json),
-            onImportRows = onImportRows,
-        )
+    ): Int = importState(
+        state = state,
+        version = version,
+        input = java.io.ByteArrayInputStream(json),
+        onImportRows = onImportRows,
+    )
 
     override fun loadActive(): AddressPack {
         val cached = readCache()
@@ -462,23 +470,22 @@ class CachedAddressPackRepository(
         return pack
     }
 
-    override fun cachedVersion(): String? =
-        when (val read = readManifest()) {
-            is PackManifestRead.Ok -> {
-                read.json
-                    .optString("version")
-                    .trim()
-                    .takeIf { it.isNotBlank() }
-            }
-
-            is PackManifestRead.Missing -> {
-                null
-            }
-
-            is PackManifestRead.Unreadable -> {
-                null
-            }
+    override fun cachedVersion(): String? = when (val read = readManifest()) {
+        is PackManifestRead.Ok -> {
+            read.json
+                .optString("version")
+                .trim()
+                .takeIf { it.isNotBlank() }
         }
+
+        is PackManifestRead.Missing -> {
+            null
+        }
+
+        is PackManifestRead.Unreadable -> {
+            null
+        }
+    }
 
     override fun refresh(
         remote: AddressPackManifest,
@@ -696,19 +703,18 @@ class CachedAddressPackRepository(
     private fun bumpStateSliceCache(
         current: AddressPack,
         remote: AddressPackManifest,
-    ): AddressPack =
-        current.copy(
-            manifest =
-                current.manifest.copy(
-                    region = OwnedAddressPack.REGION,
-                    version = remote.version,
-                    recordCount = current.addresses.size,
-                    downloadUrl = remote.downloadUrl ?: current.manifest.downloadUrl,
-                    source = remote.source,
-                    generatedAt = remote.generatedAt,
-                ),
-            source = AddressPackSource.CACHE,
-        )
+    ): AddressPack = current.copy(
+        manifest =
+        current.manifest.copy(
+            region = OwnedAddressPack.REGION,
+            version = remote.version,
+            recordCount = current.addresses.size,
+            downloadUrl = remote.downloadUrl ?: current.manifest.downloadUrl,
+            source = remote.source,
+            generatedAt = remote.generatedAt,
+        ),
+        source = AddressPackSource.CACHE,
+    )
 
     private fun importLargeStateSlice(
         remote: AddressPackManifest,
@@ -734,20 +740,119 @@ class CachedAddressPackRepository(
         val bumped =
             current.copy(
                 manifest =
-                    current.manifest.copy(
-                        region = OwnedAddressPack.REGION,
-                        version = remote.version,
-                        recordCount = current.addresses.size,
-                        downloadUrl = remote.downloadUrl ?: current.manifest.downloadUrl,
-                        source = remote.source,
-                        generatedAt = remote.generatedAt,
-                    ),
+                current.manifest.copy(
+                    region = OwnedAddressPack.REGION,
+                    version = remote.version,
+                    recordCount = current.addresses.size,
+                    downloadUrl = remote.downloadUrl ?: current.manifest.downloadUrl,
+                    source = remote.source,
+                    generatedAt = remote.generatedAt,
+                ),
                 source = AddressPackSource.CACHE,
             )
         writeCache(bumped)
         writeStateSliceVersion(remoteRegion, remote.version, imported)
         return AddressPackRefreshResult.Updated(bumped)
     }
+
+    override fun refreshTile(
+        spec: AddressTileSpec,
+        onDownloadBytes: ((bytesDownloaded: Long) -> Unit)?,
+        onImportRows: ((rowsCommitted: Int) -> Unit)?,
+    ): AddressPackRefreshResult {
+        val current = loadActive()
+        val existing = runCatching { sqliteStore().tileVersion(spec.tileId) }.getOrNull()
+        if (existing != null && existing == spec.version) {
+            return AddressPackRefreshResult.Unchanged(current)
+        }
+        refuseIfLowSpace(spec)?.let { reason ->
+            return failedRefresh(reason, current)
+        }
+        val urlDownloader = downloader as? UrlAddressPackDownloader
+            ?: return failedRefresh("Tile download requires HTTPS downloader", current)
+        return downloadAndImportTile(
+            spec = spec,
+            current = current,
+            urlDownloader = urlDownloader,
+            onDownloadBytes = onDownloadBytes,
+            onImportRows = onImportRows,
+        )
+    }
+
+    private fun refuseIfLowSpace(spec: AddressTileSpec): String? {
+        val expected = spec.bytes ?: return null
+        if (!freeSpaceEnabled) return null
+        val decision = PackFreeSpaceGate.check(
+            expectedBytes = expected,
+            usableBytes = usableBytes(),
+        )
+        return (decision as? PackFreeSpaceGate.Decision.Refuse)?.reason
+    }
+
+    private fun downloadAndImportTile(
+        spec: AddressTileSpec,
+        current: AddressPack,
+        urlDownloader: UrlAddressPackDownloader,
+        onDownloadBytes: ((bytesDownloaded: Long) -> Unit)?,
+        onImportRows: ((rowsCommitted: Int) -> Unit)?,
+    ): AddressPackRefreshResult {
+        val downloadDir = File(cacheDir, DOWNLOADS_DIR_NAME)
+        val gzFile = File(downloadDir, "${spec.tileId}-${spec.version}.json.gz")
+        val jsonFile = File(downloadDir, "${spec.tileId}-${spec.version}.json")
+        return runCatching {
+            val downloaded = urlDownloader.downloadToFile(
+                manifest = tileDownloadManifest(spec),
+                dest = gzFile,
+                onBytes = onDownloadBytes,
+                atomicInstall = atomicInstall,
+            ).getOrThrow()
+            onDownloadBytes?.invoke(downloaded.length())
+            importVerifiedTile(spec, downloaded, jsonFile, onImportRows)
+            AddressPackRefreshResult.Updated(current)
+        }.getOrElse { err ->
+            failedRefresh(err.message ?: "Tile refresh failed", current)
+        }
+    }
+
+    private fun importVerifiedTile(
+        spec: AddressTileSpec,
+        downloaded: File,
+        jsonFile: File,
+        onImportRows: ((rowsCommitted: Int) -> Unit)?,
+    ) {
+        if (!AddressTileIntegrity.matches(downloaded, spec.sha256)) {
+            downloaded.delete()
+            error("Tile hash mismatch for ${spec.tileId}")
+        }
+        val inflate = inflateStateSlice(downloaded, jsonFile).getOrThrow()
+        val imported = inflate.inputStream().buffered().use { input ->
+            sqliteStore().importTileJson(
+                tileId = spec.tileId,
+                version = spec.version,
+                input = input,
+                onCheckpoint = onImportRows,
+            )
+        }
+        if (imported <= 0 && spec.recordCount > 0) {
+            error("Tile import wrote 0 rows for ${spec.tileId}")
+        }
+        runCatching { inflate.delete() }
+        runCatching { downloaded.delete() }
+    }
+
+    private fun tileDownloadManifest(spec: AddressTileSpec): AddressPackManifest = AddressPackManifest(
+        region = OwnedAddressPack.REGION,
+        version = spec.version,
+        generatedAt = "2026-12-04",
+        source = AddressSource(
+            name = "Geoscape G-NAF",
+            url = "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+            retrievedAt = "2026-12-04",
+        ),
+        recordCount = spec.recordCount,
+        schemaVersion = AddressPackManifest.SCHEMA_VERSION,
+        downloadUrl = spec.url,
+    )
 
     /**
      * Cold-start refresh of every AU full G-NAF state Release asset (ATNA-146).
@@ -794,11 +899,11 @@ class CachedAddressPackRepository(
         val pack = AddressPackJson.parse(bodyFile.readText())
         return pack.copy(
             manifest =
-                pack.manifest.copy(
-                    version = version,
-                    region = manifestObj.optString("region").trim().ifBlank { region },
-                    downloadUrl = manifestObj.optString("downloadUrl").takeIf { it.isNotBlank() },
-                ),
+            pack.manifest.copy(
+                version = version,
+                region = manifestObj.optString("region").trim().ifBlank { region },
+                downloadUrl = manifestObj.optString("downloadUrl").takeIf { it.isNotBlank() },
+            ),
             source = AddressPackSource.CACHE,
         )
     }
@@ -886,20 +991,19 @@ class CachedAddressPackRepository(
     /** Test / readiness helper — Missing ≠ Unreadable when [readyComplete]. */
     fun readManifest(): PackManifestRead = PackManifestReader.read(File(cacheDir, MANIFEST_FILE))
 
-    private fun readManifestFile(): JSONObject? =
-        when (val read = readManifest()) {
-            is PackManifestRead.Ok -> {
-                read.json
-            }
-
-            is PackManifestRead.Missing -> {
-                null
-            }
-
-            is PackManifestRead.Unreadable -> {
-                if (readyComplete) null else null
-            }
+    private fun readManifestFile(): JSONObject? = when (val read = readManifest()) {
+        is PackManifestRead.Ok -> {
+            read.json
         }
+
+        is PackManifestRead.Missing -> {
+            null
+        }
+
+        is PackManifestRead.Unreadable -> {
+            if (readyComplete) null else null
+        }
+    }
 
     companion object {
         const val CACHE_DIR_NAME: String = "address_packs"
