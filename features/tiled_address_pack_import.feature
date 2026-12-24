@@ -29,3 +29,13 @@ Feature: Download and upsert G-NAF tiles into the on-device database
     Given ff_tiled_address_packs is disabled
     When address packs import
     Then state_meta import behaviour is unchanged
+
+  @ff_tiled_address_packs @ff_pack_atomic_install
+  Scenario: Published tile envelope imports under atomic install
+    Given ff_tiled_address_packs is enabled
+    And ff_pack_atomic_install is enabled
+    And a tiny published tile envelope with version and schemaVersion and no generatedAt
+    When the tile downloads, inflates, and upserts
+    Then the tile version is recorded in tile_meta
+    And the address-pack import is not Failed for missing generatedAt
+    And a state pack body that omits generatedAt is still rejected by PackFileVerifier

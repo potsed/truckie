@@ -6,6 +6,7 @@ import com.truckie1.app.ui.BridgeMarkersCatalog
 import com.truckie1.app.ui.BridgePoint
 import com.truckie1.app.ui.TollRoadPack
 import com.truckie1.app.ui.TollRoadPackJson
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -37,34 +38,45 @@ object PackFileVerifier {
         return Result.success(Unit)
     }
 
-    fun verifyAddressPackJson(json: String): Result<AddressPack> =
-        runCatching {
-            val pack = AddressPackJson.parse(json)
-            require(pack.manifest.version.isNotBlank()) { "address pack version required" }
-            require(pack.manifest.schemaVersion >= 1) { "address pack schemaVersion must be >= 1" }
-            pack
-        }
+    fun verifyAddressPackJson(json: String): Result<AddressPack> = runCatching {
+        val pack = AddressPackJson.parse(json)
+        require(pack.manifest.version.isNotBlank()) { "address pack version required" }
+        require(pack.manifest.schemaVersion >= 1) { "address pack schemaVersion must be >= 1" }
+        pack
+    }
 
-    fun verifyBridgePackJson(json: String): Result<List<BridgePoint>> =
-        runCatching {
-            val bridges = BridgeMarkersCatalog.parseJson(json)
-            require(bridges.isNotEmpty()) { "bridge pack must contain at least one row" }
-            bridges
-        }
+    /**
+     * Published G-NAF tiles omit generatedAt; stream-import does not need it.
+     * Keep state-pack [verifyAddressPackJson] requiring that field.
+     * Gherkin: features/tiled_address_pack_import.feature
+     */
+    fun verifyAddressTileJson(json: String): Result<Unit> = runCatching {
+        val root = JSONObject(json)
+        val manifest = root.getJSONObject("manifest")
+        val version = manifest.optString("version").trim()
+        require(version.isNotEmpty()) { "tile version required" }
+        val schemaVersion = manifest.optInt("schemaVersion", 0)
+        require(schemaVersion >= 1) { "tile schemaVersion must be >= 1" }
+        require(root.opt("addresses") is JSONArray) { "tile addresses array required" }
+    }
 
-    fun verifyTollPackJson(json: String): Result<TollRoadPack> =
-        runCatching {
-            val pack = TollRoadPackJson.parse(json)
-            require(pack.manifest.version.isNotBlank()) { "toll pack version required" }
-            require(pack.manifest.pack.isNotBlank()) { "toll pack id required" }
-            pack
-        }
+    fun verifyBridgePackJson(json: String): Result<List<BridgePoint>> = runCatching {
+        val bridges = BridgeMarkersCatalog.parseJson(json)
+        require(bridges.isNotEmpty()) { "bridge pack must contain at least one row" }
+        bridges
+    }
 
-    fun verifyCacheManifest(json: String): Result<JSONObject> =
-        runCatching {
-            val obj = JSONObject(json)
-            val version = obj.optString("version").trim()
-            require(version.isNotEmpty()) { "cache manifest version required" }
-            obj
-        }
+    fun verifyTollPackJson(json: String): Result<TollRoadPack> = runCatching {
+        val pack = TollRoadPackJson.parse(json)
+        require(pack.manifest.version.isNotBlank()) { "toll pack version required" }
+        require(pack.manifest.pack.isNotBlank()) { "toll pack id required" }
+        pack
+    }
+
+    fun verifyCacheManifest(json: String): Result<JSONObject> = runCatching {
+        val obj = JSONObject(json)
+        val version = obj.optString("version").trim()
+        require(version.isNotEmpty()) { "cache manifest version required" }
+        obj
+    }
 }

@@ -638,7 +638,8 @@ class CachedAddressPackRepository(
                     ).getOrThrow()
             // Snap badge bytes once the HTTP stream ends (ATNA-173).
             onDownloadBytes?.invoke(downloaded.length())
-            val inflate = inflateStateSlice(downloaded, jsonFile).getOrThrow()
+            val inflate =
+                AddressPackInflate.gunzipVerified(downloaded, jsonFile, atomicInstall).getOrThrow()
             val imported =
                 inflate.inputStream().buffered().use { input ->
                     importState(
@@ -667,38 +668,6 @@ class CachedAddressPackRepository(
         reason: String,
         current: AddressPack,
     ): AddressPackRefreshResult.Failed = AddressPackRefreshResult.Failed(reason = reason, fallback = current)
-
-    /** Gunzip [downloaded] into [jsonFile], verifying when [atomicInstall] is on. */
-    private fun inflateStateSlice(
-        downloaded: File,
-        jsonFile: File,
-    ): Result<File> {
-        if (!atomicInstall) {
-            return runCatching {
-                UrlAddressPackDownloader.gunzipFile(downloaded, jsonFile)
-            }
-        }
-        val stagedJson = AtomicFiles.stagedSibling(jsonFile)
-        return runCatching {
-            UrlAddressPackDownloader.gunzipFile(downloaded, stagedJson)
-            verifyInflatedStateSlice(stagedJson).getOrThrow()
-            if (!AtomicFiles.replace(stagedJson, jsonFile)) {
-                stagedJson.delete()
-                error("Atomic promote failed for inflated JSON")
-            }
-            jsonFile
-        }.onFailure { stagedJson.delete() }
-    }
-
-    private fun verifyInflatedStateSlice(stagedJson: File): Result<Unit> {
-        if (stagedJson.length() == 0L) {
-            return Result.failure(IllegalStateException("Inflated address pack empty"))
-        }
-        if (stagedJson.length() > AddressPackSqliteStore.IN_MEMORY_MERGE_LIMIT_BYTES) {
-            return Result.success(Unit)
-        }
-        return PackFileVerifier.verifyAddressPackJson(stagedJson.readText()).map { }
-    }
 
     private fun bumpStateSliceCache(
         current: AddressPack,
@@ -824,7 +793,10 @@ class CachedAddressPackRepository(
             downloaded.delete()
             error("Tile hash mismatch for ${spec.tileId}")
         }
-        val inflate = inflateStateSlice(downloaded, jsonFile).getOrThrow()
+        val inflate =
+            AddressPackInflate
+                .gunzipVerified(downloaded, jsonFile, atomicInstall, tileEnvelope = true)
+                .getOrThrow()
         val imported = inflate.inputStream().buffered().use { input ->
             sqliteStore().importTileJson(
                 tileId = spec.tileId,
