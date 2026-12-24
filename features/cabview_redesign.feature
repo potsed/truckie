@@ -78,3 +78,12 @@ Feature: CabView redesign (Stitch)
     And Trip reorder uses Up Down Delete not emoji markers
     And create-route Route name omits (optional) help text
     And CabViewCopyAudit covers all CabView-visible string resources
+
+  @ff_cabview_redesign
+  Scenario: Dark mode button labels stay readable
+    Given ff_cabview_redesign is enabled
+    And CabView Appearance is Dark
+    Then filled primary button labels contrast with the navy container
+    And outlined secondary button labels contrast with the dark background
+    And amber primary button labels stay navy on amber
+    And light mode keeps white labels on navy fills and navy labels on outlined buttons

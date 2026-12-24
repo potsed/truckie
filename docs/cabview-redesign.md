@@ -20,6 +20,9 @@ When the flag is **off**, the previous Material Truckie look is restored.
   (`res/font/*`, licences in `assets/licenses/OFL-*.txt` + Licenses inventory)
 - Shared components: primary/secondary buttons, floating map controls, Vehicle
   profile pill, legal bridge notice card
+- Dark Appearance: filled primary labels use on-primary-container (white) on
+  navy containers; outlined secondary labels use on-surface (white). Amber
+  CTAs keep navy labels. Light Appearance is unchanged.
 - Map home: circular menu, Recenter, orientation lock, peek sheet, Vehicle pill
 - Navigate: navy course chevron, “Next: {address}” chip, dismissible legal card
 - Settings: Navigation app / Tolls / Appearance / Demo / Licenses — commentary
