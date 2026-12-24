@@ -45,6 +45,7 @@ Envelope:
       "name": "Geoscape G-NAF",
       "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
       "licence": "CC-BY 4.0 (G-NAF EULA — no bulk mail sending)",
+      "attribution": "Incorporates or developed using G-NAF © Geoscape Australia licensed by the Commonwealth of Australia under the Open Geo-coded National Address File (G-NAF) End User Licence Agreement.",
       "retrievedAt": "2026-12-04"
     }
   },
@@ -161,7 +162,7 @@ Client (`ff_owned_address_pack` on by default):
 | APK | Tiny AU bootstrap sample only (~116 premises) |
 | First-run / cold start | Download **all** `{state}-gnaf-1.0.0.json.gz` (ACT–WA, ~773 MiB total) over HTTPS |
 | On device | Per-state gzip cache + **SQLite** search index — not one in-memory national list |
-| Licence | CC-BY 4.0 + G-NAF EULA (no bulk mail) — already satisfied by Release hosting |
+| Licence | Creative Commons Attribution 4.0 International + G-NAF EULA. Adapted attribution: Incorporates or developed using G-NAF © Geoscape Australia licensed by the Commonwealth of Australia under the Open Geo-coded National Address File (G-NAF) End User Licence Agreement. |
 
 ## Dogfood
 
@@ -185,8 +186,10 @@ Bootstrap-only smoke (before Release assets resolve):
 
 ## Licence
 
-Geoscape G-NAF / G-NAF Core: **CC-BY 4.0** + G-NAF EULA (**no bulk mail sending**).
-Fine for navigation geocoding. See [`docs/licenses.md`](licenses.md).
+Geoscape G-NAF / G-NAF Core: **CC BY 4.0** + G-NAF EULA (**no bulk mail sending**).
+Required adapted-material attribution:
+Incorporates or developed using G-NAF © Geoscape Australia licensed by the Commonwealth of Australia under the Open Geo-coded National Address File (G-NAF) End User Licence Agreement.
+See [`docs/licenses.md`](licenses.md).
 
 When an address pack downloads, Truckie shows the source (Geoscape G-NAF), that
 the data is for personal use, and the required G-NAF terms: official Adapted

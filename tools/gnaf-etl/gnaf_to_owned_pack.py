@@ -42,6 +42,11 @@ GNAF_DATASET_URL = (
     "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc"
 )
 GNAF_SOURCE_NAME = "Geoscape G-NAF"
+GNAF_ATTRIBUTION = (
+    "Incorporates or developed using G-NAF © Geoscape Australia licensed by the "
+    "Commonwealth of Australia under the Open Geo-coded National Address File "
+    "(G-NAF) End User Licence Agreement."
+)
 DEFAULT_RETRIEVED = "2026-12-04"
 SCHEMA_VERSION = 1
 AU_STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"]
@@ -378,6 +383,7 @@ def build_pack(
                 "name": GNAF_SOURCE_NAME,
                 "url": GNAF_DATASET_URL,
                 "licence": "CC-BY 4.0 (G-NAF EULA — no bulk mail sending)",
+                "attribution": GNAF_ATTRIBUTION,
                 "retrievedAt": retrieved_at,
             },
         },
@@ -440,6 +446,7 @@ def stream_write_pack(
         "name": GNAF_SOURCE_NAME,
         "url": GNAF_DATASET_URL,
         "licence": "CC-BY 4.0 (G-NAF EULA — no bulk mail sending)",
+        "attribution": GNAF_ATTRIBUTION,
         "retrievedAt": retrieved_at,
     }
     separators = (",", ":") if compact else (", ", ": ")
@@ -515,6 +522,11 @@ def run_self_test() -> None:
     )
     assert pack["manifest"]["region"] == "QLD"
     assert pack["manifest"]["recordCount"] == 2
+    assert pack["manifest"]["source"]["attribution"] == (
+        "Incorporates or developed using G-NAF © Geoscape Australia licensed by the "
+        "Commonwealth of Australia under the Open Geo-coded National Address File "
+        "(G-NAF) End User Licence Agreement."
+    )
     assert all(a["state"] == "QLD" for a in pack["addresses"])
     assert all(a["id"].startswith("GAQLD") for a in pack["addresses"])
     u21 = next(a for a in pack["addresses"] if a["id"] == "GAQLD163067541")
