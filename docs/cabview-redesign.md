@@ -26,7 +26,8 @@ When the flag is **off**, the previous Material Truckie look is restored.
 - Map home: circular menu, Recenter, orientation lock, peek sheet, Vehicle pill
 - Navigate: navy course chevron, “Next: {address}” chip, dismissible legal card
 - Settings: Navigation app / Tolls / Appearance / Demo / Licenses — commentary
-  removed; short legal line at bottom
+  removed; short legal line at bottom. Allow some lists pack tolls (name, vehicle
+  price, distance) on matching CabView row height; no extra commentary
 - Appearance: System / Light / Dark (`ThemeAppearanceStore`)
 
 ## Legal notice

@@ -23,9 +23,11 @@ class CabViewCopyAuditTest {
     fun vehicleTerminologyRejectsTruckNoun() {
         assertTrue(CabViewCopyAudit.containsForbiddenTruckNoun("Edit truck profile"))
         assertTrue(CabViewCopyAudit.containsForbiddenTruckNoun("Trucks list"))
-        assertTrue(CabViewCopyAudit.containsForbiddenTruckNoun(
-            "Applied on in-app Valhalla truck Navigate and Optimise.",
-        ))
+        assertTrue(
+            CabViewCopyAudit.containsForbiddenTruckNoun(
+                "Applied on in-app Valhalla truck Navigate and Optimise.",
+            ),
+        )
         assertFalse(CabViewCopyAudit.containsForbiddenTruckNoun("Vehicle profiles"))
         assertFalse(CabViewCopyAudit.containsForbiddenTruckNoun("Truckie"))
         assertFalse(CabViewCopyAudit.containsForbiddenTruckNoun("Navigation app"))
@@ -97,6 +99,7 @@ class CabViewCopyAuditTest {
             R.string.settings_toll_avoid_all,
             R.string.settings_toll_allow_some,
             R.string.settings_toll_allow_all,
+            R.string.settings_toll_unavailable,
             R.string.legal_bridge_notice_body,
             R.string.legal_bridge_notice_understand,
             R.string.settings_legal_bridge_line,

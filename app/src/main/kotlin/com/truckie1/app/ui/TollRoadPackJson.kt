@@ -36,21 +36,20 @@ object TollRoadPackJson {
         return root.toString()
     }
 
-    private fun parseManifest(obj: JSONObject): TollRoadPackManifest =
-        TollRoadPackManifest(
-            region = obj.getString("region").trim(),
-            pack = obj.getString("pack").trim(),
-            version = obj.getString("version").trim(),
-            schemaVersion = obj.optInt("schemaVersion", 1),
-            currency = obj.optString("currency", "AUD").ifBlank { "AUD" },
-            amountsIncludeGst = obj.optBoolean("amountsIncludeGst", true),
-            generatedAt = obj.optString("generatedAt").takeIf { it.isNotBlank() },
-            coverage = obj.optString("coverage").takeIf { it.isNotBlank() },
-            disclaimer = obj.optString("disclaimer").takeIf { it.isNotBlank() },
-            sources = parseSources(obj.optJSONArray("sources")),
-            notes = parseStringList(obj.optJSONArray("notes")),
-            downloadUrl = obj.optString("downloadUrl").takeIf { it.isNotBlank() },
-        )
+    private fun parseManifest(obj: JSONObject): TollRoadPackManifest = TollRoadPackManifest(
+        region = obj.getString("region").trim(),
+        pack = obj.getString("pack").trim(),
+        version = obj.getString("version").trim(),
+        schemaVersion = obj.optInt("schemaVersion", 1),
+        currency = obj.optString("currency", "AUD").ifBlank { "AUD" },
+        amountsIncludeGst = obj.optBoolean("amountsIncludeGst", true),
+        generatedAt = obj.optString("generatedAt").takeIf { it.isNotBlank() },
+        coverage = obj.optString("coverage").takeIf { it.isNotBlank() },
+        disclaimer = obj.optString("disclaimer").takeIf { it.isNotBlank() },
+        sources = parseSources(obj.optJSONArray("sources")),
+        notes = parseStringList(obj.optJSONArray("notes")),
+        downloadUrl = obj.optString("downloadUrl").takeIf { it.isNotBlank() },
+    )
 
     private fun parseOperators(array: JSONArray?): List<TollOperator> {
         if (array == null) return emptyList()
@@ -153,6 +152,20 @@ object TollRoadPackJson {
                 },
                 source = obj.optJSONObject("source")?.let { parseSource(it) },
                 notes = obj.optString("notes").takeIf { it.isNotBlank() },
+                path = parsePath(obj.optJSONArray("path")),
+            )
+        }
+        return out
+    }
+
+    private fun parsePath(array: JSONArray?): List<TollPathPoint> {
+        if (array == null) return emptyList()
+        val out = ArrayList<TollPathPoint>(array.length())
+        for (i in 0 until array.length()) {
+            val obj = array.getJSONObject(i)
+            out += TollPathPoint(
+                latitude = obj.getDouble("lat"),
+                longitude = obj.getDouble("lng"),
             )
         }
         return out
@@ -215,12 +228,11 @@ object TollRoadPackJson {
         return out
     }
 
-    private fun parseSource(obj: JSONObject): TollSource =
-        TollSource(
-            name = obj.getString("name").trim(),
-            url = obj.getString("url").trim(),
-            retrievedAt = obj.getString("retrievedAt").trim(),
-        )
+    private fun parseSource(obj: JSONObject): TollSource = TollSource(
+        name = obj.getString("name").trim(),
+        url = obj.getString("url").trim(),
+        retrievedAt = obj.getString("retrievedAt").trim(),
+    )
 
     private fun parseStringList(array: JSONArray?): List<String> {
         if (array == null) return emptyList()
@@ -328,6 +340,17 @@ object TollRoadPackJson {
                 }
                 p.source?.let { po.put("source", sourceToJson(it)) }
                 p.notes?.let { po.put("notes", it) }
+                if (p.path.isNotEmpty()) {
+                    val path = JSONArray()
+                    p.path.forEach { point ->
+                        path.put(
+                            JSONObject()
+                                .put("lat", point.latitude)
+                                .put("lng", point.longitude),
+                        )
+                    }
+                    po.put("path", path)
+                }
                 arr.put(po)
             }
             obj.put("positions", arr)
@@ -372,9 +395,8 @@ object TollRoadPackJson {
         return obj
     }
 
-    private fun sourceToJson(source: TollSource): JSONObject =
-        JSONObject()
-            .put("name", source.name)
-            .put("url", source.url)
-            .put("retrievedAt", source.retrievedAt)
+    private fun sourceToJson(source: TollSource): JSONObject = JSONObject()
+        .put("name", source.name)
+        .put("url", source.url)
+        .put("retrievedAt", source.retrievedAt)
 }

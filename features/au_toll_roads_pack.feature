@@ -12,7 +12,9 @@ Feature: Australia toll-roads pack (national)
   # including Toowoomba Bypass) with clear upgrade path to a published Release.
   # Pack includes fee types + amounts + provenance per road/operator.
   # Fees are public on operator sites (Linkt); Wikipedia is national inventory
-  # + cited price tables. Vehicle optional electronicTollTagSerial (ATNA-132):
+  # + cited price tables. Corridor positions may store an official OSM
+  # centreline path for Allow-some distance; gantry points stay coordinates.
+  # Vehicle optional electronicTollTagSerial (ATNA-132):
   # empty = video-matching rates; non-empty = tagged rates (omit video matching).
   # See features/vehicle_electronic_toll_tag.feature.
 
@@ -58,6 +60,7 @@ Feature: Australia toll-roads pack (national)
     When Allow-some requests candidate toll roads
     Then the catalog returns stable road ids and display names from the pack
     And Valhalla soft use_tolls MVP remains until per-road allowlist UX lands
+    And Settings Allow some lists pack toll points (features/allow_some_toll_list.feature)
 
   @ff_au_toll_roads_pack @ff_vehicle_electronic_toll_tag
   Scenario: Vehicle electronic toll tag serial changes fee extras

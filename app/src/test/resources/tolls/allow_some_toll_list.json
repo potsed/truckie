@@ -1,0 +1,265 @@
+{
+  "manifest": {
+    "region": "AU",
+    "pack": "au-toll-roads",
+    "version": "0.0.1-fixture",
+    "schemaVersion": 1,
+    "currency": "AUD",
+    "amountsIncludeGst": true
+  },
+  "operators": [
+    {
+      "id": "linkt-qld",
+      "name": "Linkt fixture",
+      "payment": "electronic_only",
+      "adminFees": []
+    }
+  ],
+  "roads": [
+    {
+      "id": "fix-gateway",
+      "name": "Fixture Gateway",
+      "state": "QLD",
+      "operatorId": "linkt-qld",
+      "positions": [
+        {
+          "id": "murarrie",
+          "name": "Murarrie",
+          "lat": -27.4509945,
+          "lng": 153.1041082,
+          "role": "toll_point"
+        },
+        {
+          "id": "kuraby",
+          "name": "Kuraby",
+          "lat": -27.6086368,
+          "lng": 153.082044,
+          "role": "toll_point"
+        },
+        {
+          "id": "compton-road",
+          "name": "Compton Road",
+          "lat": -27.6156908,
+          "lng": 153.0785171,
+          "role": "toll_point"
+        }
+      ],
+      "tollPoints": [
+        {
+          "id": "murarrie",
+          "positionId": "murarrie",
+          "name": "Murarrie toll point",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_3_lcv",
+              "amountAud": 9.04,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "source": {
+                "name": "Linkt fixture",
+                "url": "https://example.test/linkt",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 20.74,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "source": {
+                "name": "Linkt fixture",
+                "url": "https://example.test/linkt",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kuraby-compton-road",
+          "positionIds": ["kuraby", "compton-road"],
+          "name": "Kuraby and Compton Road toll points",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 12.24,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "source": {
+                "name": "Linkt fixture",
+                "url": "https://example.test/linkt",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fix-missing-hcv",
+      "name": "Fixture Missing HCV",
+      "state": "QLD",
+      "operatorId": "linkt-qld",
+      "positions": [
+        {
+          "id": "missing-hcv",
+          "name": "Missing HCV gantry",
+          "lat": -27.47,
+          "lng": 153.02,
+          "role": "toll_point"
+        }
+      ],
+      "tollPoints": [
+        {
+          "id": "missing-hcv",
+          "positionId": "missing-hcv",
+          "name": "Missing HCV toll point",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_2_car",
+              "amountAud": 4.22,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "source": {
+                "name": "Linkt fixture",
+                "url": "https://example.test/linkt",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fix-tunnel",
+      "name": "Fixture Tunnel",
+      "state": "QLD",
+      "operatorId": "linkt-qld",
+      "positions": [
+        {
+          "id": "tunnel",
+          "name": "Fixture Tunnel",
+          "lat": -27.4753936,
+          "lng": 153.035849,
+          "role": "corridor"
+        }
+      ],
+      "tollPoints": [
+        {
+          "id": "tunnel",
+          "positionId": "tunnel",
+          "name": "Fixture Tunnel",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 20.3,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "peak",
+              "source": {
+                "name": "Linkt fixture",
+                "url": "https://example.test/linkt",
+                "retrievedAt": "2026-11-29"
+              }
+            },
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 17.92,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "off_peak",
+              "source": {
+                "name": "Linkt fixture",
+                "url": "https://example.test/linkt",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fix-path",
+      "name": "Fixture Path",
+      "state": "QLD",
+      "operatorId": "linkt-qld",
+      "positions": [
+        {
+          "id": "path-corridor",
+          "name": "Fixture Path",
+          "lat": -27.47,
+          "lng": 153.00,
+          "role": "corridor",
+          "path": [
+            {"lat": -27.4700, "lng": 153.0000},
+            {"lat": -27.4710, "lng": 153.0010},
+            {"lat": -27.4720, "lng": 153.0020}
+          ]
+        },
+        {
+          "id": "closed-outline",
+          "name": "Fixture Outline",
+          "lat": -27.46,
+          "lng": 153.01,
+          "role": "corridor",
+          "path": [
+            {"lat": -27.4600, "lng": 153.0100},
+            {"lat": -27.4605, "lng": 153.0105},
+            {"lat": -27.4600, "lng": 153.0100}
+          ]
+        }
+      ],
+      "tollPoints": [
+        {
+          "id": "path-corridor",
+          "positionId": "path-corridor",
+          "name": "Fixture Path",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 5.5,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "source": {
+                "name": "Linkt fixture",
+                "url": "https://example.test/linkt",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ]
+        },
+        {
+          "id": "closed-outline",
+          "positionId": "closed-outline",
+          "name": "Fixture Outline",
+          "fees": [
+            {
+              "type": "toll",
+              "vehicleClass": "class_4_hcv",
+              "amountAud": 1.1,
+              "currency": "AUD",
+              "includesGst": true,
+              "period": "all_day",
+              "source": {
+                "name": "Linkt fixture",
+                "url": "https://example.test/linkt",
+                "retrievedAt": "2026-11-29"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

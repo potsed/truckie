@@ -41,6 +41,7 @@ import com.truckie1.app.settings.ThemeAppearanceStore
 import com.truckie1.app.settings.TollPreferenceRepository
 import com.truckie1.app.trips.AddressPackImportSnapshot
 import com.truckie1.flags.LocalFeatureFlags
+import com.truckie1.profiles.Vehicle
 import com.truckie1.routing.TollPreference
 import com.truckie1.routing.TollPreferencePolicy
 
@@ -81,6 +82,8 @@ fun SettingsScreen(
      */
     showTollPreferences: Boolean? = null,
     tollPreferenceStore: TollPreferenceRepository? = null,
+    tollRoadPack: TollRoadPack? = null,
+    selectedVehicle: Vehicle? = null,
     themeAppearanceStore: ThemeAppearanceStore? = null,
     onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)? = null,
     /** ATNA-146: address pack download/import progress (CabView). */
@@ -108,6 +111,8 @@ fun SettingsScreen(
             showTollPreferences = showTollPreferences
                 ?: TollsCatalog.shouldShow(featureFlags),
             tollPreferenceStore = tollPreferenceStore,
+            tollRoadPack = tollRoadPack,
+            selectedVehicle = selectedVehicle,
             themeAppearanceStore = themeAppearanceStore,
             onAppearanceChanged = onAppearanceChanged,
             addressPackImportSnapshot = addressPackImportSnapshot,
@@ -151,7 +156,13 @@ fun SettingsScreen(
         ?: false
     if (tollsVisible && tollPreferenceStore != null) {
         Spacer(modifier = Modifier.height(16.dp))
-        TollPreferencesSection(store = tollPreferenceStore, commentary = true)
+        TollPreferencesSection(
+            store = tollPreferenceStore,
+            commentary = true,
+            flags = featureFlags,
+            pack = tollRoadPack,
+            vehicle = selectedVehicle,
+        )
     }
     val geometryStatus = routingGeometryStatus
         ?: featureFlags?.let { ValhallaLiveCatalog.routingGeometryStatus(it) }
@@ -211,6 +222,8 @@ private fun CabViewSettingsContent(
     onOpenLicenses: (() -> Unit)?,
     showTollPreferences: Boolean,
     tollPreferenceStore: TollPreferenceRepository?,
+    tollRoadPack: TollRoadPack?,
+    selectedVehicle: Vehicle?,
     themeAppearanceStore: ThemeAppearanceStore?,
     onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)?,
     addressPackImportSnapshot: AddressPackImportSnapshot,
@@ -261,6 +274,9 @@ private fun CabViewSettingsContent(
                 store = tollPreferenceStore,
                 commentary = false,
                 sectionTitle = stringResource(R.string.settings_toll_section_cabview),
+                flags = featureFlags,
+                pack = tollRoadPack,
+                vehicle = selectedVehicle,
             )
             Spacer(modifier = Modifier.height(CabViewSpacing.lg))
         }
@@ -359,6 +375,9 @@ private fun TollPreferencesSection(
     store: TollPreferenceRepository,
     commentary: Boolean,
     sectionTitle: String = stringResource(R.string.settings_toll_label),
+    flags: LocalFeatureFlags? = null,
+    pack: TollRoadPack? = null,
+    vehicle: Vehicle? = null,
 ) {
     var selected by remember { mutableStateOf(store.mode()) }
     Text(
@@ -388,6 +407,17 @@ private fun TollPreferencesSection(
             )
         }
     }
+    val allowSomeRows = if (flags != null) {
+        AllowSomeTollListCatalog.rows(
+            flags = flags,
+            preference = selected,
+            pack = pack,
+            vehicle = vehicle,
+        )
+    } else {
+        emptyList()
+    }
+    AllowSomeTollListSection(rows = allowSomeRows)
 }
 
 @Composable

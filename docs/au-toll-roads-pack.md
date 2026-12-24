@@ -15,15 +15,23 @@ app configurations.
 
 ## Why
 
-Valhalla `use_tolls` (ATNA-7 / #93) covers Avoid all / Allow some MVP / Allow all
-but has no per-road allowlist or AUD fee breakdown. This pack supplies:
+Valhalla `use_tolls` (ATNA-7 / #93) covers Avoid all / Allow some MVP / Allow all.
+Allow some Settings lists pack toll points with the selected vehicle's published
+price and the kilometre distance around that toll
+(`features/allow_some_toll_list.feature`). Distance uses official pack geometry
+only: an open OSM centreline `path` on a linked position, otherwise the
+great-circle chain of two or more linked positions. A single gantry, a
+Nominatim centroid, a closed outline, or an approximate map point has no
+length, so the row shows **Unavailable**. Missing class amounts also show
+**Unavailable**. There is still no per-road allowlist wired into
+Valhalla. This pack supplies:
 
 - Road identity + map positions (OSM gantries / corridors)
 - Published toll amounts by vehicle class (+ peak/off-peak where Linkt publishes)
 - Operator admin/extras (video matching, invoice, demand notice, …) with provenance
 - Hooks for optional **vehicle electronic toll tag serial** (non-empty = tagged rates; empty = video matching)
 
-## Coverage (v0.1.0 seed)
+## Coverage (v0.1.1 seed)
 
 All **Queensland** toll roads in one pack (TMR + Wikipedia inventory):
 
@@ -87,7 +95,7 @@ invoice-grade use (CPI updates annually).
 - [Linkt — Toll invoice and demand notice fees](https://www.linkt.com.au/legal/fees/toll-invoice-and-demand-notice-fees/brisbane) — invoice / demand notice admin amounts
 - [TMR — Toll roads](https://www.tmr.qld.gov.au/business-industry/transport-sectors/toll-roads) — inventory / operators / free-flow policy
 - [Wikipedia — Toll roads in Australia](https://en.wikipedia.org/wiki/Toll_roads_in_Australia) — national inventory + state price tables (QLD as of 1 July 2025 citing Linkt; useful cross-check / national expansion). Electronic-only free-flow context.
-- [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) — gantry / corridor positions via Nominatim
+- [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) — gantry / corridor positions via Nominatim. Corridor `path` vertices are OSM carriageway centrelines retrieved 2026-12-24; they are not operator published lengths.
 
 NHVR National Network Map is authoritative for networks/routing layers later —
 not a downloadable national toll-fee CSV today.
@@ -100,4 +108,5 @@ operator systems override this pack. Not a permit / not legal advice.
 ## Related
 
 - Toll preferences Settings / Valhalla: `features/toll_preferences.feature`, `docs/feature-flags.md`
+- Allow some toll list: `features/allow_some_toll_list.feature`
 - Bridge pack pattern: `features/au_low_bridges_pack.feature`
