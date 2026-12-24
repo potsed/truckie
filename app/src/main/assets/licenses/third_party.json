@@ -85,6 +85,15 @@
       "attributionRequired": true
     },
     {
+      "id": "vicroads-height-clearances",
+      "name": "VicRoads Height Clearances",
+      "component": "Height Clearances FeatureServer",
+      "license": "VicRoads copyright",
+      "copyright": "Acknowledge VicRoads as the copyright owner.",
+      "url": "https://services2.arcgis.com/18ajPSI0b3ppsmMt/ArcGIS/rest/services/Height_Clearances/FeatureServer/0",
+      "attributionRequired": true
+    },
+    {
       "id": "androidx-compose",
       "name": "AndroidX / Jetpack Compose / Material3",
       "component": "androidx.compose:* (BOM 2026.11.01) + material3",

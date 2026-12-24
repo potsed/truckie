@@ -1,16 +1,20 @@
 package com.truckie1.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Warning
@@ -28,7 +32,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -213,6 +216,51 @@ fun LegalBridgeNoticeCard(
                 text = LegalBridgeNoticeCatalog.UNDERSTAND_LABEL,
                 onClick = onDismiss,
                 modifier = Modifier.testTag(LegalBridgeNoticeCatalog.DISMISS_TEST_TAG),
+            )
+        }
+    }
+}
+
+/** Dismissible pack download notice — source, personal use, and source terms. */
+@Composable
+fun PackDownloadTermsNoticeCard(
+    body: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = CabViewShapes.control,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 8.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(PackDownloadTermsNoticeCatalog.TEST_TAG),
+    ) {
+        Column(modifier = Modifier.padding(CabViewSpacing.md)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                )
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(max = 240.dp)
+                        .verticalScroll(rememberScrollState()),
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            CabViewPrimaryButton(
+                text = PackDownloadTermsNoticeCatalog.UNDERSTAND_LABEL,
+                onClick = onDismiss,
+                modifier = Modifier.testTag(PackDownloadTermsNoticeCatalog.DISMISS_TEST_TAG),
             )
         }
     }

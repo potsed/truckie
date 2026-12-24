@@ -317,6 +317,12 @@ object FlagKeys {
     const val LICENSES_PAGE = "ff_licenses_page"
 
     /**
+     * Download notice for every data pack: source, personal use, and that
+     * source's other terms. Defaults on.
+     */
+    const val PACK_DOWNLOAD_TERMS = "ff_pack_download_terms"
+
+    /**
      * Map overlay z-order (ATNA-122 + puck topmost): LocationComponent blue
      * puck above stop symbols, route line next, bridges / other overlays
      * below — via MapLibre native Style.addLayerAbove / addLayerBelow

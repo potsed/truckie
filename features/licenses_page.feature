@@ -35,6 +35,7 @@ Feature: Licenses page for third-party dependencies
     And it includes BCC Road Height Restrictions with the dataset attribution notice
     And it includes Queensland Rail SEQ low rail bridges with the official copyright notice
     And it includes Transport for NSW State Roads Vertical Clearances with the official attribution
+    And it includes VicRoads Height Clearances
     And no inventory entry uses unverified licence commentary
     And it includes AndroidX / Compose / Room as practical curated entries
     And it does not include ABS

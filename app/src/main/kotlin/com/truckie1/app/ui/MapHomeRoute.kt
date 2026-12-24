@@ -2,6 +2,7 @@ package com.truckie1.app.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -151,6 +152,7 @@ internal fun MapHomeRouteContent(
     var legalDismissed by remember {
         mutableStateOf(app.legalBridgeNoticeStore.isDismissed())
     }
+    val packDownloadTermsNotice = rememberPackDownloadTermsNotice(app)
     val navigating = NavigateLocationPointerCatalog.isNavigating(displayPathPoints.size)
     val showLegal = LegalBridgeNoticeCatalog.shouldShowCard(
         cabViewEnabled = cabViewEnabled,
@@ -279,6 +281,8 @@ internal fun MapHomeRouteContent(
             app.legalBridgeNoticeStore.dismiss()
             legalDismissed = true
         },
+        packDownloadTermsBody = packDownloadTermsNotice.body,
+        onDismissPackDownloadTermsNotice = packDownloadTermsNotice.onDismiss,
         cabViewEnabled = cabViewEnabled,
         featureFlags = app.featureFlags,
         existingRouteCountOnDate = { date ->
@@ -299,4 +303,40 @@ private fun geoPointOrNull(
 ): GeoPoint? {
     if (lat == null || lon == null) return null
     return GeoPoint(lat, lon)
+}
+
+private data class PackDownloadTermsNoticeUi(
+    val body: String?,
+    val onDismiss: () -> Unit,
+)
+
+@Composable
+private fun rememberPackDownloadTermsNotice(app: TruckieApp): PackDownloadTermsNoticeUi {
+    var packDownloadTermsTick by remember { mutableIntStateOf(0) }
+    DisposableEffect(app.packDownloadTermsNoticeStore) {
+        val unsubscribe = app.packDownloadTermsNoticeStore.addListener {
+            packDownloadTermsTick += 1
+        }
+        onDispose { unsubscribe() }
+    }
+    val pendingPackDownloads = remember(packDownloadTermsTick) {
+        app.packDownloadTermsNoticeStore.pendingKinds()
+    }
+    val showPackDownloadTerms = PackDownloadTermsNoticeCatalog.shouldShow(
+        flags = app.featureFlags,
+        pending = pendingPackDownloads,
+    )
+    val body = if (showPackDownloadTerms) {
+        pendingPackDownloads.firstOrNull()?.let { PackDownloadTermsNoticeCatalog.bodyFor(it) }
+    } else {
+        null
+    }
+    return PackDownloadTermsNoticeUi(
+        body = body,
+        onDismiss = {
+            pendingPackDownloads.firstOrNull()?.let { kind ->
+                app.packDownloadTermsNoticeStore.acknowledge(kind)
+            }
+        },
+    )
 }
