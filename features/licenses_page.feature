@@ -34,6 +34,7 @@ Feature: Licenses page for third-party dependencies
     And it includes TMR Structure Clearances
     And it includes BCC Road Height Restrictions
     And it includes Queensland Rail SEQ low rail bridges
+    And it includes Transport for NSW State Roads Vertical Clearances
     And it includes AndroidX / Compose / Room as practical curated entries
     And it does not include ABS
     And it does not include ops-only infra entries (Caddy, Valhalla Docker)

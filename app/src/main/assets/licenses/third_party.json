@@ -76,6 +76,15 @@
       "attributionRequired": true
     },
     {
+      "id": "tfnsw-state-roads-vertical-clearances",
+      "name": "Transport for NSW State Roads Vertical Clearances",
+      "component": "opendata.transport.nsw.gov.au nsw-state-roads-vertical-clearances",
+      "license": "CC BY 4.0",
+      "copyright": "© Transport for NSW",
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "attributionRequired": true
+    },
+    {
       "id": "androidx-compose",
       "name": "AndroidX / Jetpack Compose / Material3",
       "component": "androidx.compose:* (BOM 2026.11.01) + material3",
