@@ -435,6 +435,7 @@ fun TruckieRootApp(
             DataPackDownloadPill(
                 progress = app.addressPackImport,
                 featureFlags = app.featureFlags,
+                onRetry = { app.retryAddressPackImport() },
             )
         }
         AddressPackDownloadNoticeHost(

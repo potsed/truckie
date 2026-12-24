@@ -116,6 +116,9 @@ class AddressPackSqliteStore(
         return out
     }
 
+    /** State packs or tiled packs — search coverage is G-NAF either way. */
+    override fun hasImportedCoverage(): Boolean = importedStates().isNotEmpty() || importedTileIds().isNotEmpty()
+
     fun hasFullCoverage(): Boolean = importedStates().containsAll(OwnedAddressPack.AU_STATES)
 
     fun stateVersion(state: String): String? {
@@ -645,6 +648,15 @@ class AddressPackSqliteStore(
             if (ftsCount == 0) {
                 db.execSQL(
                     "INSERT INTO addresses_fts(address_id, search) SELECT id, search FROM addresses",
+                )
+            } else if (ftsCount < addressCount) {
+                // Tile import can leave addresses whose FTS rows were never written.
+                db.execSQL(
+                    """
+                    INSERT INTO addresses_fts(address_id, search)
+                    SELECT id, search FROM addresses
+                    WHERE id NOT IN (SELECT address_id FROM addresses_fts)
+                    """.trimIndent(),
                 )
             }
         }

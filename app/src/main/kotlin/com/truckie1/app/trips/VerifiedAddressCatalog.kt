@@ -15,8 +15,7 @@ object VerifiedAddressCatalog {
     const val DEFAULT_PROVIDER_ID: String = "nominatim"
     const val DEFAULT_COUNTRY_CODES: String = NominatimAddressAutocomplete.DEFAULT_COUNTRY_CODES
 
-    fun isEnabled(flags: FeatureFlags): Boolean =
-        flags.isEnabled(FlagKeys.ADDRESS_AUTOCOMPLETE)
+    fun isEnabled(flags: FeatureFlags): Boolean = flags.isEnabled(FlagKeys.ADDRESS_AUTOCOMPLETE)
 
     fun allowsFreeTextAddress(flags: FeatureFlags): Boolean = !isEnabled(flags)
 
@@ -49,10 +48,13 @@ object VerifiedAddressCatalog {
             return NoOpAddressAutocomplete
         }
         val nominatim = defaultAutocomplete()
-        if (OwnedAddressPack.shouldConsultPack(flags) && addressPackIndex != null) {
+        if (
+            OwnedAddressPack.shouldConsultPack(flags) &&
+            (addressPackIndex != null || addressPackSqlite != null)
+        ) {
             return OwnedAddressAutocomplete(
                 nominatim = nominatim,
-                pack = addressPackIndex,
+                pack = addressPackIndex ?: AddressPackIndex(emptyList()),
                 sqlite = addressPackSqlite,
             )
         }

@@ -24,6 +24,7 @@ Feature: Polished map-home route stop drag sheet
     Given half or full sheet with no active route
     Then Create route uses a headline title and labelled optional name field
     And Today Tomorrow and Pick a date are outlined selectable cards
+    And Pick a date opens a date picker for the chosen day
     And Confirm is a full-width high-contrast primary button
 
   Scenario: Add find stops and stop list look intentional

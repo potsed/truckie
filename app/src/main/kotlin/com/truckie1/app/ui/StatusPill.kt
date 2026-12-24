@@ -1,6 +1,7 @@
 package com.truckie1.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +25,7 @@ fun StatusPill(
     label: String,
     testTag: String,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     val cabView = LocalCabViewEnabled.current
     val container = if (cabView) {
@@ -39,6 +41,7 @@ fun StatusPill(
     Box(
         modifier = modifier
             .testTag(testTag)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .semantics { contentDescription = label }
             .background(
                 color = container,

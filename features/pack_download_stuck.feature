@@ -40,7 +40,7 @@ Feature: Pack download stuck recovery
     Then the worker fails with a stall or timeout reason
     And AddressPackImportProgress becomes Failed for that state
     And Settings shows Retry
-    And the floating Downloading Data Packs badge hides
+    And the floating pack pill shows Data pack download failed with Retry
     And WorkManager does not silently Result.retry in a loop
 
   Scenario: Deferred indexes speed up bulk import

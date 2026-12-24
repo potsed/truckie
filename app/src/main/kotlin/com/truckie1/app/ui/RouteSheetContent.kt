@@ -22,6 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -32,7 +34,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,15 +53,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import com.truckie1.app.TruckieApp
 import androidx.compose.ui.semantics.semantics
-import com.truckie1.app.trips.warmOnAddressFocus
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.truckie1.app.R
+import com.truckie1.app.TruckieApp
 import com.truckie1.app.trips.AddressAutocomplete
 import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.app.trips.NoOpAddressAutocomplete
+import com.truckie1.app.trips.warmOnAddressFocus
 import com.truckie1.trips.DefaultRouteName
 import com.truckie1.trips.Route
 import com.truckie1.trips.RouteDateChoice
@@ -74,7 +78,8 @@ import java.util.Locale
  * Pack download progress lives on the floating [DataPackDownloadPill], not here
  * (ATNA-169 / features/pack_download_badge.feature).
  *
- * Gherkin: features/map_home_orchestration.feature, features/route_sheet_polish.feature
+ * Gherkin: features/map_home_orchestration.feature, features/route_sheet_polish.feature,
+ * features/route_date_picker.feature
  */
 
 @Composable
@@ -204,22 +209,34 @@ private fun CreateRouteForm(
     var name by remember { mutableStateOf("") }
     var nameEditedByUser by remember { mutableStateOf(false) }
     var dateChoice by remember { mutableStateOf(RouteDateChoice.TODAY) }
+    var customDate by remember { mutableStateOf<LocalDate?>(null) }
+    var showDatePicker by remember { mutableStateOf(false) }
     var startSuggestion by remember { mutableStateOf<AddressSuggestion?>(null) }
     var endSuggestion by remember { mutableStateOf<AddressSuggestion?>(null) }
     var roundTrip by remember { mutableStateOf(false) }
     var startQuery by remember { mutableStateOf("") }
     var endQuery by remember { mutableStateOf("") }
     val today = remember { LocalDate.now() }
-    val customDate = remember(today) { today.plusDays(7) }
     val formatter = remember {
         DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
     }
     val resolvedDate = remember(dateChoice, today, customDate) {
-        DefaultRouteName.resolveDate(
-            dateChoice = dateChoice,
-            today = today,
-            customDate = if (dateChoice == RouteDateChoice.CUSTOM) customDate else null,
-        )
+        val chosen = RouteDatePickerCatalog.chosenOrNull(customDate)
+        if (dateChoice == RouteDateChoice.CUSTOM && chosen != null) {
+            DefaultRouteName.resolveDate(
+                dateChoice = dateChoice,
+                today = today,
+                customDate = chosen,
+            )
+        } else if (dateChoice == RouteDateChoice.CUSTOM) {
+            today
+        } else {
+            DefaultRouteName.resolveDate(
+                dateChoice = dateChoice,
+                today = today,
+                customDate = null,
+            )
+        }
     }
     val existingCount = remember(resolvedDate) {
         existingRouteCountOnDate(resolvedDate).coerceAtLeast(0)
@@ -250,8 +267,10 @@ private fun CreateRouteForm(
         text = stringResource(R.string.create_route_title),
         style = when {
             LocalCabViewEnabled.current -> MaterialTheme.typography.headlineMedium
+
             RouteSheetPolishCatalog.createRouteUsesHeadlineTitle ->
                 MaterialTheme.typography.headlineSmall
+
             else -> MaterialTheme.typography.titleLarge
         },
         fontWeight = FontWeight.Bold,
@@ -384,17 +403,34 @@ private fun CreateRouteForm(
         cardTestTag = "date_tomorrow_card",
     )
     DateChoiceRow(
-        label = stringResource(R.string.date_pick),
+        label = customDate?.let { stringResource(R.string.date_pick) + " · " + it.format(formatter) }
+            ?: stringResource(R.string.date_pick),
         selected = dateChoice == RouteDateChoice.CUSTOM,
-        onSelect = { dateChoice = RouteDateChoice.CUSTOM },
+        onSelect = { showDatePicker = true },
         testTag = "date_custom",
         cardTestTag = "date_custom_card",
     )
+    if (showDatePicker) {
+        CreateRouteDatePickerDialog(
+            initialDate = customDate ?: today,
+            onConfirm = { chosen ->
+                customDate = chosen
+                dateChoice = RouteDateChoice.CUSTOM
+                showDatePicker = false
+            },
+            onDismiss = { showDatePicker = false },
+        )
+    }
     Spacer(modifier = Modifier.height(sectionGap))
     TruckiePrimaryButton(
         text = stringResource(R.string.confirm_route),
         onClick = {
             if (!endpointsReady) return@TruckiePrimaryButton
+            if (dateChoice == RouteDateChoice.CUSTOM &&
+                !RouteDatePickerCatalog.canConfirmCustom(customDate)
+            ) {
+                return@TruckiePrimaryButton
+            }
             val custom = if (dateChoice == RouteDateChoice.CUSTOM) customDate else null
             val end = if (roundTrip) startSuggestion else endSuggestion
             val resolvedName = when {
@@ -492,6 +528,42 @@ private fun EndpointAddressField(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CreateRouteDatePickerDialog(
+    initialDate: LocalDate,
+    onConfirm: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val pickerState = rememberDatePickerState(
+        initialSelectedDateMillis = RouteDatePickerCatalog.pickerUtcMillis(initialDate),
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val millis = pickerState.selectedDateMillis ?: return@TextButton
+                    onConfirm(RouteDatePickerCatalog.localDateFromPickerUtcMillis(millis))
+                },
+                modifier = Modifier.testTag(RouteDatePickerCatalog.CONFIRM_TEST_TAG),
+            ) {
+                Text(stringResource(R.string.date_picker_ok))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag(RouteDatePickerCatalog.DISMISS_TEST_TAG),
+            ) {
+                Text(stringResource(R.string.date_picker_cancel))
+            }
+        },
+        modifier = Modifier.testTag(RouteDatePickerCatalog.DIALOG_TEST_TAG),
+    ) {
+        DatePicker(state = pickerState)
     }
 }
 
@@ -874,6 +946,7 @@ private fun StopListSection(
                             text = when (stop.kind) {
                                 StopKind.PICKUP_LOAD ->
                                     stringResource(R.string.stop_kind_pickup_load)
+
                                 StopKind.DROP_OFF_UNLOAD ->
                                     stringResource(R.string.stop_kind_drop_off_unload)
                             },

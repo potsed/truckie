@@ -4,7 +4,6 @@ import com.truckie1.app.ui.DataPackDownloadPillCatalog
 import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -125,12 +124,16 @@ class AddressPackDownloadStallTest {
         assertEquals(AddressPackImportPhase.Failed, progress.snapshot.phase)
         assertTrue(progress.snapshot.showsRetry())
         assertEquals("QLD", progress.snapshot.failedState)
-        // Floating badge hides on Failed; Settings keeps Retry (pack_download_badge.feature).
-        assertFalse(
+        // Floating badge shows Failed so map-home can Retry (pack_download_badge.feature).
+        assertTrue(
             DataPackDownloadPillCatalog.shouldShow(
                 flags = LocalFeatureFlags(mapOf(FlagKeys.OWNED_ADDRESS_PACK to true)),
                 snapshot = progress.snapshot,
             ),
+        )
+        assertEquals(
+            DataPackDownloadPillCatalog.FAILED_TITLE,
+            DataPackDownloadPillCatalog.formatFromSnapshot(progress.snapshot),
         )
     }
 

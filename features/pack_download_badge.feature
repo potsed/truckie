@@ -7,7 +7,8 @@ Feature: Pack download badge
   # Title: "Downloading Data Packs". Gated by ff_owned_address_pack.
   # Compact progress: "[N] of [N] Packs" and "[N]% of [N]MB" when known.
   # Unknown totals are omitted, never invented.
-  # Shown only while AddressPackImportPhase.Running; hidden when Idle/Done/Failed.
+  # Shown while AddressPackImportPhase.Running or Failed; hidden when Idle/Done.
+  # Failed is tappable Retry so first-run download failure is visible on map home.
   # Drawer / route sheet must not host AddressPackImportIndicator.
   # Project Butter: import snapshot is remembered in the badge leaf only.
 
@@ -28,7 +29,8 @@ Feature: Pack download badge
     When address pack import is Done
     Then the Downloading Data Packs pill is hidden
     When address pack import is Failed
-    Then the Downloading Data Packs pill is hidden
+    Then a floating pill labelled Data pack download failed is shown
+    And tapping that pill retries address pack import
 
   Scenario: Badge shows packs and download size progress when known
     Given ff_owned_address_pack is enabled

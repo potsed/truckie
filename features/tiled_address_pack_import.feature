@@ -9,6 +9,7 @@ Feature: Download and upsert G-NAF tiles into the on-device database
     When both tiles download and upsert
     Then suggest hits addresses from both tiles
     And reimporting tile A does not remove tile B rows
+    And autocomplete treats imported tiles as G-NAF coverage even when state_meta is empty
 
   @ff_tiled_address_packs
   Scenario: Failed tile is not Ready

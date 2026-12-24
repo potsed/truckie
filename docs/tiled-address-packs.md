@@ -8,8 +8,11 @@ Missing tiles download later for route corridors (30 km), map pan, and
 verified addresses outside installed tiles.
 
 One G-NAF search path: tiles upsert into the same `gnaf_address_packs.db`.
-No ABS, electorate, or region names. G-NAF attribution stays on the catalog
-and in-app Licenses.
+Tile import writes `tile_meta` (not `state_meta`). Autocomplete treats imported
+tiles as G-NAF coverage so a miss stays Nominatim typeahead only until G-NAF
+resolves. No invented addresses. No ABS, electorate, or region names. G-NAF
+attribution stays on the catalog and in-app Licenses.
+Gherkin: `features/tiled_address_search.feature`.
 
 ## Flag
 

@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
             flags = app.featureFlags,
             store = app.packUpdateScheduleStore,
         )
+        app.startAddressPackImportAfterAppLoad()
     }
 
     override fun onNewIntent(intent: Intent) {
