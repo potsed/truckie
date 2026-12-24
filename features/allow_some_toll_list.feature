@@ -15,6 +15,13 @@ Feature: Allow some toll list
   # The two points come from official pack geometry only:
   # the first and last vertices of exactly one open centreline path, otherwise
   # the first and last of two or more linked pack positions.
+  # Valhalla may travel those two points in either order so the on-toll route
+  # follows the one-way pack corridor. When both orders work, keep the on-toll
+  # route that follows more of the pack centreline, then the shorter on-toll
+  # route. Match the live route to the pack centreline, including along route
+  # segments. If Avoid all stays on the toll because both points sit on it,
+  # ask in-app Valhalla for an around route that excludes that pack corridor.
+  # If Valhalla still cannot leave and rejoin, stay Unavailable.
   # A single gantry, centroid, closed outline, approximate map point, stub
   # route, blocked route, a route that did not travel / leave the pack
   # geometry, or an avoid-toll route that is not longer than the on-toll
@@ -45,6 +52,29 @@ Feature: Allow some toll list
     When I open toll preferences
     Then that toll row shows the extra kilometre detour distance
     And that toll row does not show the centreline length as the distance
+
+  @ff_tolls @ff_au_toll_roads_pack
+  Scenario: Corridor detour uses the travel order that follows the pack centreline
+    Given feature flag "ff_tolls" is enabled
+    And feature flag "ff_au_toll_roads_pack" is enabled
+    And the toll preference is "ALLOW_SOME"
+    And a pack toll is linked to an open centreline path of official positions
+    And the on-toll Valhalla route follows that centreline only in the reverse order of those two points
+    When I open toll preferences
+    Then that toll row shows the extra kilometre detour distance
+
+  @ff_tolls @ff_au_toll_roads_pack
+  Scenario: Around route may exclude the pack corridor when Avoid all stays on the toll
+    Given feature flag "ff_tolls" is enabled
+    And feature flag "ff_au_toll_roads_pack" is enabled
+    And the toll preference is "ALLOW_SOME"
+    And a pack toll has two official pack points on the toll
+    And Avoid all stays on that toll between those points
+    And in-app Valhalla returns a longer around route when that pack corridor is excluded
+    When I open toll preferences
+    Then that toll row shows the extra kilometre detour distance
+    When Valhalla cannot leave and rejoin after excluding the corridor
+    Then that toll row shows the distance as Unavailable
 
   @ff_tolls @ff_au_toll_roads_pack
   Scenario: Missing vehicle-class price is shown as unavailable

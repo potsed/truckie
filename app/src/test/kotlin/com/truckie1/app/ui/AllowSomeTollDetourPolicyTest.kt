@@ -218,6 +218,118 @@ class AllowSomeTollDetourPolicyTest {
     }
 
     @Test
+    fun corridorMatchUsesRouteSegmentsWhenVerticesSkipTheMidpoint() {
+        val corridor = listOf(
+            TollPathPoint(-27.4700, 153.0000),
+            TollPathPoint(-27.4710, 153.0010),
+            TollPathPoint(-27.4720, 153.0020),
+        )
+        val sparseOnToll = listOf(
+            LatLngPoint(-27.4700, 153.0000),
+            LatLngPoint(-27.4720, 153.0020),
+        )
+        assertTrue(AllowSomeTollDetourPolicy.travelsCorridor(sparseOnToll, corridor))
+        assertTrue(
+            AllowSomeTollDetourPolicy.leavesCorridor(
+                FixtureTollDetourRouter.AROUND_PATH,
+                corridor,
+            ),
+        )
+    }
+
+    @Test
+    fun prefersTheTravelOrderWhoseOnTollRouteFollowsMoreOfTheCorridor() = runBlocking {
+        val pack = fixturePack()
+        val labels = AllowSomeTollDetourResolver.distanceLabels(
+            pack = pack,
+            vehicle = hcvVehicle(),
+            pathRouter = CoveragePreferringTollDetourRouter(),
+            clearanceBufferM = ClearanceBuffer.DEFAULT_M,
+        )
+        val reverseExtra = AllowSomeTollDetourPolicy.routeKm(CoveragePreferringTollDetourRouter.REVERSE_AROUND) -
+            AllowSomeTollDetourPolicy.routeKm(FixtureTollDetourRouter.ON_TOLL_PATH)
+        val forwardExtra = AllowSomeTollDetourPolicy.routeKm(CoveragePreferringTollDetourRouter.FORWARD_AROUND) -
+            AllowSomeTollDetourPolicy.routeKm(FixtureTollDetourRouter.WINDING_ON_TOLL_PATH)
+        assertTrue(forwardExtra > 0.0)
+        assertTrue(reverseExtra > 0.0)
+        assertTrue(
+            AllowSomeTollDetourPolicy.routeKm(FixtureTollDetourRouter.ON_TOLL_PATH) <
+                AllowSomeTollDetourPolicy.routeKm(FixtureTollDetourRouter.WINDING_ON_TOLL_PATH),
+        )
+        assertEquals(
+            String.format(Locale.US, "%.1f km", reverseExtra),
+            labels[AllowSomeTollDetourPolicy.rowKey("fix-path", "path-corridor")],
+        )
+    }
+
+    @Test
+    fun reversePackOrderStillShowsDetourWhenForwardRouteMissesTheCorridor() = runBlocking {
+        val pack = fixturePack()
+        val labels = AllowSomeTollDetourResolver.distanceLabels(
+            pack = pack,
+            vehicle = hcvVehicle(),
+            pathRouter = DirectionalTollDetourRouter(),
+            clearanceBufferM = ClearanceBuffer.DEFAULT_M,
+        )
+        val onTollKm = AllowSomeTollDetourPolicy.routeKm(FixtureTollDetourRouter.ON_TOLL_PATH)
+        val aroundKm = AllowSomeTollDetourPolicy.routeKm(FixtureTollDetourRouter.AROUND_PATH)
+        assertEquals(
+            String.format(Locale.US, "%.1f km", aroundKm - onTollKm),
+            labels[AllowSomeTollDetourPolicy.rowKey("fix-path", "path-corridor")],
+        )
+    }
+
+    @Test
+    fun avoidRouteThatStaysOnTheTollLeavesWhenValhallaExcludesTheCorridor() = runBlocking {
+        val pack = fixturePack()
+        val labels = AllowSomeTollDetourResolver.distanceLabels(
+            pack = pack,
+            vehicle = hcvVehicle(),
+            pathRouter = FixtureTollDetourRouter(avoidLeavesCorridor = false, leaveWhenCorridorExcluded = true),
+            clearanceBufferM = ClearanceBuffer.DEFAULT_M,
+        )
+        val onTollKm = AllowSomeTollDetourPolicy.routeKm(FixtureTollDetourRouter.ON_TOLL_PATH)
+        val aroundKm = AllowSomeTollDetourPolicy.routeKm(FixtureTollDetourRouter.AROUND_PATH)
+        assertEquals(
+            String.format(Locale.US, "%.1f km", aroundKm - onTollKm),
+            labels[AllowSomeTollDetourPolicy.rowKey("fix-path", "path-corridor")],
+        )
+    }
+
+    @Test
+    fun corridorThatValhallaCannotLeaveStaysUnavailable() = runBlocking {
+        val pack = fixturePack()
+        val labels = AllowSomeTollDetourResolver.distanceLabels(
+            pack = pack,
+            vehicle = hcvVehicle(),
+            pathRouter = FixtureTollDetourRouter(avoidLeavesCorridor = false, leaveWhenCorridorExcluded = false),
+            clearanceBufferM = ClearanceBuffer.DEFAULT_M,
+        )
+        assertEquals(
+            AllowSomeTollListCatalog.UNAVAILABLE,
+            labels[AllowSomeTollDetourPolicy.rowKey("fix-path", "path-corridor")],
+        )
+    }
+
+    @Test
+    fun gantryPairShowsDetourWhenTheReverseOrderRoutesDiffer() = runBlocking {
+        val pack = fixturePack()
+        val labels = AllowSomeTollDetourResolver.distanceLabels(
+            pack = pack,
+            vehicle = hcvVehicle(),
+            pathRouter = ReverseGantryDetourRouter(),
+            clearanceBufferM = ClearanceBuffer.DEFAULT_M,
+        )
+        val extraKm = AllowSomeTollDetourPolicy.routeKm(ReverseGantryDetourRouter.AROUND_PATH) -
+            AllowSomeTollDetourPolicy.routeKm(ReverseGantryDetourRouter.ON_TOLL_PATH)
+        assertTrue(extraKm > 0.0)
+        assertEquals(
+            String.format(Locale.US, "%.1f km", extraKm),
+            labels[AllowSomeTollDetourPolicy.rowKey("fix-gateway", "kuraby-compton-road")],
+        )
+    }
+
+    @Test
     fun selectedVehicleModelIsSentOnBothRoutes() = runBlocking {
         val router = FixtureTollDetourRouter()
         AllowSomeTollDetourResolver.distanceLabels(
@@ -245,6 +357,7 @@ class AllowSomeTollDetourPolicyTest {
         private val onTollFollowsCorridor: Boolean = true,
         private val avoidLeavesCorridor: Boolean = true,
         private val onTollWinds: Boolean = false,
+        private val leaveWhenCorridorExcluded: Boolean = false,
     ) : PathRouter {
         val models = mutableListOf<TruckRoutingModel>()
         val tollModes = mutableListOf<TollPreference>()
@@ -258,8 +371,10 @@ class AllowSomeTollDetourPolicyTest {
         ): PathResult {
             customModel?.let { models += it }
             tollModes += preferences.tollPreference
+            val excluded = avoidUnderBridges.isNotEmpty()
             val points = when {
-                preferences.tollPreference == TollPreference.AVOID_ALL && avoidLeavesCorridor ->
+                preferences.tollPreference == TollPreference.AVOID_ALL &&
+                    (avoidLeavesCorridor || (leaveWhenCorridorExcluded && excluded)) ->
                     AROUND_PATH
 
                 preferences.tollPreference == TollPreference.AVOID_ALL ->
@@ -289,7 +404,7 @@ class AllowSomeTollDetourPolicyTest {
             )
             val AROUND_PATH: List<LatLngPoint> = listOf(
                 LatLngPoint(-27.4700, 153.0000),
-                LatLngPoint(-27.4710, 153.0100),
+                LatLngPoint(-27.4710, 153.0200),
                 LatLngPoint(-27.4720, 153.0020),
             )
             val WINDING_ON_TOLL_PATH: List<LatLngPoint> = listOf(
@@ -298,6 +413,120 @@ class AllowSomeTollDetourPolicyTest {
                 LatLngPoint(-27.4710, 153.0010),
                 LatLngPoint(-27.4715, 153.0220),
                 LatLngPoint(-27.4720, 153.0020),
+            )
+        }
+    }
+
+    /**
+     * Forward on-toll clips the corridor midpoint on a longer path; reverse
+     * follows the pack centreline. Prefer the reverse extra.
+     */
+    private class CoveragePreferringTollDetourRouter : PathRouter {
+        override suspend fun path(
+            start: RouteEndpoint,
+            end: RouteEndpoint,
+            preferences: TruckRoutingPreferences,
+            customModel: TruckRoutingModel?,
+            avoidUnderBridges: List<com.truckie1.routing.RoutingBridgeConstraint>,
+        ): PathResult {
+            val reverse = start.latitude == -27.4720 && start.longitude == 153.0020
+            val points = when {
+                reverse && preferences.tollPreference == TollPreference.AVOID_ALL -> REVERSE_AROUND
+                reverse -> FixtureTollDetourRouter.ON_TOLL_PATH.reversed()
+                preferences.tollPreference == TollPreference.AVOID_ALL -> FORWARD_AROUND
+                else -> FixtureTollDetourRouter.WINDING_ON_TOLL_PATH
+            }
+            return PathResult.Ok(
+                RoutePath(
+                    id = "coverage-${preferences.tollPreference}",
+                    points = points,
+                    source = RoutePath.SOURCE_VALHALLA,
+                    preferences = preferences,
+                ),
+            )
+        }
+
+        companion object {
+            val REVERSE_AROUND: List<LatLngPoint> =
+                FixtureTollDetourRouter.AROUND_PATH.reversed()
+            val FORWARD_AROUND: List<LatLngPoint> = listOf(
+                LatLngPoint(-27.4700, 153.0000),
+                LatLngPoint(-27.4710, 153.0800),
+                LatLngPoint(-27.4720, 153.0020),
+            )
+        }
+    }
+
+    /**
+     * Forward pack order misses the corridor; reverse order travels it and the
+     * avoid-toll route leaves.
+     */
+    private class DirectionalTollDetourRouter : PathRouter {
+        override suspend fun path(
+            start: RouteEndpoint,
+            end: RouteEndpoint,
+            preferences: TruckRoutingPreferences,
+            customModel: TruckRoutingModel?,
+            avoidUnderBridges: List<com.truckie1.routing.RoutingBridgeConstraint>,
+        ): PathResult {
+            val reverse = start.latitude == -27.4720 && start.longitude == 153.0020
+            val points = when {
+                !reverse -> FixtureTollDetourRouter.AROUND_PATH
+
+                preferences.tollPreference == TollPreference.AVOID_ALL ->
+                    FixtureTollDetourRouter.AROUND_PATH.reversed()
+
+                else -> FixtureTollDetourRouter.ON_TOLL_PATH.reversed()
+            }
+            return PathResult.Ok(
+                RoutePath(
+                    id = "directional-${preferences.tollPreference}",
+                    points = points,
+                    source = RoutePath.SOURCE_VALHALLA,
+                    preferences = preferences,
+                ),
+            )
+        }
+    }
+
+    /**
+     * Forward gantry order returns the same loop both ways; reverse order has a
+     * longer avoid-toll route. Never calls a live host.
+     */
+    private class ReverseGantryDetourRouter : PathRouter {
+        override suspend fun path(
+            start: RouteEndpoint,
+            end: RouteEndpoint,
+            preferences: TruckRoutingPreferences,
+            customModel: TruckRoutingModel?,
+            avoidUnderBridges: List<com.truckie1.routing.RoutingBridgeConstraint>,
+        ): PathResult {
+            val reverse = start.latitude == COMPTON.latitude
+            val points = when {
+                !reverse -> ON_TOLL_PATH
+                preferences.tollPreference == TollPreference.AVOID_ALL -> AROUND_PATH
+                else -> ON_TOLL_PATH
+            }
+            return PathResult.Ok(
+                RoutePath(
+                    id = "gantry-${preferences.tollPreference}",
+                    points = points,
+                    source = RoutePath.SOURCE_VALHALLA,
+                    preferences = preferences,
+                ),
+            )
+        }
+
+        companion object {
+            private val COMPTON = LatLngPoint(-27.6156908, 153.0785171)
+            val ON_TOLL_PATH: List<LatLngPoint> = listOf(
+                LatLngPoint(-27.6156908, 153.0785171),
+                LatLngPoint(-27.6086368, 153.082044),
+            )
+            val AROUND_PATH: List<LatLngPoint> = listOf(
+                LatLngPoint(-27.6156908, 153.0785171),
+                LatLngPoint(-27.6120000, 153.0900000),
+                LatLngPoint(-27.6086368, 153.082044),
             )
         }
     }

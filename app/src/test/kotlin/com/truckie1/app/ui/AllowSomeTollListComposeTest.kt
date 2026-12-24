@@ -157,13 +157,15 @@ class AllowSomeTollListComposeTest {
             customModel: TruckRoutingModel?,
             avoidUnderBridges: List<RoutingBridgeConstraint>,
         ): PathResult {
-            if (start.latitude != -27.4700 || start.longitude != 153.0000) {
+            val forward = start.latitude == -27.4700 && start.longitude == 153.0000
+            val reverse = start.latitude == -27.4720 && start.longitude == 153.0020
+            if (!forward && !reverse) {
                 return PathResult.Blocked(reason = "compose fixture only routes the path-corridor endpoints")
             }
             val points = if (preferences.tollPreference == TollPreference.AVOID_ALL) {
-                COMPOSE_AROUND
+                if (reverse) COMPOSE_AROUND.reversed() else COMPOSE_AROUND
             } else {
-                COMPOSE_ON_TOLL
+                if (reverse) COMPOSE_ON_TOLL.reversed() else COMPOSE_ON_TOLL
             }
             return PathResult.Ok(
                 RoutePath(
@@ -184,7 +186,7 @@ class AllowSomeTollListComposeTest {
         )
         private val COMPOSE_AROUND = listOf(
             LatLngPoint(-27.4700, 153.0000),
-            LatLngPoint(-27.4710, 153.0100),
+            LatLngPoint(-27.4710, 153.0200),
             LatLngPoint(-27.4720, 153.0020),
         )
     }

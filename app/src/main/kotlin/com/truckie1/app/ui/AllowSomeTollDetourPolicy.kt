@@ -1,7 +1,11 @@
 package com.truckie1.app.ui
 
+import com.truckie1.routing.BridgePassageRelation
 import com.truckie1.routing.LatLngPoint
+import com.truckie1.routing.RoutingBridgeConstraint
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.hypot
 
 /**
  * Official pack points and route-length maths for Allow some detour distance.
@@ -61,6 +65,28 @@ object AllowSomeTollDetourPolicy {
 
     fun extraKm(aroundKm: Double, onTollKm: Double): Double = aroundKm - onTollKm
 
+    fun travelOrders(endpoints: TollDetourEndpoints): List<Pair<TollPathPoint, TollPathPoint>> = listOf(
+        endpoints.leave to endpoints.rejoin,
+        endpoints.rejoin to endpoints.leave,
+    )
+
+    fun corridorExclusions(endpoints: TollDetourEndpoints): List<RoutingBridgeConstraint> {
+        if (endpoints.corridor.size < MIN_GEOMETRY_POINTS) return emptyList()
+        val mid = endpoints.corridor[endpoints.corridor.size / 2]
+        return listOf(
+            RoutingBridgeConstraint(
+                id = "toll-detour-corridor",
+                latitude = mid.latitude,
+                longitude = mid.longitude,
+                clearanceHeightM = null,
+                passage = BridgePassageRelation.UNKNOWN,
+                nearPathM = MATCH_METRES,
+            ),
+        )
+    }
+
+    fun corridorHits(route: List<LatLngPoint>, corridor: List<TollPathPoint>): Int = corridor.count { point -> nearRoute(point, route) }
+
     fun travelsCorridor(route: List<LatLngPoint>, corridor: List<TollPathPoint>): Boolean {
         if (corridor.size < MIN_GEOMETRY_POINTS) return true
         return nearRoute(corridor[corridor.size / 2], route)
@@ -107,14 +133,45 @@ object AllowSomeTollDetourPolicy {
     }
 
     private fun nearRoute(point: TollPathPoint, route: List<LatLngPoint>): Boolean {
-        val matchKm = MATCH_METRES / 1000.0
-        return route.any { vertex ->
-            BridgeMarkersVisibility.distanceKm(
-                point.latitude,
-                point.longitude,
-                vertex.latitude,
-                vertex.longitude,
-            ) <= matchKm
+        val matchKm = MATCH_METRES / METRES_PER_KM
+        if (route.any { vertex ->
+                BridgeMarkersVisibility.distanceKm(
+                    point.latitude,
+                    point.longitude,
+                    vertex.latitude,
+                    vertex.longitude,
+                ) <= matchKm
+            }
+        ) {
+            return true
         }
+        for (i in 0 until route.lastIndex) {
+            if (distanceToSegmentKm(point, route[i], route[i + 1]) <= matchKm) return true
+        }
+        return false
     }
+
+    private fun distanceToSegmentKm(point: TollPathPoint, from: LatLngPoint, to: LatLngPoint): Double {
+        val lat0 = Math.toRadians(point.latitude)
+        fun x(lng: Double) = (lng - point.longitude) * cos(lat0) * METRES_PER_DEGREE_LNG
+        fun y(lat: Double) = (lat - point.latitude) * METRES_PER_DEGREE_LAT
+        val ax = x(from.longitude)
+        val ay = y(from.latitude)
+        val bx = x(to.longitude)
+        val by = y(to.latitude)
+        val dx = bx - ax
+        val dy = by - ay
+        val lengthSq = dx * dx + dy * dy
+        val metres = if (lengthSq == 0.0) {
+            hypot(ax, ay)
+        } else {
+            val t = (-(ax * dx + ay * dy) / lengthSq).coerceIn(0.0, 1.0)
+            hypot(ax + t * dx, ay + t * dy)
+        }
+        return metres / METRES_PER_KM
+    }
+
+    private const val METRES_PER_DEGREE_LAT: Double = 110_540.0
+    private const val METRES_PER_DEGREE_LNG: Double = 111_320.0
+    private const val METRES_PER_KM: Double = 1_000.0
 }

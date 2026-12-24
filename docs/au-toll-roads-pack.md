@@ -25,10 +25,13 @@ same two points. The two points come from official pack geometry: the first
 and last vertices of exactly one open centreline `path`, otherwise the first
 and last of two or more linked pack positions. Both lengths are in-app
 Valhalla routes for the selected vehicle (allow tolls, then avoid tolls).
+Valhalla may travel those two points in either order so the on-toll route
+follows the pack centreline. If Avoid all stays on the toll, the around
+route excludes that pack corridor so Valhalla can leave and rejoin.
 A single gantry, centroid, closed outline, approximate map point, stub route,
-blocked route, or an avoid-toll route that is not longer than the on-toll
-route shows **Unavailable**. Missing class amounts also show
-**Unavailable**. There is still no per-road allowlist wired into
+blocked route, a corridor Valhalla cannot leave, or an avoid-toll route that
+is not longer than the on-toll route shows **Unavailable**. Missing class
+amounts also show **Unavailable**. There is still no per-road allowlist wired into
 Valhalla. This pack supplies:
 
 - Road identity + map positions (OSM gantries / corridors)
