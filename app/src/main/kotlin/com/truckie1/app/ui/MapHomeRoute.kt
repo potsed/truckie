@@ -249,6 +249,7 @@ internal fun MapHomeRouteContent(
         requireStartEnd = controller.requireStartEnd(),
         showNavigateAction = controller.showNavigateAction(),
         showLocationPuck = MapLocationPuck.isEnabled(app.featureFlags),
+        navigatingActive = controller.navigatePathPoints.size >= 2,
         locationFollowEnabled = MapLocationFollow.isEnabled(app.featureFlags),
         headingUpEnabled = controller.headingUpEnabled,
         showOrientationLock = controller.showOrientationLock(),
@@ -264,7 +265,7 @@ internal fun MapHomeRouteContent(
                 app.requestTilesForTravel(point)
             }
             if (MapHomeButterCatalog.narrowsLocationToApproachState) {
-                approachLocation = fix?.let { LatLngPoint(it.latitude, it.longitude) }
+                approachLocation = controller.currentLocation
             }
             if (MapHomeButterCatalog.bumpsUiTickOnLocationFix) {
                 bump()

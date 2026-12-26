@@ -46,8 +46,12 @@ interface CurrentLocationProvider {
     /**
      * Starts continuous fused updates. No-op when permission is missing.
      * Invokes [onUpdate] on the main thread for each fix.
+     * [powerMode] selects high accuracy (driving / Navigate) or balanced idle.
      */
-    fun startUpdates(onUpdate: (LocationFix) -> Unit) {}
+    fun startUpdates(
+        onUpdate: (LocationFix) -> Unit,
+        powerMode: MapLocationPowerMode = MapLocationPowerMode.DrivingHighAccuracy,
+    ) {}
 
     /** Stops continuous fused updates previously started by [startUpdates]. */
     fun stopUpdates() {}
@@ -98,12 +102,20 @@ class FusedCurrentLocationProvider(
     }
 
     @SuppressLint("MissingPermission")
-    override fun startUpdates(onUpdate: (LocationFix) -> Unit) {
+    override fun startUpdates(
+        onUpdate: (LocationFix) -> Unit,
+        powerMode: MapLocationPowerMode,
+    ) {
         if (!hasLocationPermission(context)) return
+        val priority = IdlePowerSaveCatalog.fusedPriority(powerMode) ?: run {
+            stopUpdates()
+            return
+        }
         stopUpdates()
         // High accuracy so GPS course/bearing is available while driving (heading-up).
+        // Idle home uses balanced power when ff_idle_power_save is on.
         val request = LocationRequest.Builder(
-            Priority.PRIORITY_HIGH_ACCURACY,
+            priority,
             UPDATE_INTERVAL_MS,
         )
             .setMinUpdateIntervalMillis(MIN_UPDATE_INTERVAL_MS)
@@ -144,14 +156,13 @@ class FusedCurrentLocationProvider(
     }
 }
 
-private fun android.location.Location.toLocationFix(): LocationFix =
-    LocationFix(
-        latitude = latitude,
-        longitude = longitude,
-        accuracyMeters = if (hasAccuracy()) accuracy else null,
-        bearingDegrees = if (hasBearing()) bearing else null,
-        speedMetersPerSecond = if (hasSpeed()) speed else null,
-    )
+private fun android.location.Location.toLocationFix(): LocationFix = LocationFix(
+    latitude = latitude,
+    longitude = longitude,
+    accuracyMeters = if (hasAccuracy()) accuracy else null,
+    bearingDegrees = if (hasBearing()) bearing else null,
+    speedMetersPerSecond = if (hasSpeed()) speed else null,
+)
 
 class PlayServicesLocationSettingsEnsurer(
     private val context: Context,
@@ -192,5 +203,4 @@ class PlayServicesLocationSettingsEnsurer(
 }
 
 /** True when [Activity.RESULT_OK] means the user enabled location in the resolution UI. */
-fun locationSettingsResolutionSucceeded(resultCode: Int): Boolean =
-    resultCode == Activity.RESULT_OK
+fun locationSettingsResolutionSucceeded(resultCode: Int): Boolean = resultCode == Activity.RESULT_OK

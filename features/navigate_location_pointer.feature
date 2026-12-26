@@ -31,7 +31,7 @@ Feature: Navigate location course pointer
     And ff_map_location_puck is enabled
     And there is no active Navigate path
     Then LocationComponent keeps the small blue puck (RenderMode.NORMAL)
-    And the home puck still pulses subtly
+    And the home puck still pulses subtly unless ff_idle_power_save is on
     And Annotation manager is not used for location
 
   @ff_navigate_location_pointer

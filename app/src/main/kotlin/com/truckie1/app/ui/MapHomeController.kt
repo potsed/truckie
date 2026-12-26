@@ -1,5 +1,6 @@
 package com.truckie1.app.ui
 
+import com.truckie1.app.settings.NavigationAppSelection
 import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.app.trips.RouteNavigateCatalog
 import com.truckie1.app.trips.RouteNavigateSession
@@ -7,7 +8,6 @@ import com.truckie1.app.trips.RouteStartEndCatalog
 import com.truckie1.app.trips.VerifiedAddressCatalog
 import com.truckie1.app.trips.VerifiedRouteEndpointBuilder
 import com.truckie1.app.trips.VerifiedRouteStopBuilder
-import com.truckie1.app.settings.NavigationAppSelection
 import com.truckie1.flags.FeatureFlags
 import com.truckie1.flags.FlagKeys
 import com.truckie1.profiles.Vehicle
@@ -51,6 +51,7 @@ class MapHomeController(
         private set
     var headingUpEnabled: Boolean = MapHeadingUpCatalog.isEnabled(flags)
         private set
+
     /**
      * Non-blank when the last Navigate attempt was blocked / missing endpoints.
      * Surfaced on the route sheet via [MapHomeUiState.routingGeometryNotice]
@@ -142,6 +143,7 @@ class MapHomeController(
                 polylineRevision += 1
                 true
             }
+
             is VerifiedRouteStopBuilder.Result.Err -> false
         }
     }
@@ -188,12 +190,12 @@ class MapHomeController(
                 polylineRevision += 1
                 true
             }
+
             is VerifiedRouteStopBuilder.Result.Err -> false
         }
     }
 
-    fun findStop(id: String): RouteStop? =
-        routeSession.activeRoute()?.stops?.firstOrNull { it.id == id }
+    fun findStop(id: String): RouteStop? = routeSession.activeRoute()?.stops?.firstOrNull { it.id == id }
 
     suspend fun navigate(
         vehicle: Vehicle?,
@@ -242,12 +244,15 @@ class MapHomeController(
                     polylineRevision += 1
                 }
             }
+
             is RouteNavigateSession.Result.Blocked -> {
                 navigateNotice = result.reason
             }
+
             RouteNavigateSession.Result.MissingEndpoints -> {
                 navigateNotice = "Add verified start and end before Navigate"
             }
+
             RouteNavigateSession.Result.FlagOff -> {
                 // Capability gated off — no sheet spam.
                 navigateNotice = null
@@ -267,7 +272,11 @@ class MapHomeController(
     }
 
     fun onLocationFix(fix: LocationFix?) {
-        currentLocation = fix?.let { LatLngPoint(it.latitude, it.longitude) }
+        currentLocation = IdlePowerSaveCatalog.committedApproach(
+            flags = flags,
+            previous = currentLocation,
+            candidate = fix?.let { LatLngPoint(it.latitude, it.longitude) },
+        )
     }
 
     fun visibleBridges(showBridgeMarkers: Boolean): List<BridgePoint> {
@@ -282,25 +291,20 @@ class MapHomeController(
         )
     }
 
-    fun summaryStrip(): String =
-        route?.let { RouteSummary.strip(it) } ?: RouteSummary.emptyStrip()
+    fun summaryStrip(): String = route?.let { RouteSummary.strip(it) } ?: RouteSummary.emptyStrip()
 
-    fun uiState(displayPathPoints: List<LatLngPoint>): MapHomeUiState =
-        MapHomeUiState(
-            route = route,
-            sheetValue = sheetValue,
-            summaryStrip = summaryStrip(),
-            navigatePathPoints = displayPathPoints,
-        )
+    fun uiState(displayPathPoints: List<LatLngPoint>): MapHomeUiState = MapHomeUiState(
+        route = route,
+        sheetValue = sheetValue,
+        summaryStrip = summaryStrip(),
+        navigatePathPoints = displayPathPoints,
+    )
 
-    fun requireStartEnd(): Boolean =
-        RouteStartEndCatalog.requiresEndpointsOnCreate(flags)
+    fun requireStartEnd(): Boolean = RouteStartEndCatalog.requiresEndpointsOnCreate(flags)
 
-    fun showNavigateAction(): Boolean =
-        RouteNavigateCatalog.showsNavigateAction(flags)
+    fun showNavigateAction(): Boolean = RouteNavigateCatalog.showsNavigateAction(flags)
 
-    fun showOrientationLock(): Boolean =
-        MapHeadingUpCatalog.shouldShowOnMap(flags)
+    fun showOrientationLock(): Boolean = MapHeadingUpCatalog.shouldShowOnMap(flags)
 
     fun nextDestinationAddress(): String? {
         val navigating = navigatePathPoints.size >= 2
@@ -310,5 +314,4 @@ class MapHomeController(
             navigating = navigating,
         )
     }
-
 }

@@ -501,4 +501,13 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.ADDRESS_PACK_DOWNLOAD_NOTICE, true)
         assertTrue(flags.isEnabled(FlagKeys.ADDRESS_PACK_DOWNLOAD_NOTICE))
     }
+
+    @Test
+    fun idlePowerSaveFlagKey() {
+        assertTrue(FlagKeys.IDLE_POWER_SAVE == "ff_idle_power_save")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.IDLE_POWER_SAVE))
+        flags.setEnabled(FlagKeys.IDLE_POWER_SAVE, true)
+        assertTrue(flags.isEnabled(FlagKeys.IDLE_POWER_SAVE))
+    }
 }
