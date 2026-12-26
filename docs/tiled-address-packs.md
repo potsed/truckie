@@ -61,7 +61,11 @@ Client catalog URL:
 
 1. Download catalog (cache under `filesDir/address_packs/tile-manifest.json`)
 2. Select first-run tiles
-3. Download each `.json.gz` → verify sha256 → upsert by `tile_id`
+3. Download each `.json.gz` → verify sha256 → inflate. When
+   `ff_pack_atomic_install` is on, tiles at or under 2 MiB inflated are checked
+   by `PackFileVerifier.verifyAddressTileJson` (version, schemaVersion,
+   `addresses` array). Published tile envelopes omit `generatedAt`; that field
+   stays required only for whole-state address packs. Then upsert by `tile_id`
 4. Ready only when every planned tile has matching `tile_meta.version`
 5. Route create / map pan / travel / missing-tile prompt request additional tiles
 

@@ -77,6 +77,73 @@ class PackFileVerifierTest {
             }
             """.trimIndent()
         assertTrue(PackFileVerifier.verifyAddressPackJson(blankVersion).isFailure)
+
+        val missingGeneratedAt =
+            """
+            {
+              "manifest": {
+                "region": "QLD",
+                "version": "1.0.0",
+                "schemaVersion": 1,
+                "recordCount": 0,
+                "source": { "name": "n", "url": "u", "retrievedAt": "t" }
+              },
+              "addresses": []
+            }
+            """.trimIndent()
+        assertTrue(PackFileVerifier.verifyAddressPackJson(missingGeneratedAt).isFailure)
+    }
+
+    @Test
+    fun addressTileJsonAcceptsPublishedEnvelopeWithoutGeneratedAt() {
+        val published =
+            """
+            {
+              "manifest": {
+                "region": "g50_31_79",
+                "tileId": "g50_31_79",
+                "version": "1.0.0",
+                "schemaVersion": 1,
+                "recordCount": 1,
+                "source": {
+                  "name": "Geoscape G-NAF",
+                  "url": "https://data.gov.au/data/dataset/19432f89-dc3a-4ef3-b943-5326ef1dbecc",
+                  "retrievedAt": "2026-12-04"
+                }
+              },
+              "addresses": [
+                {
+                  "id": "GAQLD1",
+                  "lat": -27.4,
+                  "lon": 153.0,
+                  "formatted": "1 Test Street Brisbane QLD 4000",
+                  "street": "Test Street",
+                  "locality": "Brisbane",
+                  "state": "QLD",
+                  "postcode": "4000",
+                  "precision": "house"
+                }
+              ]
+            }
+            """.trimIndent()
+        assertTrue(PackFileVerifier.verifyAddressTileJson(published).isSuccess)
+        assertTrue(PackFileVerifier.verifyAddressPackJson(published).isFailure)
+        assertTrue(PackFileVerifier.verifyAddressTileJson("{not-json").isFailure)
+        val blankVersion =
+            """
+            {
+              "manifest": {
+                "region": "g50_31_79",
+                "tileId": "g50_31_79",
+                "version": "",
+                "schemaVersion": 1,
+                "recordCount": 0,
+                "source": { "name": "n", "url": "u", "retrievedAt": "t" }
+              },
+              "addresses": []
+            }
+            """.trimIndent()
+        assertTrue(PackFileVerifier.verifyAddressTileJson(blankVersion).isFailure)
     }
 
     @Test

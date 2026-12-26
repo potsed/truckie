@@ -14,6 +14,8 @@ For every on-disk address, bridge, and toll pack file:
 2. **Verify** before promote:
    - SQLite search index: magic header `SQLite format 3\0`
    - JSON packs: parse + schema/version checks (`PackFileVerifier`)
+   - Tiled G-NAF bodies use `verifyAddressTileJson` (no `generatedAt`);
+     whole-state address packs still use `verifyAddressPackJson`
 3. **Rename** into place (`AtomicFiles.replace`); move previous aside to `.old` then delete
 4. On any failure: delete staged `.tmp`, **keep the previous pack**
 
