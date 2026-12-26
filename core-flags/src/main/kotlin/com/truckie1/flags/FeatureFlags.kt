@@ -446,6 +446,15 @@ object FlagKeys {
      * See features/address_pack_download_notice.feature.
      */
     const val ADDRESS_PACK_DOWNLOAD_NOTICE = "ff_address_pack_download_notice"
+
+    /**
+     * Idle map power save: balanced fused location on idle home, high accuracy
+     * only while navigating or driving, no infinite home-puck pulse, freeze
+     * approach location against ~1 m GPS jitter, and stop the fused
+     * subscription on pause/stop. Defaults on.
+     * See features/idle_power_save.feature.
+     */
+    const val IDLE_POWER_SAVE = "ff_idle_power_save"
 }
 
 /**

@@ -51,8 +51,7 @@ class MapHomeControllerTest {
         )
     }
 
-    private fun verified(label: String, lat: Double, lng: Double) =
-        AddressSuggestion(label = label, latitude = lat, longitude = lng)
+    private fun verified(label: String, lat: Double, lng: Double) = AddressSuggestion(label = label, latitude = lat, longitude = lng)
 
     @Test
     fun createRouteRequiresVerifiedEndpointsWhenStartEndOn() {
@@ -155,6 +154,23 @@ class MapHomeControllerTest {
         assertEquals(LatLngPoint(-27.1, 153.2), c.currentLocation)
         c.onLocationFix(null)
         assertNull(c.currentLocation)
+    }
+
+    @Test
+    fun idlePowerSaveIgnoresOneMetreApproachJitter() {
+        val flags = LocalFeatureFlags(
+            mapOf(
+                FlagKeys.MAP_HOME to true,
+                FlagKeys.IDLE_POWER_SAVE to true,
+            ),
+        )
+        val c = controller(flags = flags)
+        c.onLocationFix(LocationFix(latitude = -27.470000, longitude = 153.023000))
+        val parked = c.currentLocation
+        c.onLocationFix(LocationFix(latitude = -27.470009, longitude = 153.023000))
+        assertEquals(parked, c.currentLocation)
+        c.onLocationFix(LocationFix(latitude = -27.470500, longitude = 153.023000))
+        assertEquals(LatLngPoint(-27.470500, 153.023000), c.currentLocation)
     }
 
     @Test

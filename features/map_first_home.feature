@@ -28,7 +28,7 @@ Feature: Map-first home with route stop drag sheet
     When location permission is granted and a current fix is available
     Then a standard blue location indicator is shown at that fix
     And the map camera centres on that same fix
-    And the puck shows a subtle repeating LocationComponent pulse
+    And the puck shows a subtle repeating LocationComponent pulse unless ff_idle_power_save is on
     And the puck updates as location updates arrive
     When location permission is denied or a fix is unavailable
     Then the blue location indicator is hidden

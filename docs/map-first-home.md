@@ -6,6 +6,7 @@ Feature flags:
 | --- | --- | --- |
 | `ff_map_home` | Map + sheet | off (on in debug) |
 | `ff_map_location_puck` | Blue my-location + follow/recenter (one animateCamera to default closer zoom, then bare follow enter) | off (on in debug) |
+| `ff_idle_power_save` | Idle home balanced location, no infinite puck pulse, freeze route approach jitter, stop fused updates on pause/stop | **on** (defaults on) |
 | `ff_map_heading_up` | Map-chrome orientation lock (like Recenter): course-up while following; off = north-up | off (on in debug) |
 | `ff_address_autocomplete` | Verified stops | off (on in debug) |
 | `ff_route_start_end` | Create route requires verified **start** + **end** (same place = round trip) | off (on in debug) |
@@ -14,7 +15,7 @@ Feature flags:
 | `ff_bridge_markers` | AU bridge markers on MapLibre home (downloadable pack + sample bootstrap) | off (on in debug) |
 | `ff_map_controls_under_drawer` | Recenter + Navigation (orientation lock) attach to the map layer under the route drag sheet (ATNA-170) | **on** (defaults on) |
 
-Gherkin: [`features/map_first_home.feature`](../features/map_first_home.feature), [`features/map_center_lock_follow.feature`](../features/map_center_lock_follow.feature), [`features/map_blue_dot_single_path.feature`](../features/map_blue_dot_single_path.feature), [`features/map_heading_up.feature`](../features/map_heading_up.feature), [`features/map_controls_under_drawer.feature`](../features/map_controls_under_drawer.feature), [`features/create_route_start_end.feature`](../features/create_route_start_end.feature), [`features/default_route_name.feature`](../features/default_route_name.feature), [`features/bridge_markers.feature`](../features/bridge_markers.feature).
+Gherkin: [`features/map_first_home.feature`](../features/map_first_home.feature), [`features/map_center_lock_follow.feature`](../features/map_center_lock_follow.feature), [`features/map_blue_dot_single_path.feature`](../features/map_blue_dot_single_path.feature), [`features/map_heading_up.feature`](../features/map_heading_up.feature), [`features/map_controls_under_drawer.feature`](../features/map_controls_under_drawer.feature), [`features/create_route_start_end.feature`](../features/create_route_start_end.feature), [`features/default_route_name.feature`](../features/default_route_name.feature), [`features/bridge_markers.feature`](../features/bridge_markers.feature), [`features/idle_power_save.feature`](../features/idle_power_save.feature).
 
 ## Screens
 

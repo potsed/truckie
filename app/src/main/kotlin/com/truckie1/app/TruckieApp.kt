@@ -67,6 +67,7 @@ import com.truckie1.app.ui.DemoModeCatalog
 import com.truckie1.app.ui.DemoModeController
 import com.truckie1.app.ui.DualModeAppDataSource
 import com.truckie1.app.ui.ElectronicTollTagCatalog
+import com.truckie1.app.ui.IdlePowerSaveCatalog
 import com.truckie1.app.ui.JankStatsCatalog
 import com.truckie1.app.ui.LegalBridgeNoticeStore
 import com.truckie1.app.ui.LicensesCatalog
@@ -457,6 +458,7 @@ class TruckieApp : Application() {
         NearestAddressPackCatalog.seedDefault(featureFlags)
         TiledAddressPackCatalog.seedDefault(featureFlags)
         AddressPackDownloadNoticeCatalog.seedDefault(featureFlags)
+        IdlePowerSaveCatalog.seedDefault(featureFlags)
         // ATNA-187: atomic pack install + header/schema verify — defaults on.
         PackAtomicInstallCatalog.seedDefault(featureFlags)
         PackReadyCompleteCatalog.seedDefault(featureFlags)

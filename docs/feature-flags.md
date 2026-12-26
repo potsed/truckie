@@ -84,6 +84,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_pack_update_schedule` | Global scheduled pack update checks (ATNA-187): one Daily/Weekly/Monthly WorkManager job (default **Monthly**, no Off) + unmetered-only default on for bridge/toll/address. See `features/pack_update_schedule.feature`, `docs/pack-update-schedule.md` | **on** (defaults on) |
 | `ff_tiled_address_packs` | Tiled G-NAF packs (ATNA-196): first install downloads ~50 km tiles in a **250 km** radius; route / pan / missing-tile prompt fetch more. Download then upsert into the same SQLite index. Imported tiles are searchable G-NAF coverage even when `state_meta` is empty. Catalog miss or flag off keeps whole-state packs. See `docs/tiled-address-packs.md` | **on** (defaults on) |
 | `ff_address_pack_download_notice` | Address pack download notice: Geoscape G-NAF source, personal use, and required G-NAF EULA / CC BY 4.0 terms. Shown once on download. See `features/address_pack_download_notice.feature` | **on** (defaults on) |
+| `ff_idle_power_save` | Idle map power save: balanced fused location on idle home, high accuracy only while Navigate or driving, no infinite home-puck pulse, freeze route approach against ~1 m GPS jitter, stop fused updates on pause/stop. See `features/idle_power_save.feature` | **on** (defaults on) |
 
 ## Architecture (not a separate ship toggle)
 
@@ -161,7 +162,11 @@ enablement. Catalogs encode the contracts; Gherkin lives under `features/`.
    Demo structural CRUD stays blocked (`ReadOnlyActiveTour`).
 9. Location puck (`ff_map_location_puck`) shows a blue MapLibre LocationComponent with a subtle pulse
    indicator at the driver's Fused Location fix and centres the camera on that same
-   fix. Hidden when permission is denied or a fix is unavailable. With `ff_map_home` +
+   fix. Hidden when permission is denied or a fix is unavailable. With
+   `ff_idle_power_save` (defaults on), idle home uses balanced fused updates, the
+   infinite home pulse stays off, and high accuracy runs only while Navigate is
+   active or GPS speed shows driving. Pause/stop unregisters the fused callback.
+   Approach location for the drawn route ignores ~1 m GPS jitter. With `ff_map_home` +
    `ff_map_location_puck`, **follow mode** keeps the puck centred (camera tracks) until
    the driver pans away; a **Recenter** control then restores follow and resets zoom to
    the default closer zoom (`MapCameraDefaults.ZOOM`) via **one** `animateCamera`, then

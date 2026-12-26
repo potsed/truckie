@@ -91,6 +91,11 @@ fun MapLibreMap(
     recenterToken: Int = 0,
     /** PathRouter path points drawn on this same map (Navigate). */
     routePathPoints: List<LatLngPoint> = emptyList(),
+    /**
+     * True only while the Navigate session has an active path.
+     * Distinct from a home preview polyline so idle home stays balanced.
+     */
+    navigatingActive: Boolean = false,
     bridges: List<BridgePoint> = emptyList(),
     showBridgeMarkers: Boolean = false,
     /** Route stop markers (`ff_stop_markers`) — pickup vs drop-off icons. */
@@ -102,6 +107,7 @@ fun MapLibreMap(
     val lifecycleOwner = LocalLifecycleOwner.current
     val provider = locationProvider ?: remember { FusedCurrentLocationProvider(context) }
     val ensurer = settingsEnsurer ?: remember { PlayServicesLocationSettingsEnsurer(context) }
+    val powerController = remember(provider) { MapLocationPowerController(provider) }
     val hostHolder = remember { mutableStateOf<MapLibreHost?>(null) }
     val followStateRef = remember { mutableStateOf(followState) }
     var lastHeadingUp by remember { mutableStateOf(headingUpEnabled) }
@@ -112,6 +118,13 @@ fun MapLibreMap(
     var hasPermission by remember {
         mutableStateOf(FusedCurrentLocationProvider.hasLocationPermission(context))
     }
+    var mapForeground by remember {
+        mutableStateOf(
+            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED),
+        )
+    }
+
+    fun powerFlags() = (context.applicationContext as? TruckieApp)?.featureFlags ?: LocalFeatureFlags()
 
     fun publishFollow(next: MapFollowState) {
         if (next != followStateRef.value) {
@@ -184,12 +197,26 @@ fun MapLibreMap(
         }
     }
 
+    fun syncLocationPower() {
+        powerController.sync(
+            flags = powerFlags(),
+            mapForeground = mapForeground,
+            showLocationPuck = showLocationPuck &&
+                FusedCurrentLocationProvider.hasLocationPermission(context),
+            navigating = navigatingActive,
+            onUpdate = { update ->
+                val drivingChanged = powerController.onFix(update)
+                onLocationReady(update)
+                if (drivingChanged) syncLocationPower()
+            },
+        )
+    }
+
     fun fetchAfterSettingsReady() {
         provider.fetchCurrent { fix ->
             onLocationReady(fix)
-            if (showLocationPuck && FusedCurrentLocationProvider.hasLocationPermission(context)) {
-                provider.startUpdates { update -> onLocationReady(update) }
-            }
+            if (fix != null) powerController.onFix(fix)
+            syncLocationPower()
         }
     }
 
@@ -263,7 +290,38 @@ fun MapLibreMap(
     }
 
     DisposableEffect(provider) {
-        onDispose { provider.stopUpdates() }
+        onDispose { powerController.stop() }
+    }
+
+    LaunchedEffect(mapForeground, navigatingActive, showLocationPuck, hasPermission) {
+        if (hasPermission) syncLocationPower()
+    }
+
+    DisposableEffect(lifecycleOwner, powerController) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START,
+                Lifecycle.Event.ON_RESUME,
+                -> {
+                    mapForeground = true
+                    syncLocationPower()
+                }
+
+                Lifecycle.Event.ON_PAUSE,
+                Lifecycle.Event.ON_STOP,
+                -> {
+                    mapForeground = false
+                    powerController.stop()
+                }
+
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            powerController.stop()
+        }
     }
 
     val appFlagsForMap = (context.applicationContext as? TruckieApp)
@@ -378,12 +436,21 @@ fun MapLibreMap(
                     val appFlags = (context.applicationContext as? TruckieApp)
                         ?.featureFlags
                         ?: LocalFeatureFlags()
-                    val locationAppearance = NavigateLocationPointerCatalog.appearance(
+                    val baseAppearance = NavigateLocationPointerCatalog.appearance(
                         flags = appFlags,
                         navigating = NavigateLocationPointerCatalog.isNavigating(
                             routePathPoints.size,
                         ),
                         headingUp = headingUpEnabled,
+                    )
+                    val pulseOn = baseAppearance.pulseEnabled &&
+                        IdlePowerSaveCatalog.pulseEnabled(
+                            flags = appFlags,
+                            navigating = navigatingActive,
+                        )
+                    val locationAppearance = baseAppearance.copy(
+                        pulseEnabled = pulseOn,
+                        pulseFadeEnabled = pulseOn && baseAppearance.pulseFadeEnabled,
                     )
                     val snapshot = MapLibreBindSnapshot(
                         stops = if (showStopMarkers) stops else emptyList(),

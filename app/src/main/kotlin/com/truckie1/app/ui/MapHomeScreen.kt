@@ -118,6 +118,8 @@ fun MapHomeScreen(
     onViewStop: (com.truckie1.trips.RouteStop) -> Unit = {},
     onDeleteStop: (com.truckie1.trips.RouteStop) -> Unit = {},
     showLocationPuck: Boolean = false,
+    /** Navigate session active — high-accuracy location (`ff_idle_power_save`). */
+    navigatingActive: Boolean = false,
     locationFollowEnabled: Boolean = false,
     /** Course-up while following (`ff_map_heading_up`). */
     headingUpEnabled: Boolean = false,
@@ -223,6 +225,7 @@ fun MapHomeScreen(
             onLocationFixChange = onLocationFixChange,
             recenterToken = recenterToken,
             routePathPoints = state.navigatePathPoints,
+            navigatingActive = navigatingActive,
             bridges = bridges,
             showBridgeMarkers = showBridgeMarkers,
             showStopMarkers = showStopMarkers,
