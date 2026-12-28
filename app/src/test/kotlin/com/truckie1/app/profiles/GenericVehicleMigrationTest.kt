@@ -123,7 +123,10 @@ class GenericVehicleMigrationTest {
                     saved.forEach { insertVehicle(db, it) }
                     db.execSQL("INSERT INTO active_vehicle (id, rego) VALUES (1, 'A1')")
                     db.execSQL(
-                        "INSERT INTO routes (id, name, status, vehicleRego) VALUES ('route-1', 'Route', 'ACTIVE', 'A1')",
+                        """
+                        INSERT INTO routes (id, name, dateEpochDay, status, vehicleRego)
+                        VALUES ('route-1', 'Route', 20400, 'ACTIVE', 'A1')
+                        """.trimIndent(),
                     )
                 }
 
