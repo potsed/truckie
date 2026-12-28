@@ -28,9 +28,8 @@ class MapRoutePolylineSession {
      * Prefer Optimise cache; else matching home-preview compose.
      * Used by Navigate so guidance does not recalculate from scratch.
      */
-    fun lastConstrainedPath(previewKey: String): RoutePath? =
-        optimisedPath?.takeIf { it.points.size >= 2 }
-            ?: cachedPreview(previewKey)?.takeIf { it.points.size >= 2 }
+    fun lastConstrainedPath(previewKey: String): RoutePath? = optimisedPath?.takeIf { it.points.size >= 2 }
+        ?: cachedPreview(previewKey)?.takeIf { it.points.size >= 2 }
 
     fun previewCacheKey(
         route: Route?,
@@ -40,6 +39,7 @@ class MapRoutePolylineSession {
         valhallaLive: Boolean,
         currentLocation: LatLngPoint? = null,
         routePathFromLocation: Boolean = false,
+        disallowedTollRoadIds: Set<String> = emptySet(),
     ): String {
         if (route == null) return "none"
         val stopPart = route.stops.joinToString("|") {
@@ -50,7 +50,7 @@ class MapRoutePolylineSession {
         val approach = currentLocation?.let {
             "${"%.5f".format(it.latitude)},${"%.5f".format(it.longitude)}"
         }.orEmpty()
-        return listOf(
+        val parts = listOf(
             route.id,
             start,
             end,
@@ -61,11 +61,16 @@ class MapRoutePolylineSession {
             valhallaLive.toString(),
             routePathFromLocation.toString(),
             approach,
-        ).joinToString("#")
+        )
+        val tollParts = if (disallowedTollRoadIds.isEmpty()) {
+            emptyList()
+        } else {
+            listOf("disallowed-tolls:" + disallowedTollRoadIds.sorted().joinToString(","))
+        }
+        return (parts + tollParts).joinToString("#")
     }
 
-    fun cachedPreview(key: String): RoutePath? =
-        if (previewKey == key) previewPath else null
+    fun cachedPreview(key: String): RoutePath? = if (previewKey == key) previewPath else null
 
     fun rememberPreview(key: String, path: RoutePath?) {
         previewKey = key

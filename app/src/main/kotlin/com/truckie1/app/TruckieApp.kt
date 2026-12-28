@@ -93,6 +93,7 @@ import com.truckie1.app.ui.StartupDeferCatalog
 import com.truckie1.app.ui.StopCrudCatalog
 import com.truckie1.app.ui.TollRoadCatalog
 import com.truckie1.app.ui.TollRoadPackRepository
+import com.truckie1.app.ui.TollRoadSelection
 import com.truckie1.app.ui.TollsCatalog
 import com.truckie1.app.ui.ViewCancelRoutesCatalog
 import com.truckie1.flags.FlagKeys
@@ -301,6 +302,7 @@ class TruckieApp : Application() {
                 liveEnabled = true,
                 baseUrl = valhallaBaseUrl ?: ValhallaLiveCatalog.effectiveBaseUrl(),
                 apiKey = valhallaApiKey ?: ValhallaLiveCatalog.configuredApiKey().ifBlank { null },
+                tollRoadExclusionSource = tollRoadSelection,
             )
         }
         return StubPathRouter()
@@ -332,7 +334,10 @@ class TruckieApp : Application() {
                 bridgePassageEnabled = passageOn,
                 pathBlockDetourEnabled = PathBlockDetourCatalog.isEnabled(featureFlags),
                 tollPreference = tollMode,
-                preferences = TruckRoutingPreferences.DEFAULT.copy(tollPreference = tollMode),
+                preferences = TruckRoutingPreferences.DEFAULT.copy(
+                    tollPreference = tollMode,
+                    disallowedTollRoadIds = tollRoadSelection.effectiveDisallowedRoads(),
+                ),
                 geographicTourOrder = GeographicTourOrderCatalog.isEnabled(featureFlags),
                 valhallaOptimized = ValhallaOptimizedCatalog.isEnabled(featureFlags),
                 optimizedTourRouter =
@@ -356,6 +361,17 @@ class TruckieApp : Application() {
             TollPreferencePolicy.DEFAULT_MODE
         },
     )
+
+    val tollRoadSelection by lazy {
+        TollRoadSelection(
+            flags = featureFlags,
+            store = { if (::tollPreferenceStore.isInitialized) tollPreferenceStore else null },
+            pack = {
+                check(::tollRoadPackRepository.isInitialized) { "Toll road pack is not initialized" }
+                tollRoadPackRepository.loadActive()
+            },
+        )
+    }
 
     /** System clearance buffer (Settings only). Clamped 0.15–1.0 m. */
     var clearanceBufferM: Double = ClearanceBuffer.DEFAULT_M
@@ -447,6 +463,10 @@ class TruckieApp : Application() {
         featureFlags.seedIfAbsent(
             FlagKeys.AU_TOLL_ROADS_PACK,
             TollRoadCatalog.DEFAULT_ENABLED,
+        )
+        featureFlags.seedIfAbsent(
+            FlagKeys.INDIVIDUAL_TOLL_SELECTION,
+            TollRoadSelection.DEFAULT_ENABLED,
         )
         // ATNA-115: owned G-NAF address packs (national state slices) — defaults on.
         featureFlags.seedIfAbsent(

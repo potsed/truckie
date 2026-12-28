@@ -56,6 +56,16 @@ class MultiStopTourComposer(
      */
     private val optimizedTourRouter: OptimizedTourRouter? = null,
 ) {
+    /** Effective individual toll choices used by this composer. */
+    val disallowedTollRoadIds: Set<String>
+        get() = if (tollPreference == TollPreference.ALLOW_SOME) {
+            preferences.disallowedTollRoadIds
+        } else {
+            emptySet()
+        }
+
+    fun matchesTollSelection(path: RoutePath): Boolean = ValhallaTollExclusions.activeIds(path.preferences) == disallowedTollRoadIds
+
     suspend fun optimize(
         stops: List<TripStop>,
         vehicle: Vehicle,

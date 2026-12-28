@@ -111,7 +111,7 @@ object ActiveTourPath {
             return Result.MissingVehicle
         }
 
-        optimisedPath?.takeIf { it.points.size >= 2 }?.let { cached ->
+        optimisedPath?.takeIf { it.points.size >= 2 && composer.matchesTollSelection(it) }?.let { cached ->
             return withApproach(
                 tourPath = cached,
                 route = route,
@@ -141,6 +141,7 @@ object ActiveTourPath {
                     ?: return Result.Blocked("Tour missing PathRouter geometry")
                 Result.Ready(path)
             }
+
             is OptimizeResult.Blocked -> Result.Blocked(composed.reason)
         }
     }
@@ -179,6 +180,7 @@ object ActiveTourPath {
                     ?: return Result.Blocked("Approach missing PathRouter geometry")
                 Result.Ready(stitch(approachPath, tourPath))
             }
+
             is OptimizeResult.Blocked -> Result.Blocked(approach.reason)
         }
     }
@@ -202,7 +204,6 @@ object ActiveTourPath {
         longitude = current.longitude,
     )
 
-    private fun near(point: LatLngPoint, lat: Double, lng: Double): Boolean =
-        abs(point.latitude - lat) < SAME_PLACE_EPS &&
-            abs(point.longitude - lng) < SAME_PLACE_EPS
+    private fun near(point: LatLngPoint, lat: Double, lng: Double): Boolean = abs(point.latitude - lat) < SAME_PLACE_EPS &&
+        abs(point.longitude - lng) < SAME_PLACE_EPS
 }
