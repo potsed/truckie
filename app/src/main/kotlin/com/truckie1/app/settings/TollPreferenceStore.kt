@@ -63,7 +63,10 @@ class SharedTollPreferenceStore(
         prefs.edit().putString(TollPreferenceStore.KEY, mode.name).apply()
     }
 
-    override fun disallowedRoads(): Set<String> = prefs.getStringSet(TollPreferenceStore.DISALLOWED_ROADS_KEY, emptySet())?.toSet().orEmpty()
+    override fun disallowedRoads(): Set<String> {
+        val saved = prefs.getStringSet(TollPreferenceStore.DISALLOWED_ROADS_KEY, emptySet())
+        return saved?.toSet().orEmpty()
+    }
 
     override fun setRoadAllowed(roadId: String, allowed: Boolean) {
         synchronized(LOCK) {

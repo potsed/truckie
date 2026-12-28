@@ -120,8 +120,11 @@ class LiveValhallaPathRouter(
             }
             val result = parse(raw)
             val path = pathOf(result)
-            if (!adaptive || path == null) return result
-            val conflicts = exclusions.filter { ValhallaTollExclusions.crosses(path.points, it) }
+            val conflicts = if (adaptive && path != null) {
+                exclusions.filter { ValhallaTollExclusions.crosses(path.points, it) }
+            } else {
+                emptyList()
+            }
             if (conflicts.isEmpty()) return result
             val added = conflicts.filterNot { it in selected }
             val next = selected + added

@@ -25,12 +25,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.truckie1.app.R
 
-/** Selection state and callback for the per-road Allow some checkboxes. */
-data class TollRoadSelectionUi(
-    val disallowedRoads: Set<String>,
-    val onRoadAllowedChange: (roadId: String, allowed: Boolean) -> Unit,
-)
-
 /**
  * CabView-aligned Allow some toll rows: name, vehicle price, distance.
  * Gherkin: features/allow_some_toll_list.feature
@@ -103,39 +97,42 @@ private fun SelectableTollRoad(
                     .padding(start = CabViewSpacing.sm),
             )
         }
-        roadRows.forEach { row ->
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = CabViewSpacing.minTouch + CabViewSpacing.sm, bottom = CabViewSpacing.sm)
-                    .testTag(AllowSomeTollListCatalog.rowTestTag(row.roadId, row.tollPointId)),
-            ) {
-                if (!row.tollPointName.equals(road.roadName, ignoreCase = true)) {
-                    Text(
-                        text = row.tollPointName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(CabViewSpacing.sm),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = row.priceLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = row.distanceLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+        roadRows.forEach { row -> SelectableTollPoint(row) }
+    }
+}
+
+@Composable
+private fun SelectableTollPoint(row: AllowSomeTollListCatalog.Row) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = CabViewSpacing.minTouch + CabViewSpacing.sm, bottom = CabViewSpacing.sm)
+            .testTag(AllowSomeTollListCatalog.rowTestTag(row.roadId, row.tollPointId)),
+    ) {
+        if (!row.tollPointName.equals(row.roadName, ignoreCase = true)) {
+            Text(
+                text = row.tollPointName,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(CabViewSpacing.sm),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = row.priceLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = row.distanceLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

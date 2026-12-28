@@ -62,3 +62,9 @@ class TollRoadSelection(
             TollRoadCatalog.isEnabled(flags)
     }
 }
+
+/** Selection state and callback for the per-road Allow some checkboxes. */
+data class TollRoadSelectionUi(
+    val disallowedRoads: Set<String>,
+    val onRoadAllowedChange: (roadId: String, allowed: Boolean) -> Unit,
+)
