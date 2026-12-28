@@ -7,7 +7,7 @@ Feature: Vehicle definition fields
   # Flag off keeps the previous vehicle form, including the stored Mass column.
   # Official Australian terms stay GVM and GCM.
   # Kerb weight is the unladen vehicle with full fuel and all fluids.
-  # Tare is an optional Queensland registration reference and is not the routing baseline.
+  # Tare is an optional registration reference and is not the routing baseline.
   # Sundries allowance covers driver, water, tie-downs, tools, and personal items.
   # No fuel volume is added on top of kerb weight.
   # The old "Mass (t)" input is removed from this form. The Room column massT

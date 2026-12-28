@@ -11,6 +11,7 @@ data class ManufacturerFluidState(
     val variantId: String? = null,
     val autoFilled: Map<String, String> = emptyMap(),
     val edited: Set<String> = emptySet(),
+    val matchModelDetails: Boolean = false,
 )
 
 internal object ManufacturerFluidAutofill {
@@ -70,5 +71,6 @@ internal object ManufacturerFluidAutofill {
         model = state.model,
         year = state.year,
         wheelbaseM = state.wheelbaseM,
+        matchModelDetails = state.manufacturerFluids.matchModelDetails,
     )
 }

@@ -33,7 +33,7 @@ class VehicleDatabaseMigrationTest {
         assertFalse(RoomRoutePersistCatalog.destructiveMigrationIsSoleStory)
         assertFalse(RoomRoutePersistCatalog.productionAllowsMainThreadQueries)
         assertTrue(RoomRoutePersistCatalog.exportSchemaEnabled)
-        assertEquals(6, VehicleDatabase.VERSION)
+        assertEquals(7, VehicleDatabase.VERSION)
     }
 
     @Test
@@ -113,6 +113,7 @@ class VehicleDatabaseMigrationTest {
                 VehicleDatabase.MIGRATION_3_4,
                 VehicleDatabase.MIGRATION_4_5,
                 VehicleDatabase.MIGRATION_5_6,
+                VehicleDatabase.MIGRATION_6_7,
             )
             .build()
 
@@ -218,7 +219,7 @@ class VehicleDatabaseMigrationTest {
         FrameworkSQLiteOpenHelperFactory().create(config).writableDatabase.close()
 
         val roomDb = Room.databaseBuilder(context, VehicleDatabase::class.java, dbName)
-            .addMigrations(VehicleDatabase.MIGRATION_4_5, VehicleDatabase.MIGRATION_5_6)
+            .addMigrations(VehicleDatabase.MIGRATION_4_5, VehicleDatabase.MIGRATION_5_6, VehicleDatabase.MIGRATION_6_7)
             .build()
 
         try {
@@ -314,7 +315,7 @@ class VehicleDatabaseMigrationTest {
         FrameworkSQLiteOpenHelperFactory().create(config).writableDatabase.close()
 
         val roomDb = Room.databaseBuilder(context, VehicleDatabase::class.java, dbName)
-            .addMigrations(VehicleDatabase.MIGRATION_5_6)
+            .addMigrations(VehicleDatabase.MIGRATION_5_6, VehicleDatabase.MIGRATION_6_7)
             .build()
 
         try {
@@ -413,6 +414,7 @@ class VehicleDatabaseMigrationTest {
                 VehicleDatabase.MIGRATION_3_4,
                 VehicleDatabase.MIGRATION_4_5,
                 VehicleDatabase.MIGRATION_5_6,
+                VehicleDatabase.MIGRATION_6_7,
             )
             .build()
 

@@ -55,7 +55,6 @@ data class VehicleEditFormState(
     val unladenHeightM: String = "",
     val kerbWeightT: String = "",
     val presetId: String = "",
-    val myCode: String = "",
     val vin: String = "",
     val bodyType: String = "",
     val roofAccessoryOffsetM: String = "",
@@ -320,7 +319,6 @@ private fun VehicleDefinitionIdentityFields(
     TruckieField(state.year, { onChange(state.copy(year = it)) }, stringResource(R.string.hint_year), KeyboardType.Number)
     TruckieField(state.vin, { onChange(state.copy(vin = it)) }, stringResource(R.string.hint_vin), KeyboardType.Ascii)
     TruckieField(state.bodyType, { onChange(state.copy(bodyType = it)) }, stringResource(R.string.hint_body_type))
-    TruckieField(state.myCode, { onChange(state.copy(myCode = it)) }, stringResource(R.string.hint_my_code))
     TruckieField(state.presetId, { onChange(state.copy(presetId = it)) }, stringResource(R.string.hint_preset_id))
 }
 

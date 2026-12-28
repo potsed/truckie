@@ -556,7 +556,13 @@ internal fun VehicleEditRoute(
         mutableStateOf(
             if (manufacturerFluids) {
                 ManufacturerFluidAutofill.refresh(
-                    initial.copy(manufacturerFluids = ManufacturerFluidState(enabled = true)),
+                    initial.copy(
+                        manufacturerFluids = ManufacturerFluidState(
+                            enabled = true,
+                            matchModelDetails = com.truckie1.app.profiles.GenericVehicleInformationCatalog
+                                .isEnabled(app.featureFlags),
+                        ),
+                    ),
                     ManufacturerFluidDataset.load(context),
                 )
             } else {
@@ -666,7 +672,6 @@ internal fun Vehicle.toEditFormState(
     unladenHeightM = unladenHeightM.toString(),
     kerbWeightT = kerbWeightT?.toString().orEmpty(),
     presetId = presetId.orEmpty(),
-    myCode = myCode.orEmpty(),
     vin = vin.orEmpty(),
     bodyType = bodyType.orEmpty(),
     roofAccessoryOffsetM = roofAccessoryOffsetM.toString(),
@@ -698,7 +703,6 @@ internal fun VehicleEditFormState.toDefinitionInput(): VehicleDefinitionFormPars
     gvmT = gvmT,
     axleCount = axles,
     presetId = presetId,
-    myCode = myCode,
     vin = vin,
     bodyType = bodyType,
     roofAccessoryOffsetM = roofAccessoryOffsetM,
