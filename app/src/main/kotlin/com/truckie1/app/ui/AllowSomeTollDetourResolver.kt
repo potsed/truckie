@@ -176,7 +176,7 @@ object AllowSomeTollDetourResolver {
                 cargoHeightsM = emptyList(),
                 bufferM = clearanceBufferM,
             ),
-            requiredMassT = vehicle.tareT,
+            requiredMassT = vehicle.routingBaselineT,
             tollPreference = tollPreference,
             preferences = preferences,
         )

@@ -18,14 +18,32 @@ class OnBoardMassTest {
     )
 
     @Test
-    fun peakOperatingMassIncludesTareAndOnBoardCargo() {
-        val peak = OnBoardMass.peakOperatingMassT(tareT = 8.5, stops = listOf(pick, drop))
+    fun peakOperatingMassIncludesBaselineAndOnBoardCargo() {
+        val peak = OnBoardMass.peakOperatingMassT(baselineT = 8.5, stops = listOf(pick, drop))
         assertEquals(16.5, peak, 1e-9)
     }
 
     @Test
     fun exceedsGvmWhenPeakAboveRating() {
-        assertTrue(OnBoardMass.exceedsGvm(tareT = 8.5, gvmT = 15.0, stops = listOf(pick, drop)))
-        assertFalse(OnBoardMass.exceedsGvm(tareT = 8.5, gvmT = 26.0, stops = listOf(pick, drop)))
+        assertTrue(OnBoardMass.exceedsGvm(baselineT = 8.5, gvmT = 15.0, stops = listOf(pick, drop)))
+        assertFalse(OnBoardMass.exceedsGvm(baselineT = 8.5, gvmT = 26.0, stops = listOf(pick, drop)))
+    }
+
+    @Test
+    fun peakOperatingMassIncludesReadyToWorkBaselineAndTrailer() {
+        val peak = OnBoardMass.peakOperatingMassT(
+            baselineT = 8.81,
+            stops = listOf(pick, drop),
+            trailerT = 1.5,
+        )
+        assertEquals(18.31, peak, 1e-9)
+        assertTrue(
+            OnBoardMass.exceedsGvm(
+                baselineT = 8.81,
+                gvmT = 18.0,
+                stops = listOf(pick, drop),
+                trailerT = 1.5,
+            ),
+        )
     }
 }

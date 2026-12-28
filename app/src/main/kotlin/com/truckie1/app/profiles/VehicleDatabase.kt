@@ -13,7 +13,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * Version 2 adds route persistence. Version 3 adds boolean electronic toll tag
  * (ATNA-131). Version 4 replaces that boolean with optional e-TAG serial
  * [electronicTollTagSerial] (ATNA-132). Version 5 adds [RouteEntity.vehicleRego]
- * for Routes list (ATNA-161). Migrations are the primary upgrade path;
+ * for Routes list (ATNA-161). Version 6 adds optional vehicle definition
+ * columns and keeps existing massT, tareT, gvmT, and gcmT values.
+ * Migrations are the primary upgrade path;
  * destructive fallback is **not** the sole migration story.
  * Production builder does **not** [allowMainThreadQueries] — DAOs are suspend.
  *
@@ -28,7 +30,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RouteCargoEntity::class,
         ActiveTourMetaEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class VehicleDatabase : RoomDatabase() {
@@ -39,8 +41,9 @@ abstract class VehicleDatabase : RoomDatabase() {
         /** On-device Room file — excluded from cloud backup (ATNA-96 / PlayBackupPolicy). */
         const val DATABASE_NAME: String = "truckie_vehicles.db"
 
-        /** Schema version with route vehicleRego (ATNA-161). */
-        const val VERSION: Int = 5
+        /** Schema version with vehicle definition columns. */
+        const val VERSION: Int = 6
+
         /**
          * Vehicles-only v1 → v2 with routes / stops / cargo / active_tour_meta.
          * Existing vehicle rows are preserved.
@@ -188,17 +191,76 @@ abstract class VehicleDatabase : RoomDatabase() {
             }
         }
 
-        fun build(context: Context, name: String = DATABASE_NAME): VehicleDatabase =
-            Room.databaseBuilder(context.applicationContext, VehicleDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
-                .build()
+        /**
+         * v5 → v6: optional vehicle definition columns. Existing massT, tareT,
+         * gvmT, gcmT, and heightM values stay. Pack files are not touched.
+         */
+        val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `unladenHeightM` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `presetId` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `myCode` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `vin` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `bodyType` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `roofAccessoryOffsetM` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `wheelbaseM` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `rearOverhangM` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `gcmEnteredT` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `brakedTowingT` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `maxTowballT` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `maxSingleAxleLoadT` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `kerbWeightT` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `tareEnteredT` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `sundriesAllowanceT` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `fuelCapacityL` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `fuelSpec` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `adBlueCapacityL` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `adBlueSpec` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `washerCapacityL` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `washerSpec` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `brakeFluidCapacityL` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `brakeFluidSpec` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `hydraulicFluidCapacityL` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `hydraulicFluidSpec` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `powerSteeringCapacityL` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `powerSteeringSpec` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `engineOilCapacityL` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `engineOilSpec` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `coolantCapacityL` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `coolantSpec` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `transmissionOilCapacityL` REAL")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `transmissionOilSpec` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `networkScheme` TEXT")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `isHazmat` INTEGER")
+                db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `hardwareUnitId` TEXT")
+            }
+        }
+
+        fun build(
+            context: Context,
+            name: String = DATABASE_NAME,
+        ): VehicleDatabase = Room.databaseBuilder(
+            context.applicationContext,
+            VehicleDatabase::class.java,
+            name,
+        )
+            .addMigrations(
+                MIGRATION_1_2,
+                MIGRATION_2_3,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+                MIGRATION_5_6,
+            )
+            .build()
 
         /**
          * In-memory DB for JVM / instrumented tests. Still no main-thread allow —
          * repositories hop to IO via suspend DAOs.
          */
-        fun inMemory(context: Context): VehicleDatabase =
-            Room.inMemoryDatabaseBuilder(context.applicationContext, VehicleDatabase::class.java)
-                .build()
+        fun inMemory(context: Context): VehicleDatabase = Room.inMemoryDatabaseBuilder(
+            context.applicationContext,
+            VehicleDatabase::class.java,
+        )
+            .build()
     }
 }

@@ -169,6 +169,33 @@ class MultiStopTourComposerTest {
     }
 
     @Test
+    fun routingWeightIncludesWeightAllowanceOnce() = runBlocking {
+        val cargoPick = near.copy(
+            cargo = listOf(Cargo("crates", 2.0, 2.0, 4.0, 8.0, CargoAction.PICK_UP)),
+        )
+        val cargoDrop = far.copy(
+            cargo = listOf(Cargo("crates", 2.0, 2.0, 4.0, 8.0, CargoAction.DROP_OFF)),
+        )
+        val composer = MultiStopTourComposer(pathRouter = StubPathRouter())
+        val withKerb = vehicle.copy(kerbWeightT = 8.65, sundriesAllowanceT = 0.160)
+        val routed = composer.composeOrdered(
+            stops = listOf(depot, cargoPick, cargoDrop),
+            vehicle = withKerb,
+            bufferM = 0.15,
+        )
+        assertTrue(routed is OptimizeResult.Ok)
+        assertEquals(16.81, (routed as OptimizeResult.Ok).customModel.requiredMassT, 1e-9)
+
+        val tightGvm = withKerb.copy(gvmT = 16.7)
+        val blocked = composer.composeOrdered(
+            stops = listOf(depot, cargoPick, cargoDrop),
+            vehicle = tightGvm,
+            bufferM = 0.15,
+        )
+        assertTrue(blocked is OptimizeResult.Blocked)
+    }
+
+    @Test
     fun blocksWhenOnBoardMassExceedsGvm() = runBlocking {
         val heavyPick = near.copy(
             cargo = listOf(Cargo("steel", 2.0, 2.0, 4.0, 20.0, CargoAction.PICK_UP)),
