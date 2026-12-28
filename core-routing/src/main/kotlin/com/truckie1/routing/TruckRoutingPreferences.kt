@@ -43,6 +43,8 @@ data class TruckRoutingPreferences(
      * (cost-effective / efficient for SOO drivers).
      */
     val optimizeMode: OptimizeMode = OptimizeMode.FASTEST,
+    /** Stable toll-pack road ids excluded only when [tollPreference] is Allow some. */
+    val disallowedTollRoadIds: Set<String> = emptySet(),
 ) {
     companion object {
         /** Default SOO truck profile for Navigate / path finding. */

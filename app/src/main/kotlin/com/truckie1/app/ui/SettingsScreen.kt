@@ -412,6 +412,25 @@ private fun AppearanceSection(
 }
 
 @Composable
+private fun rememberTollRoadSelection(
+    store: TollPreferenceRepository,
+    flags: LocalFeatureFlags?,
+): TollRoadSelectionUi? {
+    var disallowedRoads by remember(store) { mutableStateOf(store.disallowedRoads()) }
+    return if (flags != null && TollRoadSelection.isEnabled(flags)) {
+        TollRoadSelectionUi(
+            disallowedRoads = disallowedRoads,
+            onRoadAllowedChange = { roadId, allowed ->
+                store.setRoadAllowed(roadId, allowed)
+                disallowedRoads = store.disallowedRoads()
+            },
+        )
+    } else {
+        null
+    }
+}
+
+@Composable
 private fun TollPreferencesSection(
     store: TollPreferenceRepository,
     commentary: Boolean,
@@ -478,7 +497,8 @@ private fun TollPreferencesSection(
     } else {
         emptyList()
     }
-    AllowSomeTollListSection(rows = allowSomeRows)
+    val selection = rememberTollRoadSelection(store, flags)
+    AllowSomeTollListSection(rows = allowSomeRows, selection = selection)
 }
 
 @Composable

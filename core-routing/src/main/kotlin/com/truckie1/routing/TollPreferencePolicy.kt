@@ -6,7 +6,8 @@ package com.truckie1.routing
  * Modes:
  * - [TollPreference.AVOID_ALL] — `use_tolls` 0 + booth penalty; cash-only excluded
  * - [TollPreference.ALLOW_SOME] — MVP soft prefer fewer tolls (`use_tolls` 0.25)
- *   and exclude cash-only tolls (AU tag/e-toll drivers). No per-road allowlist UX yet.
+ *   and exclude cash-only tolls (AU tag/e-toll drivers). Individual disallowed
+ *   roads are excluded when `ff_individual_toll_selection` is on.
  * - [TollPreference.ALLOW_ALL] — neutral `use_tolls` 0.5; cash-only allowed
  *
  * When `ff_tolls` is off, [effectivePreference] returns [TollPreference.ALLOW_ALL]
@@ -36,6 +37,7 @@ object TollPreferencePolicy {
 
     fun tollBoothPenaltySeconds(mode: TollPreference): Double = when (mode) {
         TollPreference.AVOID_ALL -> AVOID_ALL_BOOTH_PENALTY_SECONDS
+
         TollPreference.ALLOW_SOME,
         TollPreference.ALLOW_ALL,
         -> 0.0
@@ -49,6 +51,7 @@ object TollPreferencePolicy {
         TollPreference.AVOID_ALL,
         TollPreference.ALLOW_SOME,
         -> true
+
         TollPreference.ALLOW_ALL -> false
     }
 
@@ -64,8 +67,7 @@ object TollPreferencePolicy {
     fun effectivePreference(
         flagEnabled: Boolean,
         stored: TollPreference,
-    ): TollPreference =
-        if (flagEnabled) stored else TollPreference.ALLOW_ALL
+    ): TollPreference = if (flagEnabled) stored else TollPreference.ALLOW_ALL
 
     fun parseStored(raw: String?): TollPreference {
         if (raw.isNullOrBlank()) return DEFAULT_MODE

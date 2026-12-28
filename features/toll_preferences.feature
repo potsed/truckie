@@ -9,6 +9,7 @@ Feature: Toll preferences settings
   # Allow some MVP: soft prefer fewer tolls + exclude cash-only tolls.
   # Settings list of pack tolls (name, vehicle price, extra km around the toll):
   # features/allow_some_toll_list.feature. Navigate / Optimise stay the soft Valhalla MVP.
+  # Individual road choices: features/individual_toll_selection.feature.
 
   @ff_tolls
   Scenario: Toll preferences are feature-flagged and default on
