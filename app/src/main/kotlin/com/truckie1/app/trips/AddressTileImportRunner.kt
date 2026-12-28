@@ -17,9 +17,12 @@ object AddressTileImportRunner {
         onDownloadBytes: (Long) -> Unit,
         onImportRows: (tile: AddressTileSpec, rows: Int) -> Unit,
     ): AddressTileImportOutcome {
+        if (PackDownloadCancelSession.isCancelled()) {
+            return AddressTileImportOutcome.Cancelled
+        }
         val session = startSession(app, store, catalog)
         for (tile in session.pending) {
-            if (isStopped()) return AddressTileImportOutcome.Retry
+            stoppedOutcome(isStopped)?.let { return it }
             onTileStarted(tile.tileId, session.completed, session.plan.tiles.size)
             val imported = importOneTile(
                 app = app,
@@ -95,6 +98,9 @@ object AddressTileImportRunner {
             },
             onImportRows = { rows -> onImportRows(tile, rows) },
         )
+        if (PackDownloadCancelSession.isCancelled()) {
+            return AddressTileImportOutcome.Cancelled
+        }
         val ready = result !is AddressPackRefreshResult.Failed &&
             store.tileVersion(tile.tileId) == tile.version
         if (!ready) {
@@ -139,6 +145,14 @@ object AddressTileImportRunner {
         app.addressPackImport.markDone(session.plan.tiles.size)
         return AddressTileImportOutcome.Done
     }
+
+    private fun stoppedOutcome(isStopped: () -> Boolean): AddressTileImportOutcome? {
+        if (PackDownloadCancelSession.isCancelled()) {
+            return AddressTileImportOutcome.Cancelled
+        }
+        if (isStopped()) return AddressTileImportOutcome.Retry
+        return null
+    }
 }
 
 private class TileImportSession(
@@ -152,4 +166,5 @@ enum class AddressTileImportOutcome {
     Done,
     Failed,
     Retry,
+    Cancelled,
 }

@@ -86,6 +86,7 @@ XML screen layouts were removed; do not add new AppCompat/XML screens.
 | `ff_bounded_viewport_address_tiles` | Wide map viewport tile cap: zooming out or panning a view wider than **250 km** does not enqueue G-NAF tiles. Nearby pan, route create, travel, and a missing verified address still request tiles. First-run stays the 250 km disk. See `features/bounded_viewport_address_tiles.feature`, `docs/tiled-address-packs.md` | **on** (defaults on) |
 | `ff_address_pack_download_notice` | G-NAF source, personal use, and required G-NAF EULA / CC BY 4.0 terms stay on the one Legal obligations list. Address pack and tile downloads do not show a separate notice card. See `features/address_pack_download_notice.feature` | **on** (defaults on) |
 | `ff_idle_power_save` | Idle map power save: balanced fused location on idle home, high accuracy only while Navigate or driving, no infinite home-puck pulse, freeze route approach against ~1 m GPS jitter, stop fused updates on pause/stop. See `features/idle_power_save.feature` | **on** (defaults on) |
+| `ff_cancel_pack_downloads` | Cancel an in-progress pack download: one Cancel control for address tiles, address state packs, bridges, tolls, and the Downloading Data Packs pill. Finished packs stay installed. See `features/cancel_pack_downloads.feature` | **on** (defaults on) |
 
 ## Architecture (not a separate ship toggle)
 

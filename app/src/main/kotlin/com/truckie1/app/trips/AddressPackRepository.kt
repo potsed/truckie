@@ -182,6 +182,9 @@ class UrlAddressPackDownloader(
             } catch (err: IllegalStateException) {
                 cleanupFailedDownload(dest, writeTarget, atomicInstall)
                 throw err
+            } catch (err: PackDownloadCancelledException) {
+                cleanupFailedDownload(dest, writeTarget, atomicInstall)
+                throw err
             }
         }
     }
@@ -209,6 +212,7 @@ class UrlAddressPackDownloader(
                 var downloaded = 0L
                 var lastProgressAt = clockMs()
                 while (true) {
+                    PackDownloadCancelSession.throwIfCancelled()
                     AddressPackDownloadPolicy.checkStall(
                         lastProgressAtMs = lastProgressAt,
                         nowMs = clockMs(),
@@ -253,6 +257,7 @@ class UrlAddressPackDownloader(
         val out = java.io.ByteArrayOutputStream()
         var lastProgressAt = clockMs()
         while (true) {
+            PackDownloadCancelSession.throwIfCancelled()
             AddressPackDownloadPolicy.checkStall(
                 lastProgressAtMs = lastProgressAt,
                 nowMs = clockMs(),

@@ -23,6 +23,7 @@ class PackUpdateChecker(
     private val tollNeedsUpdate: () -> Boolean,
     private val addressNeedsUpdate: () -> Boolean,
     private val requestDownload: (PackUpdatePackType) -> Unit,
+    private val isCancelled: () -> Boolean = { false },
 ) {
     fun runCheck(): PackUpdateCheckResult {
         val examined = linkedSetOf<PackUpdatePackType>()
@@ -33,7 +34,7 @@ class PackUpdateChecker(
             enabled: Boolean,
             needsUpdate: () -> Boolean,
         ) {
-            if (!enabled) return
+            if (!enabled || isCancelled()) return
             examined.add(type)
             if (needsUpdate()) {
                 requestDownload(type)

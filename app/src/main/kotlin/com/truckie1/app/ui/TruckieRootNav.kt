@@ -452,6 +452,11 @@ fun TruckieRootApp(
                 featureFlags = app.featureFlags,
                 onRetry = { app.retryAddressPackImport() },
             )
+            PackDownloadCancelControl(
+                addressProgress = app.addressPackImport,
+                featureFlags = app.featureFlags,
+                onCancel = { app.cancelPackDownloads() },
+            )
         }
     } // Box — status pills float above chrome
 }

@@ -464,6 +464,14 @@ object FlagKeys {
      * Defaults on. See features/bounded_viewport_address_tiles.feature.
      */
     const val BOUNDED_VIEWPORT_ADDRESS_TILES = "ff_bounded_viewport_address_tiles"
+
+    /**
+     * Cancel an in-progress pack download (address tiles, address state packs,
+     * bridges, tolls). One Cancel control while a download is running. Finished
+     * packs stay installed. Defaults on.
+     * See features/cancel_pack_downloads.feature.
+     */
+    const val CANCEL_PACK_DOWNLOADS = "ff_cancel_pack_downloads"
 }
 
 /**

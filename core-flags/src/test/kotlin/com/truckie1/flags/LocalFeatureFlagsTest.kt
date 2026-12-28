@@ -521,4 +521,13 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.BOUNDED_VIEWPORT_ADDRESS_TILES, true)
         assertTrue(flags.isEnabled(FlagKeys.BOUNDED_VIEWPORT_ADDRESS_TILES))
     }
+
+    @Test
+    fun cancelPackDownloadsFlagKey() {
+        assertTrue(FlagKeys.CANCEL_PACK_DOWNLOADS == "ff_cancel_pack_downloads")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.CANCEL_PACK_DOWNLOADS))
+        flags.setEnabled(FlagKeys.CANCEL_PACK_DOWNLOADS, true)
+        assertTrue(flags.isEnabled(FlagKeys.CANCEL_PACK_DOWNLOADS))
+    }
 }
