@@ -7,9 +7,11 @@ import com.truckie1.app.TruckieApp
 import com.truckie1.app.trips.AddressPackImportWorker
 import com.truckie1.app.trips.AddressPackVersions
 import com.truckie1.app.trips.OwnedAddressPack
+import com.truckie1.app.trips.PackDownloadCancelSession
 import com.truckie1.app.ui.AuLowBridgesPack
 import com.truckie1.app.ui.AuTollRoadsPack
 import com.truckie1.app.ui.BridgePackVersions
+import com.truckie1.app.ui.PackUpdateDownloadActivity
 import com.truckie1.app.ui.TollRoadPackVersions
 
 /**
@@ -52,30 +54,42 @@ class PackUpdateCheckWorker(
                         installed == null || AddressPackVersions.isNewer(remote, installed)
                     }
                 },
-                requestDownload = { type ->
-                    when (type) {
-                        PackUpdatePackType.BRIDGE -> {
-                            runCatching {
-                                app.bridgePackRepository.refresh(AuLowBridgesPack.remoteManifest())
-                            }
-                        }
-
-                        PackUpdatePackType.TOLL -> {
-                            runCatching {
-                                app.tollRoadPackRepository.refresh(AuTollRoadsPack.remoteManifest())
-                            }
-                        }
-
-                        PackUpdatePackType.ADDRESS -> {
-                            runCatching {
-                                AddressPackImportWorker.enqueue(applicationContext, replace = false)
-                            }
-                        }
-                    }
-                },
+                requestDownload = { type -> downloadUpdatedPack(app, type) },
+                isCancelled = { PackDownloadCancelSession.isCancelled() },
             )
         checker.runCheck()
         store.setLastCheckedAtMs(System.currentTimeMillis())
         return Result.success()
+    }
+
+    private fun downloadUpdatedPack(
+        app: TruckieApp,
+        type: PackUpdatePackType,
+    ) {
+        if (PackDownloadCancelSession.isCancelled()) return
+        PackUpdateDownloadActivity.begin()
+        try {
+            when (type) {
+                PackUpdatePackType.BRIDGE -> {
+                    runCatching {
+                        app.bridgePackRepository.refresh(AuLowBridgesPack.remoteManifest())
+                    }
+                }
+
+                PackUpdatePackType.TOLL -> {
+                    runCatching {
+                        app.tollRoadPackRepository.refresh(AuTollRoadsPack.remoteManifest())
+                    }
+                }
+
+                PackUpdatePackType.ADDRESS -> {
+                    runCatching {
+                        AddressPackImportWorker.enqueue(applicationContext, replace = false)
+                    }
+                }
+            }
+        } finally {
+            PackUpdateDownloadActivity.end()
+        }
     }
 }

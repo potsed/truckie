@@ -8,6 +8,8 @@ Missing tiles download later for route corridors (30 km), a nearby map pan,
 travel into a new 250 km disk, and verified addresses outside installed tiles.
 When `ff_bounded_viewport_address_tiles` is on, zooming out or panning a view
 wider than 250 km does not request tiles.
+When `ff_cancel_pack_downloads` is on, Cancel stops an in-progress tile download
+and leaves finished tiles installed.
 
 One G-NAF search path: tiles upsert into the same `gnaf_address_packs.db`.
 Tile import writes `tile_meta` (not `state_meta`). Autocomplete treats imported
@@ -22,12 +24,14 @@ Gherkin: `features/tiled_address_search.feature`.
 | --- | --- |
 | `ff_tiled_address_packs` | Tiled distribution. **Defaults on.** Flag off or catalog miss → existing whole-state packs. |
 | `ff_bounded_viewport_address_tiles` | Wide map views (span over 250 km) do not request address tiles. **Defaults on.** Nearby pan, route, travel, and missing-address tiles stay on demand. |
+| `ff_cancel_pack_downloads` | One Cancel control stops an in-progress pack download. Finished packs stay installed. **Defaults on.** |
 
 Gherkin: `features/tiled_address_pack_catalog.feature`,
 `features/tiled_address_pack_selection.feature`,
 `features/tiled_address_pack_import.feature`,
 `features/tiled_address_pack_ondemand.feature`,
-`features/bounded_viewport_address_tiles.feature`.
+`features/bounded_viewport_address_tiles.feature`,
+`features/cancel_pack_downloads.feature`.
 
 ## Grid
 

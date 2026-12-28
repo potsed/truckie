@@ -40,7 +40,6 @@ import com.truckie1.app.trips.AddressPackSharedStoreCatalog
 import com.truckie1.app.trips.AddressPackSqliteStore
 import com.truckie1.app.trips.AddressTileCatalog
 import com.truckie1.app.trips.AddressTileCatalogLoader
-import com.truckie1.app.trips.AddressTileGrid
 import com.truckie1.app.trips.AddressTileSelector
 import com.truckie1.app.trips.BoundedViewportAddressTiles
 import com.truckie1.app.trips.CachedAddressPackRepository
@@ -48,6 +47,7 @@ import com.truckie1.app.trips.GeoPoint
 import com.truckie1.app.trips.NearestAddressPackCatalog
 import com.truckie1.app.trips.NearestAddressPackSelector
 import com.truckie1.app.trips.OwnedAddressPack
+import com.truckie1.app.trips.PackDownloadCancelSession
 import com.truckie1.app.trips.PrefsAddressPackImportLocationSource
 import com.truckie1.app.trips.PrefsAddressPackSelectionStore
 import com.truckie1.app.trips.PrefsAddressTileSelectionStore
@@ -82,6 +82,7 @@ import com.truckie1.app.ui.NavigateReuseComputedRouteCatalog
 import com.truckie1.app.ui.NotifyingAddressPackRepository
 import com.truckie1.app.ui.NotifyingBridgePackRepository
 import com.truckie1.app.ui.NotifyingTollRoadPackRepository
+import com.truckie1.app.ui.PackDownloadCancelCatalog
 import com.truckie1.app.ui.PackDownloadKind
 import com.truckie1.app.ui.PackDownloadTermsNoticeCatalog
 import com.truckie1.app.ui.PackDownloadTermsNoticeStore
@@ -189,7 +190,7 @@ class TruckieApp : Application() {
     private var addressTileCatalog: AddressTileCatalog? = null
 
     @Volatile
-    private var lastTravelTileId: String? = null
+    internal var lastTravelTileId: String? = null
 
     fun bindAddressTileCatalog(catalog: AddressTileCatalog?) {
         addressTileCatalog = catalog
@@ -459,6 +460,7 @@ class TruckieApp : Application() {
         NearestAddressPackCatalog.seedDefault(featureFlags)
         TiledAddressPackCatalog.seedDefault(featureFlags)
         BoundedViewportAddressTiles.seedDefault(featureFlags)
+        PackDownloadCancelCatalog.seedDefault(featureFlags)
         AddressPackDownloadNoticeCatalog.seedDefault(featureFlags)
         IdlePowerSaveCatalog.seedDefault(featureFlags)
         // ATNA-187: atomic pack install + header/schema verify — defaults on.
@@ -679,6 +681,7 @@ class TruckieApp : Application() {
     /** CabView Failed → Retry for address pack download/import. */
     fun retryAddressPackImport() {
         if (!OwnedAddressPack.isEnabled(featureFlags)) return
+        PackDownloadCancelSession.clear()
         if (addressPackRepository == null) {
             addressPackRepository = newAddressPackRepository()
         }
@@ -686,14 +689,23 @@ class TruckieApp : Application() {
             .onFailure { AddressPackImportStartGate.markEnqueueFailed(addressPackImport) }
     }
 
+    /** Stop the in-progress pack download. Finished packs stay installed. */
+    fun cancelPackDownloads() {
+        PackDownloadCancelActions.cancel(this)
+    }
+
     /**
      * Settings / missing-pack prompt: request one more state and enqueue import.
      * Returns false when the flag stack does not offer on-demand packs.
      */
-    fun requestAddressPackTiles(tileIds: Collection<String>): Boolean {
+    fun requestAddressPackTiles(
+        tileIds: Collection<String>,
+        resumeAfterCancel: Boolean = true,
+    ): Boolean {
         if (!TiledAddressPackCatalog.isEnabled(featureFlags)) return false
         val ids = tileIds.map { it.trim() }.filter { it.startsWith("g50_") }
         if (ids.isEmpty()) return false
+        if (!PackDownloadCancelActions.prepareTileRequest(resumeAfterCancel)) return false
         addressTileSelectionStore.ensureRequested(ids)
         if (addressPackRepository == null) {
             addressPackRepository = newAddressPackRepository()
@@ -708,46 +720,11 @@ class TruckieApp : Application() {
         minLon: Double,
         maxLat: Double,
         maxLon: Double,
-    ): Boolean {
-        val catalog = cachedAddressTileCatalog() ?: return false
-        val ids = BoundedViewportAddressTiles.tileIdsToRequest(
-            flags = featureFlags,
-            catalog = catalog,
-            installedTileIds = addressTileSelectionStore.installedTileIds(),
-            minLat = minLat,
-            minLon = minLon,
-            maxLat = maxLat,
-            maxLon = maxLon,
-        )
-        return requestAddressPackTiles(ids)
-    }
+    ): Boolean = packDownloadRequestTilesForViewport(minLat, minLon, maxLat, maxLon)
 
-    fun requestTilesForTravel(location: GeoPoint): Boolean {
-        val catalog = cachedAddressTileCatalog() ?: return false
-        val tileId = AddressTileGrid.tileIdFor(location.lat, location.lon)
-        if (tileId == lastTravelTileId) return false
-        lastTravelTileId = tileId
-        val missing = AddressTileSelector.missingTiles(
-            needed = AddressTileSelector.firstRunTiles(catalog, location),
-            installedTileIds = addressTileSelectionStore.installedTileIds(),
-        )
-        val pending = missing.map { it.tileId }
-            .filter { it !in addressTileSelectionStore.requestedTileIds() }
-        return requestAddressPackTiles(pending)
-    }
+    fun requestTilesForTravel(location: GeoPoint): Boolean = packDownloadRequestTilesForTravel(location)
 
-    fun requestTilesForRoute(points: List<GeoPoint>): Boolean {
-        val catalog = cachedAddressTileCatalog() ?: return false
-        val missing = AddressTileSelector.missingTiles(
-            needed = AddressTileSelector.tilesAlongCorridor(
-                catalog = catalog,
-                points = points,
-                corridorKm = TiledAddressPackCatalog.CORRIDOR_KM,
-            ),
-            installedTileIds = addressTileSelectionStore.installedTileIds(),
-        )
-        return requestAddressPackTiles(missing.map { it.tileId })
-    }
+    fun requestTilesForRoute(points: List<GeoPoint>): Boolean = packDownloadRequestTilesForRoute(points)
 
     fun requestAddressPackState(state: String): Boolean {
         if (TiledAddressPackCatalog.isEnabled(featureFlags) &&
@@ -758,6 +735,7 @@ class TruckieApp : Application() {
         if (!NearestAddressPackCatalog.shouldOfferOnDemandPacks(featureFlags)) return false
         val normalized = state.trim().uppercase()
         if (normalized !in OwnedAddressPack.AU_STATES) return false
+        PackDownloadCancelSession.clear()
         addressPackSelectionStore.requestState(normalized)
         if (addressPackRepository == null) {
             addressPackRepository = newAddressPackRepository()

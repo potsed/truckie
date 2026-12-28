@@ -47,6 +47,9 @@ class AddressPackImportWorker(
         val app =
             applicationContext as? TruckieApp
                 ?: return@withContext Result.failure()
+        if (PackDownloadCancelSession.isCancelled()) {
+            return@withContext cancelledWorkResult(app)
+        }
         if (!OwnedAddressPack.isEnabled(app.featureFlags)) {
             return@withContext Result.success()
         }
@@ -87,7 +90,7 @@ class AddressPackImportWorker(
                         repo = repo,
                         store = store,
                         catalog = catalog,
-                        isStopped = { isStopped },
+                        isStopped = { isStopped || PackDownloadCancelSession.isCancelled() },
                         onTileStarted = { tileId, completed, total ->
                             app.addressPackImport.stateStarted(
                                 state = tileId,
@@ -103,12 +106,14 @@ class AddressPackImportWorker(
                                 rowsCommitted = rows,
                                 rowsExpected = tile.recordCount,
                             )
+                            PackDownloadCancelSession.throwIfCancelled()
                         },
                     )
                     return@withContext when (outcome) {
                         AddressTileImportOutcome.Done -> Result.success()
                         AddressTileImportOutcome.Retry -> Result.retry()
                         AddressTileImportOutcome.Failed -> markedFailedWorkResult()
+                        AddressTileImportOutcome.Cancelled -> cancelledWorkResult(app)
                     }
                 }
             }
@@ -195,14 +200,12 @@ class AddressPackImportWorker(
                 var completed = plan.alreadyComplete
                 var completedBytes = alreadyBytes
                 for (spec in plan.pending) {
-                    if (isStopped) {
-                        return@withContext Result.retry()
-                    }
+                    stoppedWorkResult(app)?.let { return@withContext it }
                     // Yield between packs — never inside insertBatch (bulk path stays fast).
-                    throttle.yieldUntilRunnable(isStopped = { isStopped })
-                    if (isStopped) {
-                        return@withContext Result.retry()
-                    }
+                    throttle.yieldUntilRunnable(
+                        isStopped = { isStopped || PackDownloadCancelSession.isCancelled() },
+                    )
+                    stoppedWorkResult(app)?.let { return@withContext it }
                     val label = "${spec.state} · $completed/${plan.totalStates}"
                     runCatching { setForeground(createForegroundInfo(progressLabel = label)) }
                     app.addressPackImport.stateStarted(
@@ -225,8 +228,12 @@ class AddressPackImportWorker(
                                 )
                                 // Checkpoint yield — FullSpeed is a no-op delay.
                                 throttle.yieldOnce()
+                                PackDownloadCancelSession.throwIfCancelled()
                             },
                         )
+                    if (PackDownloadCancelSession.isCancelled()) {
+                        return@withContext cancelledWorkResult(app)
+                    }
                     when (result) {
                         is AddressPackRefreshResult.Failed -> {
                             app.addressPackImport.markFailed(
@@ -287,7 +294,9 @@ class AddressPackImportWorker(
                 }
                 app.addressPackImport.markDone(plan.totalStates)
                 // Settings may have requested more packs while this run finished.
-                if (hasPendingRequested(app, store)) {
+                if (hasPendingRequested(app, store) &&
+                    PackDownloadCancelSession.allowsAutomaticEnqueue()
+                ) {
                     enqueue(applicationContext, replace = false)
                 }
                 Result.success()
@@ -295,6 +304,9 @@ class AddressPackImportWorker(
                 removeProgressListener()
             }
         } catch (t: Throwable) {
+            if (PackDownloadCancelSession.isCancelled()) {
+                return@withContext cancelledWorkResult(app)
+            }
             val snap = app.addressPackImport.snapshot
             app.addressPackImport.markFailed(
                 failedState = snap.currentState ?: snap.failedState,
@@ -340,6 +352,23 @@ class AddressPackImportWorker(
         val completed = store.completedVersions()
         val version = OwnedAddressPack.REMOTE_VERSION
         return requested.any { state -> completed[state] != version }
+    }
+
+    private fun cancelledWorkResult(app: TruckieApp): Result {
+        app.addressPackImport.reset()
+        return Result.success()
+    }
+
+    private fun stoppedWorkResult(app: TruckieApp): Result? {
+        if (PackDownloadCancelSession.isCancelled()) {
+            return cancelledWorkResult(app)
+        }
+        if (!isStopped) return null
+        return if (PackDownloadCancelSession.shouldRetryStoppedWork(userCancelled = false)) {
+            Result.retry()
+        } else {
+            cancelledWorkResult(app)
+        }
     }
 
     private fun markedFailedWorkResult(): Result = when (AddressPackImportWorkerFailurePolicy.WORK_RESULT_ON_MARKED_FAILED) {
@@ -392,10 +421,15 @@ class AddressPackImportWorker(
         const val CHANNEL_ID: String = "address_pack_import"
         const val NOTIFICATION_ID: Int = 14601
 
+        fun cancel(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME)
+        }
+
         fun enqueue(
             context: Context,
             replace: Boolean = false,
         ) {
+            if (!PackDownloadCancelSession.allowsAutomaticEnqueue()) return
             val request =
                 OneTimeWorkRequestBuilder<AddressPackImportWorker>()
                     .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)

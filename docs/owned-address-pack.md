@@ -130,7 +130,9 @@ Client (`ff_owned_address_pack` on by default):
   Failed shows “Data pack download failed” and tap retries. Detailed
   `AddressPackImportIndicator` stays in **Settings** (per-state `QLD · 3/8` /
   percent bar; Done `8/8`; Failed + **Retry**). **Not** in the map drawer.
-  See `features/pack_download_badge.feature`.
+  While a download is Running, one **Cancel** control stops the in-progress
+  transfer and leaves finished packs installed (`ff_cancel_pack_downloads`).
+  See `features/pack_download_badge.feature`, `features/cancel_pack_downloads.feature`.
 - **Progress semantics (ATNA-173):** `N of N Packs` increments only after each state’s
   full refresh (HTTPS download + gunzip + SQLite import). MB% uses **real streamed
   bytes** against **catalog** `expectedCompressedBytes` totals (Release sizes in this

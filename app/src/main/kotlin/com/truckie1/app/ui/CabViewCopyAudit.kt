@@ -89,6 +89,7 @@ object CabViewCopyAudit {
         "Vehicles",
         DemoModePillCatalog.LABEL,
         DataPackDownloadPillCatalog.TITLE,
+        PackDownloadCancelCatalog.CANCEL_LABEL,
         AddressPackSettingsCatalog.SECTION_TITLE,
         AddressPackSettingsCatalog.DOWNLOAD_LABEL,
         AddressPackSettingsCatalog.INSTALLED_LABEL,
