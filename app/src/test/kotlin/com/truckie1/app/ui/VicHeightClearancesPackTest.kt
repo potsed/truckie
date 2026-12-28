@@ -2,6 +2,7 @@ package com.truckie1.app.ui
 
 import com.truckie1.app.packs.PackFileVerifier
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -60,5 +61,17 @@ class VicHeightClearancesPackTest {
     fun remotePackVersionIs030() {
         assertEquals("0.3.0", AuLowBridgesPack.REMOTE_VERSION)
         assertTrue(AuLowBridgesPack.DOWNLOAD_URL.contains("au-low-bridges-0.3.0.json"))
+    }
+
+    @Test
+    fun legalObligationsListKeepsVicRoadsTerms() {
+        val list = PackDownloadTermsNoticeCatalog.OBLIGATIONS_BODY
+        assertTrue(list.contains("VicRoads"))
+        assertTrue(list.contains(PackDownloadTermsNoticeCatalog.PERSONAL_USE))
+        assertTrue(list.contains("Acknowledge VicRoads as the copyright owner"))
+        assertTrue(list.contains("sign posted height clearance"))
+        assertFalse(
+            PackDownloadTermsNoticeCatalog.ACKNOWLEDGMENT_BODY.contains("VicRoads"),
+        )
     }
 }

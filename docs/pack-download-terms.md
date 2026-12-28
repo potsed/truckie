@@ -4,14 +4,16 @@
 
 **Gherkin:** `features/pack_download_terms.feature`
 
-When any data pack downloads (AU low-bridges, AU toll-roads, or G-NAF address), Truckie shows a dismissible notice on map home. The notice names that pack's source or sources, states that the data is for the driver's personal use, and lists the other requirements of those sources' terms.
+When a data pack downloads (AU low-bridges, AU toll-roads, or G-NAF address, including a tile), Truckie shows one short acknowledgment on map home. The acknowledgment states that the data is for the driver's personal use and points to **Legal obligations**.
 
-Each notice is limited to the sources in that pack:
+The driver accepts that acknowledgment once. Later pack or tile downloads do not show another popup.
+
+The Legal obligations list holds every source term that previously appeared on the per-pack notices:
 
 - Low-bridges: TMR, Brisbane City Council, Queensland Rail, Transport for NSW, VicRoads / DTP
 - Toll-roads: Transport and Main Roads toll roads page, Linkt / Transurban, OpenStreetMap, Wikipedia
-- Address: G-NAF
+- Address: G-NAF, including the required Adapted Material attribution, EULA / CC BY 4.0, dataset URI, as-is disclaimer, mail-use restriction, and Australian Privacy Principles
 
-Background downloads persist the notice until the driver taps **I understand**. If more than one pack is waiting, notices appear one pack at a time.
+Settings can reopen the same list. The Settings → Licenses page stays attribution-only.
 
-The Settings → Licenses page stays attribution-only. Download terms are not added to that inventory.
+Required safety disclaimers stay short and once in context: CabView Navigate still shows the low-bridge notice once, and Settings keeps the short legal line.

@@ -1,13 +1,13 @@
 Feature: Address pack download notice
   As a driver downloading a G-NAF address pack
-  I want the download to show the source, personal-use, and G-NAF licence terms
-  So that I can see the required notice in context of the download
+  I want G-NAF source and licence terms kept with the other legal obligations
+  So that I am not shown a separate popup for every address pack or tile
 
-  # Shown on address pack download (tiles or whole-state packs).
+  # G-NAF required terms stay on the one legal obligations list.
+  # Address pack and tile downloads do not show their own notice card.
   # Licence attribution uses only the official Adapted Material wording from
   # data.gov.au G-NAF. Other required notices: EULA / CC BY 4.0, dataset URI,
   # as-is disclaimer, mail-use restriction, Australian Privacy Principles.
-  # Shown once, then dismissed. Flag off hides the notice.
 
   @ff_address_pack_download_notice
   Scenario: Feature flag defaults on
@@ -16,33 +16,29 @@ Feature: Address pack download notice
     And AddressPackDownloadNoticeCatalog.DEFAULT_ENABLED is true
 
   @ff_address_pack_download_notice
-  Scenario: Download notice shows source, personal use, and required G-NAF terms
+  Scenario: G-NAF terms stay on the legal obligations list
     Given ff_address_pack_download_notice is on
     And ff_owned_address_pack is on
-    When an address pack download is running
-    Then the download notice names Geoscape G-NAF as the source
-    And the download notice says the data is for personal use
-    And the download notice uses the official G-NAF Adapted Material attribution
-    And the download notice refers to the Open G-NAF EULA and CC BY 4.0
-    And the download notice includes the G-NAF dataset URI
-    And the download notice includes the as-is warranty disclaimer
-    And the download notice includes the mail-use restriction
-    And the download notice includes the Australian Privacy Principles
-    And the download notice offers "I understand"
+    Then the legal obligations list names Geoscape G-NAF as the source
+    And the legal obligations list says the data is for personal use
+    And the legal obligations list uses the official G-NAF Adapted Material attribution
+    And the legal obligations list refers to the Open G-NAF EULA and CC BY 4.0
+    And the legal obligations list includes the G-NAF dataset URI
+    And the legal obligations list includes the as-is warranty disclaimer
+    And the legal obligations list includes the mail-use restriction
+    And the legal obligations list includes the Australian Privacy Principles
 
   @ff_address_pack_download_notice
-  Scenario: Notice shows once during download then stays dismissed
+  Scenario: Address pack or tile download does not show a separate notice
     Given ff_address_pack_download_notice is on
     And ff_owned_address_pack is on
-    And the address pack download notice has not been dismissed
     When an address pack download is running
-    Then the address pack download notice card is shown
-    When the driver taps "I understand"
     Then the address pack download notice card is hidden
-    And a later address pack download does not show the notice again
+    When an address tile download finishes
+    Then the address pack download notice card is hidden
 
   @ff_address_pack_download_notice
-  Scenario: Flag off or idle download hides the notice
+  Scenario: Flag off or idle download still hides the address notice card
     Given ff_owned_address_pack is on
     And an address pack download is running
     When ff_address_pack_download_notice is off

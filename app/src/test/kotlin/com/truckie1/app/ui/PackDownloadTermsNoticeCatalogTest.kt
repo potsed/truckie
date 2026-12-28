@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Gherkin: features/pack_download_terms.feature — download notice for every pack.
+ * Gherkin: features/pack_download_terms.feature — one acknowledgment and obligations list.
  */
 class PackDownloadTermsNoticeCatalogTest {
 
@@ -20,13 +20,33 @@ class PackDownloadTermsNoticeCatalogTest {
     }
 
     @Test
-    fun bridgeNoticeNamesSourcesPersonalUseAndSourceTermsOnly() {
-        val body = PackDownloadTermsNoticeCatalog.bodyFor(PackDownloadKind.BRIDGE)
+    fun acknowledgmentIsShortAndPointsToTheObligationsList() {
+        val body = PackDownloadTermsNoticeCatalog.ACKNOWLEDGMENT_BODY
+        assertTrue(body.contains(PackDownloadTermsNoticeCatalog.PERSONAL_USE))
+        assertTrue(body.contains(PackDownloadTermsNoticeCatalog.OBLIGATIONS_LABEL))
+        assertEquals("I understand", PackDownloadTermsNoticeCatalog.UNDERSTAND_LABEL)
+        assertEquals("Legal obligations", PackDownloadTermsNoticeCatalog.OBLIGATIONS_LABEL)
+        assertFalse(body.contains("TMR Structure Clearances"))
+        assertFalse(body.contains("VicRoads"))
+        assertFalse(body.contains("G-NAF"))
+        assertFalse(body.contains("Linkt"))
+        assertFalse(body.contains("Acknowledge VicRoads as the copyright owner"))
+        assertTrue(CabViewCopyAudit.assertCleanCabViewCopy(body))
+    }
+
+    @Test
+    fun obligationsListKeepsEveryPackSourceAndRequiredTerms() {
+        val body = PackDownloadTermsNoticeCatalog.OBLIGATIONS_BODY
         assertTrue(body.contains("TMR Structure Clearances"))
         assertTrue(body.contains("Brisbane City Council"))
         assertTrue(body.contains("Queensland Rail"))
         assertTrue(body.contains("Transport for NSW"))
         assertTrue(body.contains("VicRoads"))
+        assertTrue(body.contains("G-NAF"))
+        assertTrue(body.contains("Linkt"))
+        assertTrue(body.contains("Transport and Main Roads"))
+        assertTrue(body.contains("OpenStreetMap"))
+        assertTrue(body.contains("Wikipedia"))
         assertTrue(body.contains(PackDownloadTermsNoticeCatalog.PERSONAL_USE))
         assertTrue(body.contains("Acknowledge VicRoads as the copyright owner"))
         assertTrue(body.contains("The material is not modified for use in any way"))
@@ -41,17 +61,10 @@ class PackDownloadTermsNoticeCatalogTest {
         assertTrue(body.contains("does not guarantee a safe route"))
         assertTrue(body.contains("written permission of Queensland Rail"))
         assertTrue(body.contains("© State of New South Wales (Transport for NSW)"))
-        assertFalse(body.contains("G-NAF"))
-        assertFalse(body.contains("Linkt"))
-        assertFalse(body.contains("OpenStreetMap"))
-        assertFalse(body.contains("Wikipedia"))
-    }
-
-    @Test
-    fun addressNoticeIsLimitedToGnafTerms() {
-        val body = PackDownloadTermsNoticeCatalog.bodyFor(PackDownloadKind.ADDRESS)
-        assertTrue(body.contains("G-NAF"))
-        assertTrue(body.contains(PackDownloadTermsNoticeCatalog.PERSONAL_USE))
+        assertTrue(body.contains("without our specific written consent"))
+        assertTrue(body.contains("Open Database License"))
+        assertTrue(body.contains("Creative Commons Attribution-ShareAlike 4.0"))
+        assertTrue(body.contains("© The State of Queensland (Department of Transport and Main Roads) 2010"))
         val adapted =
             "Incorporates or developed using G-NAF © Geoscape Australia licensed by " +
                 "the Commonwealth of Australia under the Open Geo-coded National Address " +
@@ -59,43 +72,36 @@ class PackDownloadTermsNoticeCatalogTest {
         assertTrue(body.contains(adapted))
         assertTrue(body.contains("must not be used for the generation of an address"))
         assertTrue(body.contains("Australian Privacy Principles"))
-        assertFalse(body.contains("VicRoads"))
-        assertFalse(body.contains("Linkt"))
-        assertFalse(body.contains("Queensland Rail"))
+        assertTrue(body.contains(AddressPackDownloadNoticeCatalog.ADAPTED_ATTRIBUTION))
+        assertTrue(body.contains(AddressPackDownloadNoticeCatalog.SOURCE_URI))
+        assertTrue(body.contains("as-is"))
+        assertTrue(body.contains("CC BY 4.0"))
     }
 
     @Test
-    fun tollNoticeIsLimitedToTollSources() {
-        val body = PackDownloadTermsNoticeCatalog.bodyFor(PackDownloadKind.TOLL)
-        assertTrue(body.contains("Linkt"))
-        assertTrue(body.contains("Transport and Main Roads"))
-        assertTrue(body.contains("OpenStreetMap"))
-        assertTrue(body.contains("Wikipedia"))
-        assertTrue(body.contains(PackDownloadTermsNoticeCatalog.PERSONAL_USE))
-        assertTrue(body.contains("without our specific written consent"))
-        assertTrue(body.contains("Open Database License"))
-        assertTrue(body.contains("Creative Commons Attribution-ShareAlike 4.0"))
-        assertTrue(body.contains("© The State of Queensland (Department of Transport and Main Roads) 2010"))
-        assertFalse(body.contains("VicRoads"))
-        assertFalse(body.contains("G-NAF"))
-        assertFalse(body.contains("Queensland Rail"))
-    }
-
-    @Test
-    fun shouldShowWhenFlagOnAndNoticePending() {
+    fun shouldShowOnceWhenFlagOnAndPending() {
         val flags = LocalFeatureFlags(
             mapOf(FlagKeys.PACK_DOWNLOAD_TERMS to true),
         )
         assertTrue(
             PackDownloadTermsNoticeCatalog.shouldShow(
                 flags = flags,
-                pending = listOf(PackDownloadKind.BRIDGE),
+                pending = true,
+                acknowledged = false,
             ),
         )
         assertFalse(
             PackDownloadTermsNoticeCatalog.shouldShow(
                 flags = flags,
-                pending = emptyList(),
+                pending = false,
+                acknowledged = false,
+            ),
+        )
+        assertFalse(
+            PackDownloadTermsNoticeCatalog.shouldShow(
+                flags = flags,
+                pending = true,
+                acknowledged = true,
             ),
         )
     }
@@ -109,23 +115,26 @@ class PackDownloadTermsNoticeCatalogTest {
         assertFalse(
             PackDownloadTermsNoticeCatalog.shouldShow(
                 flags = flags,
-                pending = listOf(PackDownloadKind.TOLL),
+                pending = true,
+                acknowledged = false,
             ),
         )
     }
 
     @Test
-    fun storeKeepsPendingUntilAcknowledged() {
+    fun storeShowsOnceThenIgnoresLaterPackOrTileDownloads() {
         val store = InMemoryPackDownloadTermsNoticeStore()
         store.markPending(PackDownloadKind.ADDRESS)
         store.markPending(PackDownloadKind.BRIDGE)
-        assertEquals(
-            listOf(PackDownloadKind.BRIDGE, PackDownloadKind.ADDRESS),
-            store.pendingKinds(),
-        )
-        store.acknowledge(PackDownloadKind.BRIDGE)
-        assertEquals(listOf(PackDownloadKind.ADDRESS), store.pendingKinds())
-        store.acknowledge(PackDownloadKind.ADDRESS)
-        assertTrue(store.pendingKinds().isEmpty())
+        store.markPending(PackDownloadKind.TOLL)
+        assertTrue(store.isPending())
+        assertFalse(store.isAcknowledged())
+        store.acknowledge()
+        assertFalse(store.isPending())
+        assertTrue(store.isAcknowledged())
+        store.markPending(PackDownloadKind.ADDRESS)
+        store.markPending(PackDownloadKind.BRIDGE)
+        assertFalse(store.isPending())
+        assertTrue(store.isAcknowledged())
     }
 }

@@ -317,8 +317,8 @@ object FlagKeys {
     const val LICENSES_PAGE = "ff_licenses_page"
 
     /**
-     * Download notice for every data pack: source, personal use, and that
-     * source's other terms. Defaults on.
+     * One download acknowledgment, shown once, pointing to the full list of
+     * the driver's legal obligations. Defaults on.
      */
     const val PACK_DOWNLOAD_TERMS = "ff_pack_download_terms"
 
@@ -441,8 +441,9 @@ object FlagKeys {
     const val TILED_ADDRESS_PACKS = "ff_tiled_address_packs"
 
     /**
-     * Address pack download notice: source, personal use, and required
-     * G-NAF licence terms. Defaults on. Shown once on download.
+     * G-NAF source, personal use, and required licence terms on the one
+     * legal obligations list. Defaults on. Address packs and tiles do not
+     * show a separate download notice card.
      * See features/address_pack_download_notice.feature.
      */
     const val ADDRESS_PACK_DOWNLOAD_NOTICE = "ff_address_pack_download_notice"

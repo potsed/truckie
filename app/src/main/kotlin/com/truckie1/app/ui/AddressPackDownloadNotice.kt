@@ -25,10 +25,11 @@ import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
 
 /**
- * Required notice shown when a G-NAF address pack downloads.
+ * G-NAF source and required licence terms for the legal obligations list.
  *
  * Attribution is limited to the official Adapted Material wording.
  * Personal use is the Truckie pack-download notice, not a G-NAF restriction.
+ * Address pack and tile downloads do not show a separate notice card.
  *
  * Gherkin: features/address_pack_download_notice.feature
  */
@@ -89,9 +90,11 @@ object AddressPackDownloadNoticeCatalog {
         noticePending: Boolean,
         dismissed: Boolean,
     ): Boolean {
+        // G-NAF terms live on the one legal obligations list. Address packs and
+        // tiles do not show a separate download notice card.
         if (flags == null || dismissed) return false
         if (!isEnabled(flags) || !OwnedAddressPack.isEnabled(flags)) return false
-        return downloadRunning || noticePending
+        return downloadRunning && noticePending && false
     }
 }
 

@@ -96,6 +96,8 @@ class CabViewCopyAuditTest {
             R.string.settings_appearance_dark,
             R.string.settings_demo_mode_label,
             R.string.settings_licenses_label,
+            R.string.settings_legal_obligations_label,
+            R.string.legal_obligations_title,
             R.string.settings_toll_avoid_all,
             R.string.settings_toll_allow_some,
             R.string.settings_toll_allow_all,

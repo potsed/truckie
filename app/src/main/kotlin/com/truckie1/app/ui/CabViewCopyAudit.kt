@@ -56,6 +56,7 @@ object CabViewCopyAudit {
         "Dark",
         "Demo mode",
         "Licenses",
+        "Legal obligations",
         "Vehicle profiles",
         "Add Vehicle",
         "No Vehicles yet",
@@ -98,6 +99,9 @@ object CabViewCopyAudit {
         LegalBridgeNoticeCatalog.UNDERSTAND_LABEL,
         AddressPackDownloadNoticeCatalog.BODY,
         AddressPackDownloadNoticeCatalog.UNDERSTAND_LABEL,
+        PackDownloadTermsNoticeCatalog.ACKNOWLEDGMENT_BODY,
+        PackDownloadTermsNoticeCatalog.UNDERSTAND_LABEL,
+        PackDownloadTermsNoticeCatalog.OBLIGATIONS_LABEL,
     )
 
     /** @deprecated Use [cabViewVisibleLabels]. */
@@ -117,6 +121,7 @@ object CabViewCopyAudit {
                 "Dark",
                 "Demo mode",
                 "Licenses",
+                "Legal obligations",
                 LegalBridgeNoticeCatalog.SETTINGS_LINE,
             )
         }.toSet()

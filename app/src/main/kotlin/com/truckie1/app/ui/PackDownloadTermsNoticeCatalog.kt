@@ -4,11 +4,10 @@ import com.truckie1.flags.FeatureFlags
 import com.truckie1.flags.FlagKeys
 
 /**
- * Download notice shown after any data pack download.
+ * One download acknowledgment, shown once, pointing to the full obligations list.
  *
- * Each pack notice names that pack's sources, states personal use, and lists
- * only the other requirements of those sources' terms. Licenses page stays
- * attribution-only.
+ * Each pack still contributes its source terms to [OBLIGATIONS_BODY]. The
+ * acknowledgment itself stays short. Licenses page stays attribution-only.
  *
  * Gherkin: features/pack_download_terms.feature
  */
@@ -23,22 +22,38 @@ object PackDownloadTermsNoticeCatalog {
     const val DEFAULT_ENABLED: Boolean = true
     const val PERSONAL_USE: String = "This data is for your personal use."
     const val UNDERSTAND_LABEL: String = "I understand"
+    const val OBLIGATIONS_LABEL: String = "Legal obligations"
+    const val ROUTE: String = "legal_obligations"
     const val TEST_TAG: String = "pack_download_terms_notice"
     const val DISMISS_TEST_TAG: String = "pack_download_terms_notice_dismiss"
+    const val OBLIGATIONS_TEST_TAG: String = "pack_download_terms_notice_obligations"
+    const val OBLIGATIONS_PAGE_TEST_TAG: String = "legal_obligations_page"
+    const val SETTINGS_ENTRY_TAG: String = "settings_legal_obligations_entry"
     const val PREFS_NAME: String = "truckie_pack_download_terms"
+    const val KEY_PENDING: String = "pending"
+    const val KEY_ACKNOWLEDGED: String = "acknowledged"
+
+    const val ACKNOWLEDGMENT_BODY: String =
+        "$PERSONAL_USE Open $OBLIGATIONS_LABEL for the copyright and licence terms that apply."
 
     fun isEnabled(flags: FeatureFlags): Boolean = flags.isEnabled(FlagKeys.PACK_DOWNLOAD_TERMS)
 
     fun shouldShow(
         flags: FeatureFlags,
-        pending: List<PackDownloadKind>,
-    ): Boolean = isEnabled(flags) && pending.isNotEmpty()
+        pending: Boolean,
+        acknowledged: Boolean,
+    ): Boolean = isEnabled(flags) && pending && !acknowledged
 
-    fun bodyFor(kind: PackDownloadKind): String = when (kind) {
-        PackDownloadKind.BRIDGE -> BRIDGE_BODY
-        PackDownloadKind.TOLL -> TOLL_BODY
-        PackDownloadKind.ADDRESS -> ADDRESS_BODY
-    }
+    fun shouldShowSettingsEntry(flags: FeatureFlags): Boolean = isEnabled(flags)
+
+    private fun sourceTerms(packBody: String): String = packBody.lineSequence()
+        .dropWhile { line ->
+            line.isBlank() ||
+                line.endsWith("pack downloaded.") ||
+                line == PERSONAL_USE
+        }
+        .joinToString("\n")
+        .trim()
 
     private val BRIDGE_BODY: String = """
         Low-bridges pack downloaded.
@@ -126,32 +141,46 @@ object PackDownloadTermsNoticeCatalog {
         The open G-NAF data must not be used for the generation of an address or the compilation of an address for the sending of mail unless the user has verified that each address to be used for the sending of mail is capable of receiving mail by reference to a secondary source of information.
         End users must only use the data in ways that are consistent with the Australian Privacy Principles issued under the Privacy Act 1988 (Cth).
     """.trimIndent()
+
+    val OBLIGATIONS_BODY: String =
+        listOf(
+            PERSONAL_USE,
+            sourceTerms(BRIDGE_BODY),
+            sourceTerms(TOLL_BODY),
+            sourceTerms(ADDRESS_BODY),
+            AddressPackDownloadNoticeCatalog.BODY,
+        ).joinToString("\n\n")
 }
 
 interface PackDownloadTermsNoticeStore {
-    fun pendingKinds(): List<PackDownloadKind>
+    fun isPending(): Boolean
+    fun isAcknowledged(): Boolean
     fun markPending(kind: PackDownloadKind)
-    fun acknowledge(kind: PackDownloadKind)
+    fun acknowledge()
     fun addListener(listener: () -> Unit): () -> Unit
 }
 
 /** Unit-test store (no Android SharedPreferences). */
 class InMemoryPackDownloadTermsNoticeStore : PackDownloadTermsNoticeStore {
-    private val pending = linkedSetOf<PackDownloadKind>()
+    private var pending = false
+    private var acknowledged = false
     private val listeners = mutableListOf<() -> Unit>()
 
-    override fun pendingKinds(): List<PackDownloadKind> = PackDownloadKind.entries.filter { it in pending }
+    override fun isPending(): Boolean = pending && !acknowledged
+
+    override fun isAcknowledged(): Boolean = acknowledged
 
     override fun markPending(kind: PackDownloadKind) {
-        if (pending.add(kind)) {
-            listeners.toList().forEach { it() }
-        }
+        if (acknowledged || pending) return
+        pending = true
+        listeners.toList().forEach { it() }
     }
 
-    override fun acknowledge(kind: PackDownloadKind) {
-        if (pending.remove(kind)) {
-            listeners.toList().forEach { it() }
-        }
+    override fun acknowledge() {
+        if (acknowledged && !pending) return
+        pending = false
+        acknowledged = true
+        listeners.toList().forEach { it() }
     }
 
     override fun addListener(listener: () -> Unit): () -> Unit {
