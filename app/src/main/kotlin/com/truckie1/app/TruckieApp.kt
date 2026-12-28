@@ -482,6 +482,7 @@ class TruckieApp : Application() {
             FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,
             ElectronicTollTagCatalog.DEFAULT_ENABLED,
         )
+        com.truckie1.app.ui.AddressSuggestState.seedDefault(featureFlags)
         // Vehicle definition fields — defaults on. Removes the Mass (t) input.
         com.truckie1.app.profiles.VehicleDefinitionCatalog.seedDefault(featureFlags)
         com.truckie1.app.profiles.ManufacturerFluidDataset.seedDefault(featureFlags)

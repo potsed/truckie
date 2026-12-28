@@ -483,6 +483,12 @@ object FlagKeys {
 
     /** Offline manufacturer fluid data for the vehicle definition form. */
     const val MANUFACTURER_FLUID_DATA = "ff_manufacturer_fluid_data"
+
+    /**
+     * Hide address suggestions after selecting an address until the driver edits the field.
+     * See features/hide_address_suggestions_after_selection.feature.
+     */
+    const val HIDE_ADDRESS_SUGGESTIONS_AFTER_SELECTION = "ff_hide_address_suggestions_after_selection"
 }
 
 /**
