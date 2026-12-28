@@ -99,6 +99,7 @@ Feature: Vehicle definition fields
     And the advanced section can store optional capacities and specifications for fuel, AdBlue, window washer, brake fluid, hydraulic fluid, power steering fluid, engine oil, coolant, and transmission oil
     And fluid capacities are not added to kerb weight, ready-to-work weight, payload, or routing
     And Truckie does not fill those fields from an unverified source
+    And verified manufacturer values are described in features/manufacturer_fluid_data.feature
 
   @ff_vehicle_definition_fields
   Scenario: Enclosed van cargo stays inside total unladen height

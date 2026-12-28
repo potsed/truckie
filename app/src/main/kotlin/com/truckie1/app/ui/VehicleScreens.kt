@@ -74,6 +74,7 @@ data class VehicleEditFormState(
     val existingTareT: Double? = null,
     val fluidsExpanded: Boolean = false,
     val fluids: VehicleFluidForm = VehicleFluidForm(),
+    val manufacturerFluids: ManufacturerFluidState = ManufacturerFluidState(),
 )
 
 @Composable
@@ -284,12 +285,13 @@ private fun VehicleDefinitionFields(
     onSave: () -> Unit,
     cabView: Boolean,
 ) {
-    VehicleDefinitionIdentityFields(state, onChange, cabView)
-    VehicleDefinitionDimensionFields(state, onChange, cabView)
-    VehicleDefinitionWeightFields(state, onChange, cabView)
-    VehicleFluidFields(state, onChange)
+    val change = rememberManufacturerFluidChange(state, onChange)
+    VehicleDefinitionIdentityFields(state, change, cabView)
+    VehicleDefinitionDimensionFields(state, change, cabView)
+    VehicleDefinitionWeightFields(state, change, cabView)
+    VehicleFluidFields(state, change)
     if (state.showElectronicTollTagSerial) {
-        VehicleDefinitionTollFields(state, onChange, cabView)
+        VehicleDefinitionTollFields(state, change, cabView)
     }
     Spacer(modifier = Modifier.height(16.dp))
     VehicleDefinitionSaveButton(cabView, onSave)
@@ -515,7 +517,11 @@ private fun VehicleFluidFields(
         onClick = { onChange(state.copy(fluidsExpanded = !state.fluidsExpanded)) },
     )
     if (!state.fluidsExpanded) return
-    TruckieBody(text = stringResource(R.string.fluid_capacity_help))
+    if (ManufacturerFluidAutofill.enabled(state)) {
+        ManufacturerFluidControls(state, onChange)
+    } else {
+        TruckieBody(text = stringResource(R.string.fluid_capacity_help))
+    }
     FluidCapacityFields(fluids) { updated -> onChange(state.copy(fluids = updated)) }
 }
 

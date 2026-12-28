@@ -15,6 +15,7 @@ import com.truckie1.app.AndroidAutoGate
 import com.truckie1.app.R
 import com.truckie1.app.TruckieApp
 import com.truckie1.app.profiles.HomeVehicleSummary
+import com.truckie1.app.profiles.ManufacturerFluidDataset
 import com.truckie1.app.profiles.VehicleDefinitionCatalog
 import com.truckie1.app.profiles.VehicleDefinitionFormParser
 import com.truckie1.app.profiles.VehicleFormParser
@@ -539,19 +540,28 @@ internal fun VehicleEditRoute(
     val resources = LocalResources.current
     val showTollTagSerial = ElectronicTollTagCatalog.isEnabled(app.featureFlags)
     val showDefinition = VehicleDefinitionCatalog.isEnabled(app.featureFlags)
+    val manufacturerFluids = showDefinition && ManufacturerFluidDataset.isEnabled(app.featureFlags)
     var form by remember {
         val existing = existingRego?.let { app.vehicleProfiles.findByRego(it) }
+        val initial = existing?.toEditFormState(
+            regoEnabled = false,
+            showElectronicTollTagSerial = showTollTagSerial,
+            showVehicleDefinitionFields = showDefinition,
+        ) ?: VehicleEditFormState(
+            showElectronicTollTagSerial = showTollTagSerial,
+            showVehicleDefinitionFields = showDefinition,
+            roofAccessoryOffsetM = if (showDefinition) "0" else "",
+            networkScheme = if (showDefinition) "GENERAL_ACCESS" else "",
+        )
         mutableStateOf(
-            existing?.toEditFormState(
-                regoEnabled = false,
-                showElectronicTollTagSerial = showTollTagSerial,
-                showVehicleDefinitionFields = showDefinition,
-            ) ?: VehicleEditFormState(
-                showElectronicTollTagSerial = showTollTagSerial,
-                showVehicleDefinitionFields = showDefinition,
-                roofAccessoryOffsetM = if (showDefinition) "0" else "",
-                networkScheme = if (showDefinition) "GENERAL_ACCESS" else "",
-            ),
+            if (manufacturerFluids) {
+                ManufacturerFluidAutofill.refresh(
+                    initial.copy(manufacturerFluids = ManufacturerFluidState(enabled = true)),
+                    ManufacturerFluidDataset.load(context),
+                )
+            } else {
+                initial
+            },
         )
     }
 

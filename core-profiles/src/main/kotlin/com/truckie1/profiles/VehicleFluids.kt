@@ -69,23 +69,3 @@ data class VehicleFluids(
 
     private fun String?.blankToNull(): String? = this?.trim()?.ifEmpty { null }
 }
-
-/**
- * Manufacturer fluid lookup by make, model, year, and variant.
- * No verified automatic source covers these capacities, so lookup never
- * returns invented values.
- */
-object ManufacturerFluidLookup {
-    const val UNAVAILABLE_REASON: String =
-        "No verified manufacturer source returns fuel, AdBlue, washer, brake, " +
-            "hydraulic, power steering, engine oil, coolant, and transmission oil " +
-            "capacities for a make, model, year, and variant."
-
-    @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
-    fun lookup(
-        make: String,
-        model: String,
-        year: Int,
-        variant: String?,
-    ): VehicleFluids? = null
-}

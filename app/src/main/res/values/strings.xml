@@ -108,6 +108,13 @@
     <string name="show_advanced_fluids">Advanced fluid capacities</string>
     <string name="hide_advanced_fluids">Hide advanced fluid capacities</string>
     <string name="fluid_capacity_help">Kerb weight already includes full fuel and fluids. These capacities are reference only and are not added to weight. Enter values from the manufacturer handbook. Truckie has no verified automatic manufacturer source for these fields.</string>
+    <string name="manufacturer_fluid_help">Kerb weight already includes full fuel and fluids. These editable reference values are not added to weight.</string>
+    <string name="manufacturer_fluid_none">No manufacturer fluid data for this vehicle. Enter values from the manufacturer handbook.</string>
+    <string name="manufacturer_fluid_choose_variant">Choose variant for more fluid details</string>
+    <string name="manufacturer_fluid_variant">Variant: %1$s</string>
+    <string name="manufacturer_fluid_all_variants">All variants</string>
+    <string name="manufacturer_fluid_source">Source: %1$s, page %2$s</string>
+    <string name="manufacturer_fluid_source_unavailable">Unable to open the manufacturer document.</string>
     <string name="hint_fuel_capacity_l">Fuel capacity (L), optional</string>
     <string name="hint_fuel_spec">Fuel specification, optional</string>
     <string name="hint_adblue_capacity_l">AdBlue capacity (L), optional</string>

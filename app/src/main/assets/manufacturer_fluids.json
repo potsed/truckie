@@ -1,0 +1,438 @@
+{
+  "market": "Australia",
+  "sources": {
+    "ford": {
+      "title": "Ford Transit Custom owner's manual, Australia/New Zealand (CG3965en, 2024)",
+      "url": "https://www.fordservicecontent.com/Ford_Content/Catalog/owner_information/CG3965en-202402-20240716134705.pdf#page=516",
+      "pages": "512–520",
+      "appliesTo": "Vehicles built from 14 October 2024. Transmission oil values are approximate dry-fill capacities."
+    },
+    "hino": {
+      "title": "Hino Australia FM 2632 / FM 2635 specifications (MY17)",
+      "url": "https://www.hino.com.au/uploads/pdf/new-500/hsmy17fm2632fm2635-0217-web.pdf#page=2",
+      "pages": "2",
+      "appliesTo": "MY17"
+    },
+    "isuzu": {
+      "title": "Isuzu Australia NPR 45/55-155 specifications (MY22)",
+      "url": "https://www.isuzu.com.au/media/Isuzu_Files/Spec_Sheets/Current_spec_sheets/NPR%2045_55-155.pdf#page=2",
+      "pages": "2",
+      "appliesTo": "MY22"
+    },
+    "toyota": {
+      "title": "Toyota Australia HiAce specifications (December 2026)",
+      "url": "https://www.toyota.com.au/-/media/toyota/main-site/vehicle-hubs/hiace/files/20261208-hiace_spec_table_gto010458_fa.pdf?rev=02323cf2a0a04693af04ecfdc3682327#page=2",
+      "pages": "2",
+      "appliesTo": "Vehicles produced from September 2026."
+    }
+  },
+  "vehicles": [
+    {
+      "id": "ford-2024-diesel-standard-manual",
+      "make": "Ford",
+      "model": "Transit Custom",
+      "aliases": [
+        "Transit Custom"
+      ],
+      "variant": "Diesel, 55 L fuel tank, manual",
+      "years": [
+        2024,
+        2025
+      ],
+      "source": "ford",
+      "fluids": {
+        "washerSpec": "WSS-M14P19-A",
+        "brakeFluidSpec": "WSS-M6C65-A2",
+        "coolantSpec": "WSS-M97B57-A2",
+        "fuelCapacityL": 55,
+        "fuelSpec": "Diesel",
+        "adBlueCapacityL": 20,
+        "adBlueSpec": "WSS-M99C130-A",
+        "engineOilCapacityL": 9.3,
+        "engineOilSpec": "SAE 5W-30, WSS-M2C913-D",
+        "transmissionOilCapacityL": 2.2,
+        "transmissionOilSpec": "SAE 75W, WSS-M2C200-E1"
+      }
+    },
+    {
+      "id": "ford-2024-diesel-standard-auto",
+      "make": "Ford",
+      "model": "Transit Custom",
+      "aliases": [
+        "Transit Custom"
+      ],
+      "variant": "Diesel, 55 L fuel tank, eight-speed automatic",
+      "years": [
+        2024,
+        2025
+      ],
+      "source": "ford",
+      "fluids": {
+        "washerSpec": "WSS-M14P19-A",
+        "brakeFluidSpec": "WSS-M6C65-A2",
+        "coolantSpec": "WSS-M97B57-A2",
+        "fuelCapacityL": 55,
+        "fuelSpec": "Diesel",
+        "adBlueCapacityL": 20,
+        "adBlueSpec": "WSS-M99C130-A",
+        "engineOilCapacityL": 9.3,
+        "engineOilSpec": "SAE 5W-30, WSS-M2C913-D",
+        "transmissionOilCapacityL": 11.5,
+        "transmissionOilSpec": "WSS-M2C949-A"
+      }
+    },
+    {
+      "id": "ford-2024-diesel-large-manual",
+      "make": "Ford",
+      "model": "Transit Custom",
+      "aliases": [
+        "Transit Custom"
+      ],
+      "variant": "Diesel, 70 L fuel tank, manual",
+      "years": [
+        2024,
+        2025
+      ],
+      "source": "ford",
+      "fluids": {
+        "washerSpec": "WSS-M14P19-A",
+        "brakeFluidSpec": "WSS-M6C65-A2",
+        "coolantSpec": "WSS-M97B57-A2",
+        "fuelCapacityL": 70,
+        "fuelSpec": "Diesel",
+        "adBlueCapacityL": 20,
+        "adBlueSpec": "WSS-M99C130-A",
+        "engineOilCapacityL": 9.3,
+        "engineOilSpec": "SAE 5W-30, WSS-M2C913-D",
+        "transmissionOilCapacityL": 2.2,
+        "transmissionOilSpec": "SAE 75W, WSS-M2C200-E1"
+      }
+    },
+    {
+      "id": "ford-2024-diesel-large-auto",
+      "make": "Ford",
+      "model": "Transit Custom",
+      "aliases": [
+        "Transit Custom"
+      ],
+      "variant": "Diesel, 70 L fuel tank, eight-speed automatic",
+      "years": [
+        2024,
+        2025
+      ],
+      "source": "ford",
+      "fluids": {
+        "washerSpec": "WSS-M14P19-A",
+        "brakeFluidSpec": "WSS-M6C65-A2",
+        "coolantSpec": "WSS-M97B57-A2",
+        "fuelCapacityL": 70,
+        "fuelSpec": "Diesel",
+        "adBlueCapacityL": 20,
+        "adBlueSpec": "WSS-M99C130-A",
+        "engineOilCapacityL": 9.3,
+        "engineOilSpec": "SAE 5W-30, WSS-M2C913-D",
+        "transmissionOilCapacityL": 11.5,
+        "transmissionOilSpec": "WSS-M2C949-A"
+      }
+    },
+    {
+      "id": "ford-2024-phev",
+      "make": "Ford",
+      "model": "Transit Custom",
+      "aliases": [
+        "Transit Custom"
+      ],
+      "variant": "Plug-in hybrid",
+      "years": [
+        2024,
+        2025
+      ],
+      "source": "ford",
+      "fluids": {
+        "washerSpec": "WSS-M14P19-A",
+        "brakeFluidSpec": "WSS-M6C65-A2",
+        "coolantSpec": "WSS-M97B57-A2",
+        "fuelCapacityL": 63,
+        "engineOilCapacityL": 7.1,
+        "engineOilSpec": "SAE 0W-20, WSS-M2C954-A1",
+        "transmissionOilCapacityL": 4.45,
+        "transmissionOilSpec": "WSS-M2C949-A"
+      },
+      "variantAliases": [
+        "PHEV",
+        "Plug-in hybrid"
+      ]
+    },
+    {
+      "id": "ford-2024-bev",
+      "make": "Ford",
+      "model": "Transit Custom",
+      "aliases": [
+        "Transit Custom"
+      ],
+      "variant": "Battery electric",
+      "years": [
+        2024,
+        2025
+      ],
+      "source": "ford",
+      "fluids": {
+        "washerSpec": "WSS-M14P19-A",
+        "brakeFluidSpec": "WSS-M6C65-A2",
+        "coolantSpec": "WSS-M97B57-A2",
+        "transmissionOilCapacityL": 4.38,
+        "transmissionOilSpec": "WSS-M2C949-A"
+      },
+      "variantAliases": [
+        "E-Transit",
+        "Battery electric"
+      ]
+    },
+    {
+      "id": "hino-2017-2632-m",
+      "make": "Hino",
+      "model": "FM 2632",
+      "aliases": [
+        "FM 2632",
+        "FM2632",
+        "500 FM 2632",
+        "500 Series FM 2632"
+      ],
+      "variant": "FM 2632 automatic, M wheelbase",
+      "years": [
+        2017
+      ],
+      "source": "hino",
+      "fluids": {
+        "fuelCapacityL": 200,
+        "adBlueCapacityL": 59,
+        "engineOilCapacityL": 31.5,
+        "coolantCapacityL": 29.6
+      },
+      "wheelbasesM": [
+        4.1
+      ]
+    },
+    {
+      "id": "hino-2017-2632-l",
+      "make": "Hino",
+      "model": "FM 2632",
+      "aliases": [
+        "FM 2632",
+        "FM2632",
+        "500 FM 2632",
+        "500 Series FM 2632"
+      ],
+      "variant": "FM 2632 automatic, L or XXL wheelbase",
+      "years": [
+        2017
+      ],
+      "source": "hino",
+      "fluids": {
+        "fuelCapacityL": 390,
+        "adBlueCapacityL": 59,
+        "engineOilCapacityL": 31.5,
+        "coolantCapacityL": 29.6
+      },
+      "wheelbasesM": [
+        5.2,
+        6.4
+      ]
+    },
+    {
+      "id": "hino-2017-2635-m",
+      "make": "Hino",
+      "model": "FM 2635",
+      "aliases": [
+        "FM 2635",
+        "FM2635",
+        "500 FM 2635",
+        "500 Series FM 2635"
+      ],
+      "variant": "FM 2635 manual, M wheelbase",
+      "years": [
+        2017
+      ],
+      "source": "hino",
+      "fluids": {
+        "fuelCapacityL": 200,
+        "adBlueCapacityL": 59,
+        "engineOilCapacityL": 31.5,
+        "coolantCapacityL": 29.5
+      },
+      "wheelbasesM": [
+        4.1
+      ]
+    },
+    {
+      "id": "hino-2017-2635-l",
+      "make": "Hino",
+      "model": "FM 2635",
+      "aliases": [
+        "FM 2635",
+        "FM2635",
+        "500 FM 2635",
+        "500 Series FM 2635"
+      ],
+      "variant": "FM 2635 manual, L or XXL wheelbase",
+      "years": [
+        2017
+      ],
+      "source": "hino",
+      "fluids": {
+        "fuelCapacityL": 390,
+        "adBlueCapacityL": 59,
+        "engineOilCapacityL": 31.5,
+        "coolantCapacityL": 29.5
+      },
+      "wheelbasesM": [
+        5.2,
+        6.4
+      ]
+    },
+    {
+      "id": "isuzu-2022-npr",
+      "make": "Isuzu",
+      "model": "NPR 45/55-155",
+      "aliases": [
+        "NPR 45-155",
+        "NPR 55-155",
+        "NPR 45/55-155",
+        "NPR45-155",
+        "NPR55-155"
+      ],
+      "variant": "NPR 45/55-155",
+      "years": [
+        2022
+      ],
+      "source": "isuzu",
+      "fluids": {
+        "fuelCapacityL": 100
+      }
+    },
+    {
+      "id": "toyota-2026-hiace-lwb-manual",
+      "make": "Toyota",
+      "model": "HiAce",
+      "aliases": [
+        "HiAce",
+        "Hi-Ace"
+      ],
+      "variant": "LWB Van, manual",
+      "years": [
+        2026
+      ],
+      "source": "toyota",
+      "fluids": {
+        "fuelCapacityL": 70
+      },
+      "variantAliases": [
+        "LWB Van manual"
+      ]
+    },
+    {
+      "id": "toyota-2026-hiace-lwb-auto",
+      "make": "Toyota",
+      "model": "HiAce",
+      "aliases": [
+        "HiAce",
+        "Hi-Ace"
+      ],
+      "variant": "LWB Van, automatic",
+      "years": [
+        2026
+      ],
+      "source": "toyota",
+      "fluids": {
+        "fuelCapacityL": 70
+      },
+      "variantAliases": [
+        "LWB Van automatic"
+      ]
+    },
+    {
+      "id": "toyota-2026-hiace-lwb-crew",
+      "make": "Toyota",
+      "model": "HiAce",
+      "aliases": [
+        "HiAce",
+        "Hi-Ace"
+      ],
+      "variant": "LWB Crew Van, automatic",
+      "years": [
+        2026
+      ],
+      "source": "toyota",
+      "fluids": {
+        "fuelCapacityL": 70
+      },
+      "variantAliases": [
+        "LWB Crew Van"
+      ]
+    },
+    {
+      "id": "toyota-2026-hiace-slwb-auto",
+      "make": "Toyota",
+      "model": "HiAce",
+      "aliases": [
+        "HiAce",
+        "Hi-Ace"
+      ],
+      "variant": "SLWB Van, automatic",
+      "years": [
+        2026
+      ],
+      "source": "toyota",
+      "fluids": {
+        "fuelCapacityL": 70
+      },
+      "variantAliases": [
+        "SLWB",
+        "SLWB Van"
+      ]
+    },
+    {
+      "id": "toyota-2026-hiace-commuter",
+      "make": "Toyota",
+      "model": "HiAce",
+      "aliases": [
+        "HiAce",
+        "Hi-Ace"
+      ],
+      "variant": "Commuter, automatic",
+      "years": [
+        2026
+      ],
+      "source": "toyota",
+      "fluids": {
+        "fuelCapacityL": 70,
+        "adBlueCapacityL": 13.1
+      },
+      "variantAliases": [
+        "Commuter"
+      ]
+    },
+    {
+      "id": "toyota-2026-hiace-commuter-gl",
+      "make": "Toyota",
+      "model": "HiAce",
+      "aliases": [
+        "HiAce",
+        "Hi-Ace"
+      ],
+      "variant": "Commuter GL, automatic",
+      "years": [
+        2026
+      ],
+      "source": "toyota",
+      "fluids": {
+        "fuelCapacityL": 70,
+        "adBlueCapacityL": 13.1
+      },
+      "variantAliases": [
+        "Commuter",
+        "Commuter GL"
+      ]
+    }
+  ]
+}

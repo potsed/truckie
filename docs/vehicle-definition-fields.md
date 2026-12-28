@@ -65,16 +65,22 @@ Existing cargo on trip stops is still added by the trip weight check that alread
 
 ## Manufacturer fluid lookup
 
-Truckie does not fill fluid capacities automatically. No verified manufacturer source returns these capacities for a make, model, year, and variant.
+Flag: `ff_manufacturer_fluid_data` (defaults on, requires `ff_vehicle_definition_fields`). Gherkin: `features/manufacturer_fluid_data.feature`.
 
-Checked sources:
+Truckie fills empty fluid fields offline from `app/src/main/assets/manufacturer_fluids.json` when the make and model match. If a year is entered, it must also match. The advanced fluid section shows the manufacturer source and a link to it. When variants differ, only shared values are filled; the driver can choose a variant in that section. For the Hino entries, an entered wheelbase also narrows the choice.
 
-- The Register of Approved Vehicles public search is by VIN. Its published fields include make, model, tare, GVM, and GCM. They do not include fuel type or fluid capacities.
-- The Green Vehicle Guide data service describes fuel consumption and emissions. A request for its WSDL returned HTTP 403, so its field list could not be read here.
-- The NHTSA vPIC variable list includes fuel-tank type and material for some vehicles. It does not publish the fluid capacities requested here, and it is not an Australian manufacturer source.
-- Manufacturer brochures sometimes print fuel or AdBlue capacity for one named variant. Those PDFs are not a stable lookup, and the workshop fluids are usually absent from the sales tables. No brochure value is copied into the app.
+| Vehicle | Years | Manufacturer source |
+| --- | --- | --- |
+| Ford Transit Custom | 2024–2025, built from 14 October 2024 | [Ford owner's manual](https://www.fordservicecontent.com/Ford_Content/Catalog/owner_information/CG3965en-202402-20240716134705.pdf), pages 512–520 |
+| Hino FM 2632 and FM 2635 | 2017 | [Hino Australia specifications](https://www.hino.com.au/uploads/pdf/new-500/hsmy17fm2632fm2635-0217-web.pdf), page 2 |
+| Isuzu NPR 45/55-155 | 2022 | [Isuzu Australia specifications](https://www.isuzu.com.au/media/Isuzu_Files/Spec_Sheets/Current_spec_sheets/NPR%2045_55-155.pdf), page 2 |
+| Toyota HiAce | 2026, produced from September 2026 | [Toyota Australia specifications](https://www.toyota.com.au/-/media/toyota/main-site/vehicle-hubs/hiace/files/20261208-hiace_spec_table_gto010458_fa.pdf?rev=02323cf2a0a04693af04ecfdc3682327), page 2 |
 
-The driver can type handbook values into the advanced section. Blank fields stay empty.
+All fluid fields remain editable. Saved values and fields the driver edits or clears during editing are preserved. When a saved vehicle is opened, its empty fluid fields are filled from matching manufacturer data. Changing the vehicle or variant replaces only automatically filled values.
+
+Unknown vehicles and unpublished capacities stay empty. The dataset covers only the listed Australian vehicles and must be updated with verified manufacturer documents. Add only individual figures and source links; do not bundle manufacturer manuals. Fluid values are reference data and do not change kerb weight, ready-to-work weight, or routing.
+
+Turning `ff_manufacturer_fluid_data` off keeps manual entry and preserves saved fluid values.
 
 ## Compatibility
 

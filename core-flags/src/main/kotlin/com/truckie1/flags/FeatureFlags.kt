@@ -480,6 +480,9 @@ object FlagKeys {
      * See features/vehicle_definition_fields.feature.
      */
     const val VEHICLE_DEFINITION_FIELDS = "ff_vehicle_definition_fields"
+
+    /** Offline manufacturer fluid data for the vehicle definition form. */
+    const val MANUFACTURER_FLUID_DATA = "ff_manufacturer_fluid_data"
 }
 
 /**

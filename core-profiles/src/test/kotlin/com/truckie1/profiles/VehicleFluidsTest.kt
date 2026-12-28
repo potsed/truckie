@@ -65,16 +65,4 @@ class VehicleFluidsTest {
         )
         assertTrue(negative is VehicleDefinitionRules.Result.Err)
     }
-
-    @Test
-    fun manufacturerLookupReturnsNoInventedCapacities() {
-        val found = ManufacturerFluidLookup.lookup(
-            make = "Ford",
-            model = "Transit Custom",
-            year = 2024,
-            variant = "Trend LWB",
-        )
-        assertNull(found)
-        assertTrue(ManufacturerFluidLookup.UNAVAILABLE_REASON.contains("No verified manufacturer source"))
-    }
 }
