@@ -80,6 +80,12 @@ fun SettingsScreen(
     showLicensesEntry: Boolean? = null,
     onOpenLicenses: (() -> Unit)? = null,
     /**
+     * Once-only pack download acknowledgment list (`ff_pack_download_terms`).
+     * Null → derive from [featureFlags] via [PackDownloadTermsNoticeCatalog.shouldShowSettingsEntry].
+     */
+    showLegalObligationsEntry: Boolean? = null,
+    onOpenLegalObligations: (() -> Unit)? = null,
+    /**
      * ATNA-7: Toll roads (`ff_tolls`). Null → derive from [featureFlags] via
      * [TollsCatalog.shouldShow]. Requires [tollPreferenceStore] when visible.
      */
@@ -112,6 +118,9 @@ fun SettingsScreen(
             showLicensesEntry = showLicensesEntry
                 ?: LicensesCatalog.shouldShow(featureFlags),
             onOpenLicenses = onOpenLicenses,
+            showLegalObligationsEntry = showLegalObligationsEntry
+                ?: PackDownloadTermsNoticeCatalog.shouldShowSettingsEntry(featureFlags),
+            onOpenLegalObligations = onOpenLegalObligations,
             showTollPreferences = showTollPreferences
                 ?: TollsCatalog.shouldShow(featureFlags),
             tollPreferenceStore = tollPreferenceStore,
@@ -152,6 +161,20 @@ fun SettingsScreen(
             onOpen = {
                 val open = requireNotNull(onOpenLicenses) {
                     "Licenses entry requires onOpenLicenses"
+                }
+                open()
+            },
+        )
+    }
+    val legalObligationsVisible = showLegalObligationsEntry
+        ?: featureFlags?.let { PackDownloadTermsNoticeCatalog.shouldShowSettingsEntry(it) }
+        ?: false
+    if (legalObligationsVisible) {
+        Spacer(modifier = Modifier.height(16.dp))
+        SettingsLegalObligationsEntry(
+            onOpen = {
+                val open = requireNotNull(onOpenLegalObligations) {
+                    "Legal obligations entry requires onOpenLegalObligations"
                 }
                 open()
             },
@@ -228,6 +251,8 @@ private fun CabViewSettingsContent(
     onDemoModeChanged: ((Boolean) -> Unit)?,
     showLicensesEntry: Boolean,
     onOpenLicenses: (() -> Unit)?,
+    showLegalObligationsEntry: Boolean,
+    onOpenLegalObligations: (() -> Unit)?,
     showTollPreferences: Boolean,
     tollPreferenceStore: TollPreferenceRepository?,
     tollRoadPack: TollRoadPack?,
@@ -318,6 +343,10 @@ private fun CabViewSettingsContent(
             )
             Spacer(modifier = Modifier.height(CabViewSpacing.lg))
         }
+        CabViewLegalObligationsSettingsEntry(
+            visible = showLegalObligationsEntry,
+            onOpenLegalObligations = onOpenLegalObligations,
+        )
         Text(
             text = LegalBridgeNoticeCatalog.SETTINGS_LINE,
             style = MaterialTheme.typography.bodySmall,
@@ -508,6 +537,20 @@ private fun SettingsDisclaimerSection() {
 }
 
 @Composable
+private fun SettingsLegalObligationsEntry(onOpen: () -> Unit) {
+    Text(
+        text = stringResource(R.string.settings_legal_obligations_label),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .padding(vertical = 8.dp)
+            .testTag(PackDownloadTermsNoticeCatalog.SETTINGS_ENTRY_TAG),
+    )
+}
+
+@Composable
 private fun SettingsLicensesEntry(onOpen: () -> Unit) {
     Text(
         text = stringResource(R.string.settings_licenses_label),
@@ -524,6 +567,49 @@ private fun SettingsLicensesEntry(onOpen: () -> Unit) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onBackground,
     )
+}
+
+@Composable
+private fun CabViewLegalObligationsSettingsEntry(
+    visible: Boolean,
+    onOpenLegalObligations: (() -> Unit)?,
+) {
+    if (!visible) return
+    SettingsLegalObligationsEntryCabView(
+        onOpen = {
+            val open = requireNotNull(onOpenLegalObligations) {
+                "Legal obligations entry requires onOpenLegalObligations"
+            }
+            open()
+        },
+    )
+    Spacer(modifier = Modifier.height(CabViewSpacing.lg))
+}
+
+@Composable
+private fun SettingsLegalObligationsEntryCabView(onOpen: () -> Unit) {
+    HorizontalDivider(color = CabViewPalette.Divider)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(CabViewSpacing.listRowMin)
+            .clickable(onClick = onOpen)
+            .testTag(PackDownloadTermsNoticeCatalog.SETTINGS_ENTRY_TAG),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_legal_obligations_label),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    HorizontalDivider(color = CabViewPalette.Divider)
 }
 
 @Composable

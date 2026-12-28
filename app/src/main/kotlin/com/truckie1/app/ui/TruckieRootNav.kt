@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -211,6 +210,11 @@ fun TruckieRootApp(
                             onViewStop = { stopId ->
                                 navController.navigate(TruckieRoutes.viewStop(stopId))
                             },
+                            onOpenLegalObligations = {
+                                navController.navigate(PackDownloadTermsNoticeCatalog.ROUTE) {
+                                    launchSingleTop = true
+                                }
+                            },
                         )
                     } else {
                         RootScrollBody {
@@ -286,6 +290,11 @@ fun TruckieRootApp(
                                     launchSingleTop = true
                                 }
                             },
+                            onOpenLegalObligations = {
+                                navController.navigate(PackDownloadTermsNoticeCatalog.ROUTE) {
+                                    launchSingleTop = true
+                                }
+                            },
                             showTollPreferences = TollsCatalog.shouldShow(app.featureFlags),
                             tollPreferenceStore = app.tollPreferenceStore,
                             tollRoadPack = remember(demoRevision) {
@@ -328,6 +337,11 @@ fun TruckieRootApp(
                             LicenseInventory.loadFromAssets(activity.applicationContext)
                         }
                         LicensesScreen(inventory = inventory)
+                    }
+                }
+                composable(PackDownloadTermsNoticeCatalog.ROUTE) {
+                    RootScrollBody {
+                        LegalObligationsScreen()
                     }
                 }
                 composable(TruckieRoutes.ADD_STOP) {
@@ -439,17 +453,6 @@ fun TruckieRootApp(
                 onRetry = { app.retryAddressPackImport() },
             )
         }
-        AddressPackDownloadNoticeHost(
-            progress = app.addressPackImport,
-            store = app.addressPackDownloadNoticeStore,
-            featureFlags = app.featureFlags,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .padding(bottom = 88.dp)
-                .zIndex(AddressPackDownloadNoticeCatalog.CARD_Z_INDEX),
-        )
     } // Box — status pills float above chrome
 }
 
@@ -462,6 +465,7 @@ private fun rootTitle(baseRoute: String): String = when (baseRoute) {
     TruckieRoutes.DRIVER -> stringResource(R.string.driver_title)
     TruckieRoutes.SETTINGS -> stringResource(R.string.settings)
     TruckieRoutes.LICENSES -> stringResource(R.string.licenses_title)
+    PackDownloadTermsNoticeCatalog.ROUTE -> stringResource(R.string.legal_obligations_title)
     TruckieRoutes.ADD_STOP -> stringResource(R.string.add_stop_title)
     TruckieRoutes.VIEW_STOP -> stringResource(R.string.view_stop_title)
     TruckieRoutes.EDIT_STOP -> stringResource(R.string.edit_stop_title)
@@ -551,6 +555,8 @@ private fun openStartRoute(
 
         TruckieRoutes.LICENSES -> TruckieRoutes.SETTINGS
 
+        PackDownloadTermsNoticeCatalog.ROUTE -> TruckieRoutes.SETTINGS
+
         else -> TruckieRoutes.HOME
     }
     if (TruckieRoutes.baseRoute(navController.currentDestination?.route) != parent) {
@@ -621,11 +627,13 @@ private fun MapHomeRoute(
     demoRevision: Int = 0,
     onNavigatePrimary: (TruckiePrimaryDestination) -> Unit,
     onViewStop: (String) -> Unit = {},
+    onOpenLegalObligations: () -> Unit = {},
 ) {
     MapHomeRouteContent(
         app = app,
         demoRevision = demoRevision,
         onNavigatePrimary = onNavigatePrimary,
         onViewStop = onViewStop,
+        onOpenLegalObligations = onOpenLegalObligations,
     )
 }

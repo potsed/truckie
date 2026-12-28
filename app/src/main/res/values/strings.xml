@@ -57,6 +57,9 @@
     <string name="settings_licenses_label">Licenses</string>
     <string name="settings_licenses_note">Third-party libraries, map data, and attribution.</string>
     <string name="licenses_title">Licenses</string>
+    <!-- One pack download acknowledgment points here (ff_pack_download_terms). -->
+    <string name="settings_legal_obligations_label">Legal obligations</string>
+    <string name="legal_obligations_title">Legal obligations</string>
     <!-- ATNA-197: page shows attribution fields only; no intro commentary. -->
     <string name="licenses_license_line">Licence: %1$s</string>
     <!-- ATNA-113: Valhalla live vs degraded stub PathRouter geometry status. -->

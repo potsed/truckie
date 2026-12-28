@@ -24,8 +24,9 @@ Feature: Victorian DTP / VicRoads height clearances in the AU low-bridges pack
     Then it includes VicRoads Height Clearances
     And the VicRoads entry acknowledges VicRoads as the copyright owner
 
-  Scenario: Victorian pack download shows VicRoads terms
-    Given the AU low-bridges pack has downloaded
-    Then the download notice names VicRoads
-    And the download notice says the data is for personal use
-    And the download notice includes the other VicRoads Height Clearance map terms
+  Scenario: Legal obligations list includes VicRoads terms
+    Given the legal obligations list
+    Then the list names VicRoads
+    And the list says the data is for personal use
+    And the list includes the other VicRoads Height Clearance map terms
+    And a Victorian pack download does not show its own acknowledgment popup

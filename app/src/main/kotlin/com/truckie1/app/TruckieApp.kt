@@ -146,11 +146,11 @@ class TruckieApp : Application() {
     lateinit var legalBridgeNoticeStore: LegalBridgeNoticeStore
         private set
 
-    /** G-NAF address pack download notice (shown once). */
+    /** G-NAF address pack download notice store (card is no longer shown). */
     lateinit var addressPackDownloadNoticeStore: AddressPackDownloadNoticeStore
         private set
 
-    /** Pending download notices for bridge, toll, and address packs. */
+    /** Once-only pack download acknowledgment. */
     lateinit var packDownloadTermsNoticeStore: PackDownloadTermsNoticeStore
         private set
     lateinit var bridgePackRepository: BridgePackRepository

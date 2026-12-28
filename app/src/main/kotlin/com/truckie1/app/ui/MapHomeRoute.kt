@@ -36,6 +36,7 @@ internal fun MapHomeRouteContent(
     demoRevision: Int = 0,
     onNavigatePrimary: (TruckiePrimaryDestination) -> Unit,
     onViewStop: (String) -> Unit = {},
+    onOpenLegalObligations: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val controller = remember(app) {
@@ -284,6 +285,7 @@ internal fun MapHomeRouteContent(
         },
         packDownloadTermsBody = packDownloadTermsNotice.body,
         onDismissPackDownloadTermsNotice = packDownloadTermsNotice.onDismiss,
+        onOpenLegalObligations = onOpenLegalObligations,
         cabViewEnabled = cabViewEnabled,
         featureFlags = app.featureFlags,
         existingRouteCountOnDate = { date ->
@@ -320,24 +322,26 @@ private fun rememberPackDownloadTermsNotice(app: TruckieApp): PackDownloadTermsN
         }
         onDispose { unsubscribe() }
     }
-    val pendingPackDownloads = remember(packDownloadTermsTick) {
-        app.packDownloadTermsNoticeStore.pendingKinds()
+    val pending = remember(packDownloadTermsTick) {
+        app.packDownloadTermsNoticeStore.isPending()
+    }
+    val acknowledged = remember(packDownloadTermsTick) {
+        app.packDownloadTermsNoticeStore.isAcknowledged()
     }
     val showPackDownloadTerms = PackDownloadTermsNoticeCatalog.shouldShow(
         flags = app.featureFlags,
-        pending = pendingPackDownloads,
+        pending = pending,
+        acknowledged = acknowledged,
     )
     val body = if (showPackDownloadTerms) {
-        pendingPackDownloads.firstOrNull()?.let { PackDownloadTermsNoticeCatalog.bodyFor(it) }
+        PackDownloadTermsNoticeCatalog.ACKNOWLEDGMENT_BODY
     } else {
         null
     }
     return PackDownloadTermsNoticeUi(
         body = body,
         onDismiss = {
-            pendingPackDownloads.firstOrNull()?.let { kind ->
-                app.packDownloadTermsNoticeStore.acknowledge(kind)
-            }
+            app.packDownloadTermsNoticeStore.acknowledge()
         },
     )
 }

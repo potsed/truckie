@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Gherkin: features/pack_download_terms.feature — map home shows the download notice.
+ * Gherkin: features/pack_download_terms.feature — map home shows one acknowledgment.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -28,9 +28,9 @@ class PackDownloadTermsNoticeComposeTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun mapHomeShowsPendingBridgeDownloadNoticeAndDismisses() {
+    fun mapHomeShowsOneAcknowledgmentAndCanOpenObligations() {
         var dismissed = false
-        val body = PackDownloadTermsNoticeCatalog.bodyFor(PackDownloadKind.BRIDGE)
+        var openedObligations = false
         composeRule.setContent {
             TruckieTheme(cabViewEnabled = true) {
                 Box(modifier = Modifier.size(390.dp, 780.dp)) {
@@ -39,8 +39,9 @@ class PackDownloadTermsNoticeComposeTest {
                         onSheetValueChange = {},
                         onCreateRoute = {},
                         onAddStop = { _, _, _ -> },
-                        packDownloadTermsBody = body,
+                        packDownloadTermsBody = PackDownloadTermsNoticeCatalog.ACKNOWLEDGMENT_BODY,
                         onDismissPackDownloadTermsNotice = { dismissed = true },
+                        onOpenLegalObligations = { openedObligations = true },
                         cabViewEnabled = true,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -50,7 +51,9 @@ class PackDownloadTermsNoticeComposeTest {
         composeRule.onNodeWithTag(PackDownloadTermsNoticeCatalog.TEST_TAG).assertIsDisplayed()
         composeRule.onNodeWithText(PackDownloadTermsNoticeCatalog.PERSONAL_USE, substring = true)
             .assertIsDisplayed()
-        composeRule.onNodeWithText("VicRoads", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("VicRoads", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithTag(PackDownloadTermsNoticeCatalog.OBLIGATIONS_TEST_TAG).performClick()
+        assertTrue(openedObligations)
         composeRule.onNodeWithTag(PackDownloadTermsNoticeCatalog.DISMISS_TEST_TAG).performClick()
         assertTrue(dismissed)
     }
@@ -73,5 +76,19 @@ class PackDownloadTermsNoticeComposeTest {
             }
         }
         composeRule.onNodeWithTag(PackDownloadTermsNoticeCatalog.TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun legalObligationsScreenShowsTheFullList() {
+        composeRule.setContent {
+            TruckieTheme {
+                LegalObligationsScreen()
+            }
+        }
+        composeRule.onNodeWithTag(PackDownloadTermsNoticeCatalog.OBLIGATIONS_PAGE_TEST_TAG)
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("VicRoads", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("G-NAF", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Linkt", substring = true).assertIsDisplayed()
     }
 }

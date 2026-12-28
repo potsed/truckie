@@ -7,7 +7,7 @@ import com.truckie1.app.ui.PackDownloadKind
 import com.truckie1.app.ui.PackDownloadTermsNoticeCatalog
 import com.truckie1.app.ui.PackDownloadTermsNoticeStore
 
-/** SharedPreferences-backed pending download notices for every pack. */
+/** SharedPreferences-backed once-only pack download acknowledgment. */
 class SharedPackDownloadTermsNoticeStore(
     context: Context,
 ) : PackDownloadTermsNoticeStore {
@@ -16,17 +16,27 @@ class SharedPackDownloadTermsNoticeStore(
     private val listeners = mutableListOf<() -> Unit>()
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    override fun pendingKinds(): List<PackDownloadKind> = PackDownloadKind.entries.filter { prefs.getBoolean(key(it), false) }
+    override fun isPending(): Boolean {
+        if (isAcknowledged()) return false
+        if (prefs.getBoolean(PackDownloadTermsNoticeCatalog.KEY_PENDING, false)) return true
+        return PackDownloadKind.entries.any { prefs.getBoolean(legacyKey(it), false) }
+    }
+
+    override fun isAcknowledged(): Boolean = prefs.getBoolean(PackDownloadTermsNoticeCatalog.KEY_ACKNOWLEDGED, false)
 
     override fun markPending(kind: PackDownloadKind) {
-        if (prefs.getBoolean(key(kind), false)) return
-        prefs.edit().putBoolean(key(kind), true).apply()
+        if (isAcknowledged() || isPending()) return
+        prefs.edit().putBoolean(PackDownloadTermsNoticeCatalog.KEY_PENDING, true).apply()
         notifyListeners()
     }
 
-    override fun acknowledge(kind: PackDownloadKind) {
-        if (!prefs.getBoolean(key(kind), false)) return
-        prefs.edit().putBoolean(key(kind), false).apply()
+    override fun acknowledge() {
+        if (isAcknowledged() && !isPending()) return
+        val editor = prefs.edit()
+            .putBoolean(PackDownloadTermsNoticeCatalog.KEY_ACKNOWLEDGED, true)
+            .putBoolean(PackDownloadTermsNoticeCatalog.KEY_PENDING, false)
+        PackDownloadKind.entries.forEach { editor.putBoolean(legacyKey(it), false) }
+        editor.apply()
         notifyListeners()
     }
 
@@ -44,5 +54,5 @@ class SharedPackDownloadTermsNoticeStore(
         }
     }
 
-    private fun key(kind: PackDownloadKind): String = "pending_${kind.name.lowercase()}"
+    private fun legacyKey(kind: PackDownloadKind): String = "pending_${kind.name.lowercase()}"
 }

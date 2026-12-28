@@ -75,5 +75,6 @@ Client catalog URL:
 
 Licence: CC-BY 4.0 + G-NAF EULA (no bulk mail sending).
 
-Each address pack download shows the Geoscape G-NAF source, personal-use notice,
-and the required G-NAF terms once (`ff_address_pack_download_notice`).
+G-NAF source, personal use, and the required G-NAF terms stay on the one Legal
+obligations list (`ff_pack_download_terms`, `ff_address_pack_download_notice`).
+Address tile downloads do not show their own notice card.

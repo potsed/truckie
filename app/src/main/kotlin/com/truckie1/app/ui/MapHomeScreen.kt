@@ -144,9 +144,10 @@ fun MapHomeScreen(
     /** CabView dismissible legal notice (Navigate, once). */
     showLegalBridgeNotice: Boolean = false,
     onDismissLegalBridgeNotice: () -> Unit = {},
-    /** Pending download notice for the next unacknowledged pack. */
+    /** Once-only download acknowledgment pointing to the legal obligations list. */
     packDownloadTermsBody: String? = null,
     onDismissPackDownloadTermsNotice: () -> Unit = {},
+    onOpenLegalObligations: () -> Unit = {},
     cabViewEnabled: Boolean = false,
     featureFlags: com.truckie1.flags.LocalFeatureFlags? = null,
     existingRouteCountOnDate: (java.time.LocalDate) -> Int = { 0 },
@@ -448,6 +449,7 @@ fun MapHomeScreen(
             PackDownloadTermsNoticeCard(
                 body = packDownloadTermsBody,
                 onDismiss = onDismissPackDownloadTermsNotice,
+                onOpenObligations = onOpenLegalObligations,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()

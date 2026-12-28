@@ -8,13 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Warning
@@ -214,11 +211,12 @@ fun LegalBridgeNoticeCard(
     }
 }
 
-/** Dismissible pack download notice — source, personal use, and source terms. */
+/** Dismissible once-only pack download acknowledgment. */
 @Composable
 fun PackDownloadTermsNoticeCard(
     body: String,
     onDismiss: () -> Unit,
+    onOpenObligations: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -243,12 +241,15 @@ fun PackDownloadTermsNoticeCard(
                     text = body,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(max = 240.dp)
-                        .verticalScroll(rememberScrollState()),
+                    modifier = Modifier.weight(1f),
                 )
             }
+            Spacer(modifier = Modifier.height(12.dp))
+            CabViewSecondaryButton(
+                text = PackDownloadTermsNoticeCatalog.OBLIGATIONS_LABEL,
+                onClick = onOpenObligations,
+                modifier = Modifier.testTag(PackDownloadTermsNoticeCatalog.OBLIGATIONS_TEST_TAG),
+            )
             Spacer(modifier = Modifier.height(12.dp))
             CabViewPrimaryButton(
                 text = PackDownloadTermsNoticeCatalog.UNDERSTAND_LABEL,

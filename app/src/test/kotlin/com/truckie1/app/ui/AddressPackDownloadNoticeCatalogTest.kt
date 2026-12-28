@@ -40,7 +40,7 @@ class AddressPackDownloadNoticeCatalogTest {
     }
 
     @Test
-    fun bodyShowsSourcePersonalUseAndRequiredGnafTerms() {
+    fun gnafTermsStayOnTheObligationsList() {
         val body = AddressPackDownloadNoticeCatalog.BODY
         assertTrue(body.contains("Geoscape G-NAF"))
         assertTrue(body.contains("personal use"))
@@ -63,7 +63,7 @@ class AddressPackDownloadNoticeCatalogTest {
         assertTrue(body.contains("as-is"))
         assertTrue(body.contains("sending of mail"))
         assertTrue(body.contains("Australian Privacy Principles"))
-        assertEquals("I understand", AddressPackDownloadNoticeCatalog.UNDERSTAND_LABEL)
+        assertTrue(PackDownloadTermsNoticeCatalog.OBLIGATIONS_BODY.contains(body))
         assertTrue(CabViewCopyAudit.assertCleanCabViewCopy(body))
     }
 
@@ -78,32 +78,17 @@ class AddressPackDownloadNoticeCatalogTest {
     }
 
     @Test
-    fun cardShowsOnceWhileDownloadRunsThenStaysDismissed() {
+    fun addressDownloadNeverShowsASeparateNoticeCard() {
         val flags = LocalFeatureFlags(
             mapOf(
                 FlagKeys.ADDRESS_PACK_DOWNLOAD_NOTICE to true,
                 FlagKeys.OWNED_ADDRESS_PACK to true,
             ),
         )
-        assertTrue(
+        assertFalse(
             AddressPackDownloadNoticeCatalog.shouldShowCard(
                 flags = flags,
                 downloadRunning = true,
-                noticePending = false,
-                dismissed = false,
-            ),
-        )
-        assertTrue(
-            AddressPackDownloadNoticeCatalog.nextNoticePending(
-                previouslyPending = false,
-                downloadRunning = true,
-                dismissed = false,
-            ),
-        )
-        assertTrue(
-            AddressPackDownloadNoticeCatalog.shouldShowCard(
-                flags = flags,
-                downloadRunning = false,
                 noticePending = true,
                 dismissed = false,
             ),
@@ -112,14 +97,6 @@ class AddressPackDownloadNoticeCatalogTest {
         assertFalse(store.isDismissed())
         store.dismiss()
         assertTrue(store.isDismissed())
-        assertFalse(
-            AddressPackDownloadNoticeCatalog.shouldShowCard(
-                flags = flags,
-                downloadRunning = true,
-                noticePending = true,
-                dismissed = true,
-            ),
-        )
     }
 
     @Test
