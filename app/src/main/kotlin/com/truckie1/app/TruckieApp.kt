@@ -482,6 +482,9 @@ class TruckieApp : Application() {
             FlagKeys.VEHICLE_ELECTRONIC_TOLL_TAG,
             ElectronicTollTagCatalog.DEFAULT_ENABLED,
         )
+        // Vehicle definition fields — defaults on. Removes the Mass (t) input.
+        com.truckie1.app.profiles.VehicleDefinitionCatalog.seedDefault(featureFlags)
+        com.truckie1.app.profiles.ManufacturerFluidDataset.seedDefault(featureFlags)
         // ATNA-96 / ATNA-116 + Project Butter: seed disclaimer + Licenses
         // (seedIfAbsent — no DataStore force-write every cold start).
         StartupDeferCatalog.seedStructuralDefaults(featureFlags)

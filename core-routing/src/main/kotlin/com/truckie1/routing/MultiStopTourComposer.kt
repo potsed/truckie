@@ -95,9 +95,15 @@ class MultiStopTourComposer(
         val blockers = mutableListOf<String>()
 
         for (ordered in candidateOrders(stops)) {
-            if (OnBoardMass.exceedsGvm(tareT = vehicle.tareT, gvmT = vehicle.gvmT, stops = ordered)) {
-                val peak = OnBoardMass.peakOperatingMassT(vehicle.tareT, ordered)
-                blockers += "On-board mass ${"%.2f".format(peak)} t exceeds GVM ${vehicle.gvmT} t"
+            if (
+                OnBoardMass.exceedsGvm(
+                    baselineT = vehicle.routingBaselineT,
+                    gvmT = vehicle.gvmT,
+                    stops = ordered,
+                )
+            ) {
+                val peak = OnBoardMass.peakOperatingMassT(vehicle.routingBaselineT, ordered)
+                blockers += "On-board weight ${"%.3f".format(peak)} t exceeds GVM ${vehicle.gvmT} t"
                 continue
             }
 
@@ -106,7 +112,7 @@ class MultiStopTourComposer(
                 stops = ordered,
                 bufferM = bufferM,
             )
-            val requiredMass = OnBoardMass.peakOperatingMassT(vehicle.tareT, ordered)
+            val requiredMass = OnBoardMass.peakOperatingMassT(vehicle.routingBaselineT, ordered)
             val modelPrefs = preferences.copy(
                 tollPreference = tollPreference,
                 optimizeMode = legacyMode,
@@ -121,6 +127,7 @@ class MultiStopTourComposer(
 
             when (val composed = composeTour(ordered, model, vehicle.heightM, bufferM)) {
                 is TourCompose.Blocked -> blockers += composed.reason
+
                 is TourCompose.Ok -> {
                     val candidate = OptimizeResult.Ok(
                         orderedStops = ordered,
@@ -164,10 +171,10 @@ class MultiStopTourComposer(
                 reason = "All stops need verified coordinates before PathRouter composition",
             )
         }
-        if (OnBoardMass.exceedsGvm(tareT = vehicle.tareT, gvmT = vehicle.gvmT, stops = stops)) {
-            val peak = OnBoardMass.peakOperatingMassT(vehicle.tareT, stops)
+        if (OnBoardMass.exceedsGvm(baselineT = vehicle.routingBaselineT, gvmT = vehicle.gvmT, stops = stops)) {
+            val peak = OnBoardMass.peakOperatingMassT(vehicle.routingBaselineT, stops)
             return OptimizeResult.Blocked(
-                reason = "On-board mass ${"%.2f".format(peak)} t exceeds GVM ${vehicle.gvmT} t",
+                reason = "On-board weight ${"%.3f".format(peak)} t exceeds GVM ${vehicle.gvmT} t",
             )
         }
         val requiredClearance = ClearanceCalculator.maxEffectiveHeightAlongTripM(
@@ -175,7 +182,7 @@ class MultiStopTourComposer(
             stops = stops,
             bufferM = bufferM,
         )
-        val requiredMass = OnBoardMass.peakOperatingMassT(vehicle.tareT, stops)
+        val requiredMass = OnBoardMass.peakOperatingMassT(vehicle.routingBaselineT, stops)
         val legacyMode = goals.asLegacyMode() ?: mode
         val modelPrefs = preferences.copy(
             tollPreference = tollPreference,
@@ -190,6 +197,7 @@ class MultiStopTourComposer(
         )
         return when (val composed = composeTour(stops, model, vehicle.heightM, bufferM)) {
             is TourCompose.Blocked -> OptimizeResult.Blocked(composed.reason)
+
             is TourCompose.Ok -> OptimizeResult.Ok(
                 orderedStops = stops,
                 route = composed.route,
@@ -221,6 +229,7 @@ class MultiStopTourComposer(
                 )
             ) {
                 is PathResult.Blocked -> TourCompose.Blocked(leg.reason)
+
                 is PathResult.Ok -> TourCompose.Ok(
                     route = RouteCandidate(
                         id = leg.path.id,
@@ -254,6 +263,7 @@ class MultiStopTourComposer(
                 )
             ) {
                 is PathResult.Blocked -> return TourCompose.Blocked(leg.reason)
+
                 is PathResult.Ok -> {
                     if (allPoints.isEmpty()) {
                         allPoints += leg.path.points
@@ -319,8 +329,7 @@ class MultiStopTourComposer(
         )
     }
 
-    private fun usesLiveNativeOptimized(): Boolean =
-        valhallaOptimized && optimizedTourRouter != null
+    private fun usesLiveNativeOptimized(): Boolean = valhallaOptimized && optimizedTourRouter != null
 
     /**
      * Live Valhalla Optimise only (ATNA-124 / ATNA-125 / ATNA-127).
@@ -344,12 +353,18 @@ class MultiStopTourComposer(
             )
         }
 
+        if (OnBoardMass.exceedsGvm(baselineT = vehicle.routingBaselineT, gvmT = vehicle.gvmT, stops = stops)) {
+            val peak = OnBoardMass.peakOperatingMassT(vehicle.routingBaselineT, stops)
+            return OptimizeResult.Blocked(
+                reason = "On-board weight ${"%.3f".format(peak)} t exceeds GVM ${vehicle.gvmT} t",
+            )
+        }
         val requiredClearance = ClearanceCalculator.maxEffectiveHeightAlongTripM(
             vehicleHeightM = vehicle.heightM,
             stops = stops,
             bufferM = bufferM,
         )
-        val requiredMass = OnBoardMass.peakOperatingMassT(vehicle.tareT, stops)
+        val requiredMass = OnBoardMass.peakOperatingMassT(vehicle.routingBaselineT, stops)
         val modelPrefs = preferences.copy(
             tollPreference = tollPreference,
             optimizeMode = legacyMode,
@@ -397,17 +412,19 @@ class MultiStopTourComposer(
         return when (val result = optimized) {
             is OptimizedTourResult.Blocked ->
                 OptimizeResult.Blocked(result.reason)
+
             is OptimizedTourResult.Ok -> {
                 val ordered = result.orderedOriginalIndices.map { stops[it] }
-                if (OnBoardMass.exceedsGvm(
-                        tareT = vehicle.tareT,
+                if (
+                    OnBoardMass.exceedsGvm(
+                        baselineT = vehicle.routingBaselineT,
                         gvmT = vehicle.gvmT,
                         stops = ordered,
                     )
                 ) {
-                    val peak = OnBoardMass.peakOperatingMassT(vehicle.tareT, ordered)
+                    val peak = OnBoardMass.peakOperatingMassT(vehicle.routingBaselineT, ordered)
                     return OptimizeResult.Blocked(
-                        reason = "On-board mass ${"%.2f".format(peak)} t exceeds " +
+                        reason = "On-board weight ${"%.3f".format(peak)} t exceeds " +
                             "GVM ${vehicle.gvmT} t after Valhalla reorder",
                     )
                 }
@@ -430,6 +447,7 @@ class MultiStopTourComposer(
                         )
                     ) {
                         is TourCompose.Blocked -> OptimizeResult.Blocked(composed.reason)
+
                         is TourCompose.Ok -> OptimizeResult.Ok(
                             orderedStops = ordered,
                             route = composed.route,
@@ -456,22 +474,19 @@ class MultiStopTourComposer(
         }
     }
 
-    private fun estimateCostCents(durationSeconds: Long): Long =
-        (durationSeconds / 10L).coerceAtLeast(1L)
+    private fun estimateCostCents(durationSeconds: Long): Long = (durationSeconds / 10L).coerceAtLeast(1L)
 
     /** Intentional stop coords — delivery near a structure is not through under-passage. */
-    private fun stopPoints(ordered: List<TripStop>): List<LatLngPoint> =
-        ordered.mapNotNull { stop ->
-            val lat = stop.latitude ?: return@mapNotNull null
-            val lng = stop.longitude ?: return@mapNotNull null
-            LatLngPoint(lat, lng)
-        }
+    private fun stopPoints(ordered: List<TripStop>): List<LatLngPoint> = ordered.mapNotNull { stop ->
+        val lat = stop.latitude ?: return@mapNotNull null
+        val lng = stop.longitude ?: return@mapNotNull null
+        LatLngPoint(lat, lng)
+    }
 
-    private fun candidateOrders(stops: List<TripStop>): List<List<TripStop>> =
-        TourCandidateOrders.candidates(
-            stops = stops,
-            anchorDestination = geographicTourOrder,
-        )
+    private fun candidateOrders(stops: List<TripStop>): List<List<TripStop>> = TourCandidateOrders.candidates(
+        stops = stops,
+        anchorDestination = geographicTourOrder,
+    )
 
     private fun TripStop.asEndpoint(): RouteEndpoint = RouteEndpoint(
         addressLabel = addressLabel,

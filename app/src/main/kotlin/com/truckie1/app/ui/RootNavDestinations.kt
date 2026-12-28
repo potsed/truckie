@@ -15,7 +15,11 @@ import com.truckie1.app.AndroidAutoGate
 import com.truckie1.app.R
 import com.truckie1.app.TruckieApp
 import com.truckie1.app.profiles.HomeVehicleSummary
+import com.truckie1.app.profiles.ManufacturerFluidDataset
+import com.truckie1.app.profiles.VehicleDefinitionCatalog
+import com.truckie1.app.profiles.VehicleDefinitionFormParser
 import com.truckie1.app.profiles.VehicleFormParser
+import com.truckie1.app.profiles.toForm
 import com.truckie1.app.routing.ActiveTourPath
 import com.truckie1.app.routing.GeographicTourOrderCatalog
 import com.truckie1.app.routing.ValhallaOptimizedCatalog
@@ -535,13 +539,29 @@ internal fun VehicleEditRoute(
     val context = LocalContext.current
     val resources = LocalResources.current
     val showTollTagSerial = ElectronicTollTagCatalog.isEnabled(app.featureFlags)
+    val showDefinition = VehicleDefinitionCatalog.isEnabled(app.featureFlags)
+    val manufacturerFluids = showDefinition && ManufacturerFluidDataset.isEnabled(app.featureFlags)
     var form by remember {
         val existing = existingRego?.let { app.vehicleProfiles.findByRego(it) }
+        val initial = existing?.toEditFormState(
+            regoEnabled = false,
+            showElectronicTollTagSerial = showTollTagSerial,
+            showVehicleDefinitionFields = showDefinition,
+        ) ?: VehicleEditFormState(
+            showElectronicTollTagSerial = showTollTagSerial,
+            showVehicleDefinitionFields = showDefinition,
+            roofAccessoryOffsetM = if (showDefinition) "0" else "",
+            networkScheme = if (showDefinition) "GENERAL_ACCESS" else "",
+        )
         mutableStateOf(
-            existing?.toEditFormState(
-                regoEnabled = false,
-                showElectronicTollTagSerial = showTollTagSerial,
-            ) ?: VehicleEditFormState(showElectronicTollTagSerial = showTollTagSerial),
+            if (manufacturerFluids) {
+                ManufacturerFluidAutofill.refresh(
+                    initial.copy(manufacturerFluids = ManufacturerFluidState(enabled = true)),
+                    ManufacturerFluidDataset.load(context),
+                )
+            } else {
+                initial
+            },
         )
     }
 
@@ -549,36 +569,16 @@ internal fun VehicleEditRoute(
         state = form,
         onChange = { form = it },
         onSave = {
-            when (
-                val result = VehicleFormParser.parse(
-                    VehicleFormParser.Input(
-                        rego = form.rego,
-                        nickname = form.nickname,
-                        vehicleType = form.vehicleType,
-                        make = form.make,
-                        model = form.model,
-                        year = form.year,
-                        heightM = form.heightM,
-                        widthM = form.widthM,
-                        lengthM = form.lengthM,
-                        massT = form.massT,
-                        tareT = form.tareT,
-                        gvmT = form.gvmT,
-                        gcmT = form.gcmT,
-                        axles = form.axles,
-                        networkClass = form.networkClass,
-                        electronicTollTagSerial = form.electronicTollTagSerial,
-                    ),
-                )
-            ) {
+            val saveResult = parseVehicleEditSave(form, showDefinition)
+            when (saveResult) {
                 is VehicleFormParser.Result.Err ->
-                    Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, saveResult.message, Toast.LENGTH_SHORT).show()
 
                 is VehicleFormParser.Result.Ok -> {
-                    app.vehicleProfiles.save(result.vehicle)
+                    app.vehicleProfiles.save(saveResult.vehicle)
                     Toast.makeText(
                         context,
-                        resources.getString(R.string.saved_vehicle, result.vehicle.rego),
+                        resources.getString(R.string.saved_vehicle, saveResult.vehicle.rego),
                         Toast.LENGTH_SHORT,
                     ).show()
                     onSaved()
@@ -588,9 +588,53 @@ internal fun VehicleEditRoute(
     )
 }
 
+internal fun parseVehicleEditSave(
+    form: VehicleEditFormState,
+    showDefinition: Boolean,
+    currentYear: Int = java.time.Year.now().value,
+): VehicleFormParser.Result {
+    if (showDefinition) {
+        return when (
+            val parsed = VehicleDefinitionFormParser.parse(
+                form.toDefinitionInput(),
+                currentYear = currentYear,
+                existingMassT = form.existingMassT,
+                existingTareT = form.existingTareT,
+            )
+        ) {
+            is VehicleDefinitionFormParser.Result.Err ->
+                VehicleFormParser.Result.Err(parsed.message)
+
+            is VehicleDefinitionFormParser.Result.Ok ->
+                VehicleFormParser.Result.Ok(parsed.vehicle)
+        }
+    }
+    return VehicleFormParser.parse(
+        VehicleFormParser.Input(
+            rego = form.rego,
+            nickname = form.nickname,
+            vehicleType = form.vehicleType,
+            make = form.make,
+            model = form.model,
+            year = form.year,
+            heightM = form.heightM,
+            widthM = form.widthM,
+            lengthM = form.lengthM,
+            massT = form.massT,
+            tareT = form.tareT,
+            gvmT = form.gvmT,
+            gcmT = form.gcmT,
+            axles = form.axles,
+            networkClass = form.networkClass,
+            electronicTollTagSerial = form.electronicTollTagSerial,
+        ),
+    )
+}
+
 internal fun Vehicle.toEditFormState(
     regoEnabled: Boolean,
     showElectronicTollTagSerial: Boolean = true,
+    showVehicleDefinitionFields: Boolean = false,
 ): VehicleEditFormState = VehicleEditFormState(
     rego = rego,
     nickname = nickname,
@@ -598,16 +642,77 @@ internal fun Vehicle.toEditFormState(
     make = make,
     model = model,
     year = year.toString(),
-    heightM = heightM.toString(),
+    heightM = if (showVehicleDefinitionFields) unladenHeightM.toString() else heightM.toString(),
     widthM = widthM.toString(),
     lengthM = lengthM.toString(),
     massT = massT.toString(),
-    tareT = tareT.toString(),
+    tareT = if (showVehicleDefinitionFields) {
+        tareEnteredT?.toString() ?: if (kerbWeightT == null) tareT.toString() else ""
+    } else {
+        tareT.toString()
+    },
     gvmT = gvmT.toString(),
-    gcmT = gcmT.toString(),
+    gcmT = if (showVehicleDefinitionFields) {
+        (gcmEnteredT ?: gcmT).toString()
+    } else {
+        gcmT.toString()
+    },
     axles = axleCount.toString(),
     networkClass = networkClass.orEmpty(),
     electronicTollTagSerial = electronicTollTagSerial.orEmpty(),
     showElectronicTollTagSerial = showElectronicTollTagSerial,
     regoEnabled = regoEnabled,
+    showVehicleDefinitionFields = showVehicleDefinitionFields,
+    unladenHeightM = unladenHeightM.toString(),
+    kerbWeightT = kerbWeightT?.toString().orEmpty(),
+    presetId = presetId.orEmpty(),
+    myCode = myCode.orEmpty(),
+    vin = vin.orEmpty(),
+    bodyType = bodyType.orEmpty(),
+    roofAccessoryOffsetM = roofAccessoryOffsetM.toString(),
+    wheelbaseM = wheelbaseM?.toString().orEmpty(),
+    rearOverhangM = rearOverhangM?.toString().orEmpty(),
+    brakedTowingT = brakedTowingT?.toString().orEmpty(),
+    maxTowballT = maxTowballT?.toString().orEmpty(),
+    maxSingleAxleLoadT = maxSingleAxleLoadT?.toString().orEmpty(),
+    sundriesAllowanceT = sundriesAllowanceT?.toString().orEmpty(),
+    fluids = fluids.toForm(),
+    networkScheme = (networkScheme ?: networkClass).orEmpty(),
+    isHazmat = isHazmat,
+    hardwareUnitId = hardwareUnitId.orEmpty(),
+    existingMassT = massT,
+    existingTareT = tareT,
+)
+
+internal fun VehicleEditFormState.toDefinitionInput(): VehicleDefinitionFormParser.Input = VehicleDefinitionFormParser.Input(
+    rego = rego,
+    nickname = nickname,
+    vehicleType = vehicleType,
+    make = make,
+    model = model,
+    year = year,
+    unladenHeightM = unladenHeightM.ifBlank { heightM },
+    widthM = widthM,
+    lengthM = lengthM,
+    kerbWeightT = kerbWeightT,
+    gvmT = gvmT,
+    axleCount = axles,
+    presetId = presetId,
+    myCode = myCode,
+    vin = vin,
+    bodyType = bodyType,
+    roofAccessoryOffsetM = roofAccessoryOffsetM,
+    wheelbaseM = wheelbaseM,
+    rearOverhangM = rearOverhangM,
+    gcmT = gcmT,
+    brakedTowingT = brakedTowingT,
+    maxTowballT = maxTowballT,
+    maxSingleAxleLoadT = maxSingleAxleLoadT,
+    sundriesAllowanceT = sundriesAllowanceT,
+    fluids = fluids,
+    tareT = tareT,
+    networkScheme = networkScheme.ifBlank { networkClass },
+    isHazmat = isHazmat,
+    hardwareUnitId = hardwareUnitId,
+    electronicTollTagSerial = electronicTollTagSerial,
 )

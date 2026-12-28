@@ -13,7 +13,7 @@ AU-first (QLD/Brisbane), expandable. Product UI term: **Vehicle** (not Truck).
 | Map | MapLibre Native Android (`:core-maps` + `:app` map home, `ff_map_home`) |
 | Routing | Valhalla PathRouter (`:core-routing`); interim hosted Valhalla, later self-hosted/offline tiles |
 | Flags | Local feature-flag facade (`:core-flags`); durable overrides via Preferences DataStore (`FeatureFlagStore`, ATNA-93) |
-| Profiles | Room by rego (`ff_vehicle_profiles`); make/model/year, H/W/L, mass/TARE/GVM/GCM, axles, network |
+| Profiles | Room by rego (`ff_vehicle_profiles`); definition fields (`ff_vehicle_definition_fields`): kerb weight with full fuel and fluids, plus sundries, as the legal baseline. Optional tare, GVM, optional GCM. See `docs/vehicle-definition-fields.md` |
 | Trips | In-memory stop list (`ff_multi_stop`); cargo pick-up/drop-off (`ff_stop_cargo`); optimize Fastest/Cheapest (`ff_route_optimize`) |
 | minSdk | **24** (Compose Material3 1.5 / BOM 2026.11; Android Auto gated in code) |
 

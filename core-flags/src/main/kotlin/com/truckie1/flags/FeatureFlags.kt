@@ -472,6 +472,17 @@ object FlagKeys {
      * See features/cancel_pack_downloads.feature.
      */
     const val CANCEL_PACK_DOWNLOADS = "ff_cancel_pack_downloads"
+
+    /**
+     * Vehicle definition fields. Defaults on. Removes the unclear Mass (t)
+     * input. Kerb weight with full fuel and fluids, plus sundries, is the
+     * legal baseline. Flag off keeps the previous form.
+     * See features/vehicle_definition_fields.feature.
+     */
+    const val VEHICLE_DEFINITION_FIELDS = "ff_vehicle_definition_fields"
+
+    /** Offline manufacturer fluid data for the vehicle definition form. */
+    const val MANUFACTURER_FLUID_DATA = "ff_manufacturer_fluid_data"
 }
 
 /**

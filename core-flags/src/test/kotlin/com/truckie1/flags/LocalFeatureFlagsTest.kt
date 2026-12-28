@@ -530,4 +530,13 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.CANCEL_PACK_DOWNLOADS, true)
         assertTrue(flags.isEnabled(FlagKeys.CANCEL_PACK_DOWNLOADS))
     }
+
+    @Test
+    fun vehicleDefinitionFieldsFlagKey() {
+        assertTrue(FlagKeys.VEHICLE_DEFINITION_FIELDS == "ff_vehicle_definition_fields")
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.VEHICLE_DEFINITION_FIELDS))
+        flags.setEnabled(FlagKeys.VEHICLE_DEFINITION_FIELDS, true)
+        assertTrue(flags.isEnabled(FlagKeys.VEHICLE_DEFINITION_FIELDS))
+    }
 }

@@ -33,7 +33,7 @@ class VehicleDatabaseMigrationTest {
         assertFalse(RoomRoutePersistCatalog.destructiveMigrationIsSoleStory)
         assertFalse(RoomRoutePersistCatalog.productionAllowsMainThreadQueries)
         assertTrue(RoomRoutePersistCatalog.exportSchemaEnabled)
-        assertEquals(5, VehicleDatabase.VERSION)
+        assertEquals(6, VehicleDatabase.VERSION)
     }
 
     @Test
@@ -112,6 +112,7 @@ class VehicleDatabaseMigrationTest {
                 VehicleDatabase.MIGRATION_2_3,
                 VehicleDatabase.MIGRATION_3_4,
                 VehicleDatabase.MIGRATION_4_5,
+                VehicleDatabase.MIGRATION_5_6,
             )
             .build()
 
@@ -217,7 +218,7 @@ class VehicleDatabaseMigrationTest {
         FrameworkSQLiteOpenHelperFactory().create(config).writableDatabase.close()
 
         val roomDb = Room.databaseBuilder(context, VehicleDatabase::class.java, dbName)
-            .addMigrations(VehicleDatabase.MIGRATION_4_5)
+            .addMigrations(VehicleDatabase.MIGRATION_4_5, VehicleDatabase.MIGRATION_5_6)
             .build()
 
         try {
@@ -236,6 +237,99 @@ class VehicleDatabaseMigrationTest {
                 }
             }
             assertTrue(columns.contains("vehicleRego"))
+        } finally {
+            roomDb.close()
+            context.deleteDatabase(dbName)
+        }
+    }
+
+    @Test
+    fun migration5to6KeepsSavedVehicleMassAndAddsDefinitionColumns() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val dbName = "truckie-migrate-5-6.db"
+        context.deleteDatabase(dbName)
+
+        val config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(dbName)
+            .callback(object : SupportSQLiteOpenHelper.Callback(5) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS `vehicles` (
+                            `rego` TEXT NOT NULL,
+                            `nickname` TEXT NOT NULL,
+                            `vehicleType` TEXT NOT NULL,
+                            `make` TEXT NOT NULL,
+                            `model` TEXT NOT NULL,
+                            `year` INTEGER NOT NULL,
+                            `heightM` REAL NOT NULL,
+                            `widthM` REAL NOT NULL,
+                            `lengthM` REAL NOT NULL,
+                            `massT` REAL NOT NULL,
+                            `tareT` REAL NOT NULL,
+                            `gvmT` REAL NOT NULL,
+                            `gcmT` REAL NOT NULL,
+                            `axleCount` INTEGER NOT NULL,
+                            `networkClass` TEXT,
+                            `notes` TEXT,
+                            `electronicTollTagSerial` TEXT,
+                            PRIMARY KEY(`rego`)
+                        )
+                        """.trimIndent(),
+                    )
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS `active_vehicle` (
+                            `id` INTEGER NOT NULL,
+                            `rego` TEXT NOT NULL,
+                            PRIMARY KEY(`id`)
+                        )
+                        """.trimIndent(),
+                    )
+                    createRouteTablesV2(db)
+                    db.execSQL("ALTER TABLE `routes` ADD COLUMN `vehicleRego` TEXT")
+                    db.execSQL(
+                        """
+                        INSERT INTO `vehicles` (
+                            rego, nickname, vehicleType, make, model, year,
+                            heightM, widthM, lengthM, massT, tareT, gvmT, gcmT,
+                            axleCount, networkClass, notes, electronicTollTagSerial
+                        ) VALUES (
+                            'ABC123', 'Blue rigid', 'Rigid', 'Volvo', 'FM', 2019,
+                            3.0, 2.5, 12.5, 22.5, 8.5, 26.0, 42.5,
+                            3, 'GML', NULL, NULL
+                        )
+                        """.trimIndent(),
+                    )
+                }
+
+                override fun onUpgrade(
+                    db: SupportSQLiteDatabase,
+                    oldVersion: Int,
+                    newVersion: Int,
+                ) = Unit
+            })
+            .build()
+
+        FrameworkSQLiteOpenHelperFactory().create(config).writableDatabase.close()
+
+        val roomDb = Room.databaseBuilder(context, VehicleDatabase::class.java, dbName)
+            .addMigrations(VehicleDatabase.MIGRATION_5_6)
+            .build()
+
+        try {
+            val vehicles = RoomVehicleProfileRepository(roomDb.vehicleDao())
+            val vehicle = vehicles.findByRego("ABC123")!!
+            assertEquals(22.5, vehicle.massT, 0.0)
+            assertEquals(8.5, vehicle.tareT, 0.0)
+            assertEquals(26.0, vehicle.gvmT, 0.0)
+            assertEquals(42.5, vehicle.gcmT, 0.0)
+            assertEquals(3.0, vehicle.heightM, 0.0)
+            assertEquals(3.0, vehicle.unladenHeightM, 0.0)
+            assertNull(vehicle.kerbWeightT)
+            assertNull(vehicle.sundriesAllowanceT)
+            assertNull(vehicle.fluids.fuelCapacityL)
+            assertEquals(8.5, vehicle.routingBaselineT, 0.0)
         } finally {
             roomDb.close()
             context.deleteDatabase(dbName)
@@ -315,7 +409,11 @@ class VehicleDatabaseMigrationTest {
         FrameworkSQLiteOpenHelperFactory().create(config).writableDatabase.close()
 
         val roomDb = Room.databaseBuilder(context, VehicleDatabase::class.java, dbName)
-            .addMigrations(VehicleDatabase.MIGRATION_3_4, VehicleDatabase.MIGRATION_4_5)
+            .addMigrations(
+                VehicleDatabase.MIGRATION_3_4,
+                VehicleDatabase.MIGRATION_4_5,
+                VehicleDatabase.MIGRATION_5_6,
+            )
             .build()
 
         try {

@@ -1,6 +1,7 @@
 package com.truckie1.app.profiles
 
 import com.truckie1.profiles.Vehicle
+import com.truckie1.profiles.VehicleFluids
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -64,5 +65,28 @@ class VehicleEntityMapperTest {
         )
         assertNull(domain.toEntity().electronicTollTagSerial)
         assertNull(domain.toEntity().toDomain().electronicTollTagSerial)
+    }
+
+    @Test
+    fun roundTripsFluidCapacities() {
+        val domain = Vehicle(
+            rego = "XYZ999",
+            nickname = "Van",
+            vehicleType = "Van",
+            make = "Ford",
+            model = "Transit",
+            year = 2024,
+            heightM = 2.1,
+            widthM = 2.0,
+            lengthM = 5.5,
+            massT = 2.2,
+            tareT = 2.0,
+            gvmT = 3.2,
+            gcmT = 5.0,
+            fluids = VehicleFluids(fuelCapacityL = 70.0, fuelSpec = "Diesel"),
+        )
+        val back = domain.toEntity().toDomain()
+        assertEquals(70.0, back.fluids.fuelCapacityL!!, 0.0)
+        assertEquals("Diesel", back.fluids.fuelSpec)
     }
 }
