@@ -52,6 +52,7 @@ internal fun MapHomeRouteContent(
             },
             clearanceBufferM = { app.clearanceBufferM },
             activeVehicleRego = { app.vehicleProfiles.activeRego },
+            disallowedTollRoads = { app.tollRoadSelection.effectiveDisallowedRoads() },
         )
     }
     // Force recomposition when controller mutates (plain vars, not Snapshot state).
@@ -90,6 +91,11 @@ internal fun MapHomeRouteContent(
         app.vehicleProfiles.activeRego?.let { app.vehicleProfiles.findByRego(it) }
     }
     val routingScope = rememberCoroutineScope()
+    val composer = app.routeOptimizer
+    val disallowedTollRoads = composer.disallowedTollRoadIds
+    LaunchedEffect(controller, disallowedTollRoads) {
+        if (controller.refreshTollSelection(composer)) bump()
+    }
     val displayPathPoints = MapRoutePolylineState.rememberDisplayPoints(
         flags = app.featureFlags,
         mapHomeEnabled = true,
@@ -97,7 +103,7 @@ internal fun MapHomeRouteContent(
         vehicle = activeVehicle,
         bufferM = app.clearanceBufferM,
         pathRouter = app.pathRouter(),
-        composer = app.routeOptimizer,
+        composer = composer,
         session = app.mapRoutePolylineSession,
         navigatePathPoints = controller.navigatePathPoints,
         showRoutePolyline = showRoutePolyline,

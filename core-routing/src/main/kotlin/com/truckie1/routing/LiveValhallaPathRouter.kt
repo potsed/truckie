@@ -1,15 +1,15 @@
 package com.truckie1.routing
 
 import com.truckie1.trips.RouteEndpoint
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URI
 import kotlin.math.roundToLong
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * Live Valhalla HTTP PathRouter (ATNA-113) + native optimized tour (ATNA-124).
@@ -29,7 +29,9 @@ class LiveValhallaPathRouter(
     private val httpClient: (url: String, body: String, bearerToken: String?) -> String =
         ::defaultHttpClient,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : PathRouter, OptimizedTourRouter {
+    private val tollRoadExclusionSource: TollRoadExclusionSource? = null,
+) : PathRouter,
+    OptimizedTourRouter {
 
     override suspend fun path(
         start: RouteEndpoint,
@@ -39,17 +41,15 @@ class LiveValhallaPathRouter(
         avoidUnderBridges: List<RoutingBridgeConstraint>,
     ): PathResult = withContext(ioDispatcher) {
         val model = customModel ?: TruckRoutingModel.default(preferences = preferences)
-        val body = buildRouteRequestBody(start, end, model, avoidUnderBridges)
-        val url = baseUrl.trimEnd('/') + "/route"
-        val raw = try {
-            httpClient(url, body, apiKey?.trim()?.ifEmpty { null })
-        } catch (e: Exception) {
-            return@withContext PathResult.Blocked(reason = "Valhalla request failed: ${e.message}")
-        }
-        when (val parsed = parseTripResponse(raw, preferences, model.toRequestSnippet())) {
-            is PathResult.Ok -> parsed
-            is PathResult.Blocked -> parsed
-        }
+        execute(
+            url = baseUrl.trimEnd('/') + "/route",
+            model = model,
+            failurePrefix = "Valhalla request failed",
+            build = { tolls -> buildRouteRequestBody(start, end, model, avoidUnderBridges, tolls) },
+            parse = { raw -> parseTripResponse(raw, preferences, model.toRequestSnippet()) },
+            pathOf = { (it as? PathResult.Ok)?.path },
+            blocked = { PathResult.Blocked(reason = it) },
+        )
     }
 
     override suspend fun optimizedTour(
@@ -71,16 +71,67 @@ class LiveValhallaPathRouter(
             )
         }
         val model = customModel ?: TruckRoutingModel.default(preferences = preferences)
-        val body = buildOptimizedRequestBody(locations, model, avoidUnderBridges)
-        val url = baseUrl.trimEnd('/') + "/optimized_route"
-        val raw = try {
-            httpClient(url, body, apiKey?.trim()?.ifEmpty { null })
-        } catch (e: Exception) {
-            return@withContext OptimizedTourResult.Blocked(
-                reason = "Valhalla optimized_route failed: ${e.message}",
-            )
+        execute(
+            url = baseUrl.trimEnd('/') + "/optimized_route",
+            model = model,
+            failurePrefix = "Valhalla optimized_route failed",
+            build = { tolls -> buildOptimizedRequestBody(locations, model, avoidUnderBridges, tolls) },
+            parse = { raw -> parseOptimizedResponse(raw, preferences, model.toRequestSnippet(), locations.size) },
+            pathOf = { (it as? OptimizedTourResult.Ok)?.path },
+            blocked = { OptimizedTourResult.Blocked(reason = it) },
+        )
+    }
+
+    /**
+     * Sends all disallowed toll locations when they fit Valhalla's limit.
+     * For larger packs, excludes only the disallowed roads encountered by the route.
+     */
+    @Suppress("LongParameterList")
+    private fun <T> execute(
+        url: String,
+        model: TruckRoutingModel,
+        failurePrefix: String,
+        build: (List<LatLngPoint>) -> String,
+        parse: (String) -> T,
+        pathOf: (T) -> RoutePath?,
+        blocked: (String) -> T,
+    ): T {
+        val ids = ValhallaTollExclusions.activeIds(model.preferences)
+        val exclusions = try {
+            if (ids.isEmpty()) {
+                emptyList()
+            } else {
+                val source = tollRoadExclusionSource
+                    ?: throw TollRoadExclusionException("Toll road data is unavailable")
+                source.resolve(ids)
+            }
+        } catch (e: TollRoadExclusionException) {
+            return blocked(e.message ?: "Toll road data is unavailable")
         }
-        parseOptimizedResponse(raw, preferences, model.toRequestSnippet(), locations.size)
+        val all = exclusions.flatMap { it.locations }.distinct()
+        val adaptive = all.size > ValhallaTollExclusions.MAX_LOCATIONS
+        var selected = if (adaptive) emptyList<TollRoadExclusion>() else exclusions
+        while (true) {
+            val locations = selected.flatMap { it.locations }.distinct()
+            val raw = try {
+                httpClient(url, build(locations), apiKey?.trim()?.ifEmpty { null })
+            } catch (e: Exception) {
+                return blocked("$failurePrefix: ${e.message}")
+            }
+            val result = parse(raw)
+            val path = pathOf(result)
+            if (!adaptive || path == null) return result
+            val conflicts = exclusions.filter { ValhallaTollExclusions.crosses(path.points, it) }
+            if (conflicts.isEmpty()) return result
+            val added = conflicts.filterNot { it in selected }
+            val next = selected + added
+            if (added.isEmpty() ||
+                next.flatMap { it.locations }.distinct().size > ValhallaTollExclusions.MAX_LOCATIONS
+            ) {
+                return blocked("No route found avoiding disallowed toll roads")
+            }
+            selected = next
+        }
     }
 
     private fun buildRouteRequestBody(
@@ -88,6 +139,7 @@ class LiveValhallaPathRouter(
         end: RouteEndpoint,
         model: TruckRoutingModel,
         avoidUnderBridges: List<RoutingBridgeConstraint>,
+        tolls: List<LatLngPoint>,
     ): String = buildLocationsRequestBody(
         locationsJson = """
             {"lat": ${start.latitude}, "lon": ${start.longitude}},
@@ -95,31 +147,36 @@ class LiveValhallaPathRouter(
         """.trimIndent(),
         model = model,
         avoidUnderBridges = avoidUnderBridges,
+        tolls = tolls,
     )
 
     private fun buildOptimizedRequestBody(
         locations: List<RouteEndpoint>,
         model: TruckRoutingModel,
         avoidUnderBridges: List<RoutingBridgeConstraint>,
+        tolls: List<LatLngPoint>,
     ): String {
         val locationsJson = locations.joinToString(",\n") { loc ->
             """{"lat": ${loc.latitude}, "lon": ${loc.longitude}}"""
         }
-        return buildLocationsRequestBody(locationsJson, model, avoidUnderBridges)
+        return buildLocationsRequestBody(locationsJson, model, avoidUnderBridges, tolls)
     }
 
     private fun buildLocationsRequestBody(
         locationsJson: String,
         model: TruckRoutingModel,
         avoidUnderBridges: List<RoutingBridgeConstraint>,
+        tolls: List<LatLngPoint>,
     ): String {
         val exclude = excludePolygonsJson(avoidUnderBridges)
-        val excludeBlock = if (exclude == "[]") {
-            ""
-        } else {
-            """,
+        val excludeBlock = (
+            if (exclude == "[]") {
+                ""
+            } else {
+                """,
           "exclude_polygons": $exclude"""
-        }
+            }
+            ) + ValhallaTollExclusions.json(tolls)
         return """
         {
           "locations": [
@@ -204,6 +261,7 @@ class LiveValhallaPathRouter(
             )
         ) {
             is PathResult.Blocked -> return OptimizedTourResult.Blocked(pathResult.reason)
+
             is PathResult.Ok -> {
                 val indices = extractOriginalIndices(raw)
                 if (indices.size != locationCount) {

@@ -53,6 +53,7 @@ object MapRoutePolylineState {
             valhallaLive = valhallaLive,
             currentLocation = approach,
             routePathFromLocation = fromLocation,
+            disallowedTollRoadIds = composer.disallowedTollRoadIds,
         )
         LaunchedEffect(
             route,
@@ -74,9 +75,11 @@ object MapRoutePolylineState {
                 navigatePathPoints.size >= 2 -> {
                     points = navigatePathPoints
                 }
+
                 !showRoutePolyline -> {
                     points = emptyList()
                 }
+
                 else -> {
                     session.cachedPreview(cacheKey)?.let { cached ->
                         points = cached.points

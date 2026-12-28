@@ -184,8 +184,6 @@ class AuTollRoadsPackTest {
         val candidates = TollRoadCatalog.allowSomeCandidates(flagsOn, pack)
         assertTrue(candidates.size >= 7)
         assertTrue(candidates.any { it.id == "qld-gateway-motorway" && it.name.contains("Gateway") })
-        assertEquals(TollPreference.ALLOW_SOME, TollRoadCatalog.routingPreferenceUntilAllowlist())
-        assertTrue(TollRoadCatalog.allowSomeUsesSoftValhallaUntilAllowlist)
 
         val flagsOff = LocalFeatureFlags()
         assertTrue(TollRoadCatalog.allowSomeCandidates(flagsOff, pack).isEmpty())

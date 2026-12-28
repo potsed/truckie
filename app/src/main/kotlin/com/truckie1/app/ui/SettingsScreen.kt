@@ -478,7 +478,19 @@ private fun TollPreferencesSection(
     } else {
         emptyList()
     }
-    AllowSomeTollListSection(rows = allowSomeRows)
+    var disallowedRoads by remember(store) { mutableStateOf(store.disallowedRoads()) }
+    val selection = if (flags != null && TollRoadSelection.isEnabled(flags)) {
+        TollRoadSelectionUi(
+            disallowedRoads = disallowedRoads,
+            onRoadAllowedChange = { roadId, allowed ->
+                store.setRoadAllowed(roadId, allowed)
+                disallowedRoads = store.disallowedRoads()
+            },
+        )
+    } else {
+        null
+    }
+    AllowSomeTollListSection(rows = allowSomeRows, selection = selection)
 }
 
 @Composable
