@@ -4,8 +4,10 @@ Whole-state packs on Release `address-pack-v1.0.0` stay published. When
 `ff_tiled_address_packs` is on **and** `tile-manifest.json` downloads, cold
 start installs only the ~50 km tiles that intersect a **250 km radius**
 (500 km diameter) around the driver (Brisbane default if there is no fix).
-Missing tiles download later for route corridors (30 km), map pan, and
-verified addresses outside installed tiles.
+Missing tiles download later for route corridors (30 km), a nearby map pan,
+travel into a new 250 km disk, and verified addresses outside installed tiles.
+When `ff_bounded_viewport_address_tiles` is on, zooming out or panning a view
+wider than 250 km does not request tiles.
 
 One G-NAF search path: tiles upsert into the same `gnaf_address_packs.db`.
 Tile import writes `tile_meta` (not `state_meta`). Autocomplete treats imported
@@ -19,11 +21,13 @@ Gherkin: `features/tiled_address_search.feature`.
 | Flag | Role |
 | --- | --- |
 | `ff_tiled_address_packs` | Tiled distribution. **Defaults on.** Flag off or catalog miss → existing whole-state packs. |
+| `ff_bounded_viewport_address_tiles` | Wide map views (span over 250 km) do not request address tiles. **Defaults on.** Nearby pan, route, travel, and missing-address tiles stay on demand. |
 
 Gherkin: `features/tiled_address_pack_catalog.feature`,
 `features/tiled_address_pack_selection.feature`,
 `features/tiled_address_pack_import.feature`,
-`features/tiled_address_pack_ondemand.feature`.
+`features/tiled_address_pack_ondemand.feature`,
+`features/bounded_viewport_address_tiles.feature`.
 
 ## Grid
 
@@ -67,7 +71,7 @@ Client catalog URL:
    `addresses` array). Published tile envelopes omit `generatedAt`; that field
    stays required only for whole-state address packs. Then upsert by `tile_id`
 4. Ready only when every planned tile has matching `tile_meta.version`
-5. Route create / map pan / travel / missing-tile prompt request additional tiles
+5. Route create / nearby map pan / travel / missing-tile prompt request additional tiles. A wide viewport does not.
 
 Licence: CC-BY 4.0 + G-NAF EULA (no bulk mail sending).
 

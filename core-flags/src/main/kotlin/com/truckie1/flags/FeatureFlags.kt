@@ -455,6 +455,14 @@ object FlagKeys {
      * See features/idle_power_save.feature.
      */
     const val IDLE_POWER_SAVE = "ff_idle_power_save"
+
+    /**
+     * Bound map-viewport G-NAF tile requests: zooming out or panning a view
+     * wider than 250 km does not enqueue address tiles. Nearby pan, route
+     * create, travel, and a missing verified address still request tiles.
+     * Defaults on. See features/bounded_viewport_address_tiles.feature.
+     */
+    const val BOUNDED_VIEWPORT_ADDRESS_TILES = "ff_bounded_viewport_address_tiles"
 }
 
 /**

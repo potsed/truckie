@@ -510,4 +510,15 @@ class LocalFeatureFlagsTest {
         flags.setEnabled(FlagKeys.IDLE_POWER_SAVE, true)
         assertTrue(flags.isEnabled(FlagKeys.IDLE_POWER_SAVE))
     }
+
+    @Test
+    fun boundedViewportAddressTilesFlagKey() {
+        assertTrue(
+            FlagKeys.BOUNDED_VIEWPORT_ADDRESS_TILES == "ff_bounded_viewport_address_tiles",
+        )
+        val flags = LocalFeatureFlags()
+        assertFalse(flags.isEnabled(FlagKeys.BOUNDED_VIEWPORT_ADDRESS_TILES))
+        flags.setEnabled(FlagKeys.BOUNDED_VIEWPORT_ADDRESS_TILES, true)
+        assertTrue(flags.isEnabled(FlagKeys.BOUNDED_VIEWPORT_ADDRESS_TILES))
+    }
 }
