@@ -42,6 +42,7 @@ import com.truckie1.app.trips.AddressTileCatalog
 import com.truckie1.app.trips.AddressTileCatalogLoader
 import com.truckie1.app.trips.AddressTileGrid
 import com.truckie1.app.trips.AddressTileSelector
+import com.truckie1.app.trips.BoundedViewportAddressTiles
 import com.truckie1.app.trips.CachedAddressPackRepository
 import com.truckie1.app.trips.GeoPoint
 import com.truckie1.app.trips.NearestAddressPackCatalog
@@ -457,6 +458,7 @@ class TruckieApp : Application() {
         AddressPackImportThrottleCatalog.seedDefault(featureFlags)
         NearestAddressPackCatalog.seedDefault(featureFlags)
         TiledAddressPackCatalog.seedDefault(featureFlags)
+        BoundedViewportAddressTiles.seedDefault(featureFlags)
         AddressPackDownloadNoticeCatalog.seedDefault(featureFlags)
         IdlePowerSaveCatalog.seedDefault(featureFlags)
         // ATNA-187: atomic pack install + header/schema verify — defaults on.
@@ -708,17 +710,16 @@ class TruckieApp : Application() {
         maxLon: Double,
     ): Boolean {
         val catalog = cachedAddressTileCatalog() ?: return false
-        val missing = AddressTileSelector.missingTiles(
-            needed = AddressTileSelector.tilesInViewport(
-                catalog,
-                minLat,
-                minLon,
-                maxLat,
-                maxLon,
-            ),
+        val ids = BoundedViewportAddressTiles.tileIdsToRequest(
+            flags = featureFlags,
+            catalog = catalog,
             installedTileIds = addressTileSelectionStore.installedTileIds(),
+            minLat = minLat,
+            minLon = minLon,
+            maxLat = maxLat,
+            maxLon = maxLon,
         )
-        return requestAddressPackTiles(missing.map { it.tileId })
+        return requestAddressPackTiles(ids)
     }
 
     fun requestTilesForTravel(location: GeoPoint): Boolean {
