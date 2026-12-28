@@ -28,9 +28,17 @@ Units: metres and tonnes to 3 decimal places.
 
 GVM and GCM stay the official Australian terms.
 
+## Generic vehicle information
+
+Flag: `ff_generic_vehicle_information` (defaults on). Gherkin: `features/generic_vehicle_information.feature`.
+
+Every manufacturer uses the same vehicle fields. **Make** accepts a listed or custom manufacturer. **Model** is free text and includes any variant, series, or model-year code, for example `Transit Custom MY24` or `HiAce Commuter`. There is no separate MY code field.
+
+When the flag is on, manufacturer fluid lookup recognizes variant names anywhere after the base model and recognizes a model-year code before the base model. When it is off, fluid lookup uses the previous matching rules. The migrated Model remains the single stored value in either case.
+
 ## Optional
 
-preset, my code, VIN (17 letters or numbers), body type, tare (Queensland registration reference), sundries allowance, roof accessory offset (default 0), wheelbase, rear overhang, GCM (must be at least GVM when entered), braked towing, max towball, max single axle load, network scheme (default GENERAL_ACCESS), hazmat (default no), hardware unit id.
+preset, VIN (17 letters or numbers), body type, tare (optional registration reference), sundries allowance, roof accessory offset (default 0), wheelbase, rear overhang, GCM (must be at least GVM when entered), braked towing, max towball, max single axle load, network scheme (default GENERAL_ACCESS), hazmat (default no), hardware unit id.
 
 The collapsed advanced section holds optional capacities in litres, and optional specifications, for fuel, AdBlue, window washer, brake fluid, hydraulic fluid, power steering fluid, engine oil, coolant, and transmission oil.
 
@@ -82,7 +90,11 @@ Unknown vehicles and unpublished capacities stay empty. The dataset covers only 
 
 Turning `ff_manufacturer_fluid_data` off keeps manual entry and preserves saved fluid values.
 
+The fluid dataset uses the same format and lookup rules for every manufacturer. Manufacturer-specific fluid specifications remain as published in the corresponding source document.
+
 ## Compatibility
+
+Room version 7 combines each previously saved `myCode` into `model`, separated by a space. If the model already contains that code as a complete value, ignoring case, the model stays as saved. Overlapping text at the end of the model and the beginning of the code is kept once. Empty codes leave the model unchanged. The migration then removes the separate `myCode` column and copies all other vehicle data. It runs regardless of feature flags so the database schema remains consistent.
 
 Room version 6 adds nullable definition columns. Migration copies no vehicle values away. Existing `massT`, tare, GVM, GCM, and height stay. Kerb weight is not invented for an existing vehicle: the old tare stays in `tareT`, kerb stays empty, and routing keeps using that tare plus cargo until the driver saves a kerb weight. Editing that vehicle asks for kerb weight. Downloaded packs are separate files and are not part of this migration.
 

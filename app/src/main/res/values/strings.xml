@@ -97,7 +97,6 @@
     <string name="sundries_allowance_help">Driver, water, tie-downs, tools, and personal items. Leave blank for the default.</string>
     <string name="hint_vin">VIN, optional</string>
     <string name="hint_body_type">Body type, optional</string>
-    <string name="hint_my_code">My code, optional</string>
     <string name="hint_preset_id">Preset, optional</string>
     <string name="hint_roof_offset_m">Roof accessory offset (m)</string>
     <string name="hint_wheelbase_m">Wheelbase (m), optional</string>

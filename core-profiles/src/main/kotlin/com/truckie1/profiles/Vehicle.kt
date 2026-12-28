@@ -40,7 +40,6 @@ data class Vehicle(
     val electronicTollTagSerial: String? = null,
     val unladenHeightM: Double = heightM,
     val presetId: String? = null,
-    val myCode: String? = null,
     val vin: String? = null,
     val bodyType: String? = null,
     val roofAccessoryOffsetM: Double = VehicleDefinitionRules.DEFAULT_ROOF_OFFSET_M,
@@ -56,7 +55,7 @@ data class Vehicle(
      * Null on vehicles saved before this field. Routing then keeps using [tareT].
      */
     val kerbWeightT: Double? = null,
-    /** Optional Queensland registration tare. Null when the driver left it blank. */
+    /** Optional registration tare. Null when the driver left it blank. */
     val tareEnteredT: Double? = null,
     /**
      * Optional sundries allowance for driver, water, tie-downs, tools, and

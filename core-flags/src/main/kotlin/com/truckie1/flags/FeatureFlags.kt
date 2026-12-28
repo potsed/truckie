@@ -483,6 +483,9 @@ object FlagKeys {
 
     /** Offline manufacturer fluid data for the vehicle definition form. */
     const val MANUFACTURER_FLUID_DATA = "ff_manufacturer_fluid_data"
+
+    /** Generic vehicle information across manufacturers. Model includes variant and model-year details. */
+    const val GENERIC_VEHICLE_INFORMATION = "ff_generic_vehicle_information"
 }
 
 /**
