@@ -260,6 +260,7 @@ fun TruckieRootApp(
                             app = app,
                             demoRevision = demoRevision,
                             onOpened = { goPrimary(TruckiePrimaryDestination.HOME) },
+                            onOpenTrip = { goPrimary(TruckiePrimaryDestination.PLAN_TRIP) },
                         )
                     }
                 }

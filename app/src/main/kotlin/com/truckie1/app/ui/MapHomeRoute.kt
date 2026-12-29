@@ -96,6 +96,12 @@ internal fun MapHomeRouteContent(
     LaunchedEffect(controller, disallowedTollRoads) {
         if (controller.refreshTollSelection(composer)) bump()
     }
+    val stopFirst = rememberStopFirstHome(
+        app = app,
+        controller = controller,
+        demoRevision = demoRevision,
+        onChanged = { bump() },
+    )
     val displayPathPoints = MapRoutePolylineState.rememberDisplayPoints(
         flags = app.featureFlags,
         mapHomeEnabled = true,
@@ -113,6 +119,7 @@ internal fun MapHomeRouteContent(
         } else {
             controller.currentLocation
         },
+        deferPreview = stopFirst.defersPreview(app),
     )
     val bridges = remember(
         showBridgeMarkers,
@@ -166,139 +173,168 @@ internal fun MapHomeRouteContent(
         navigating = navigating,
         dismissed = legalDismissed,
     )
-    MapHomeScreen(
-        state = controller.uiState(displayPathPoints = displayPathPoints).copy(
-            routingGeometryNotice = routingGeometryNotice,
-        ),
-        onSheetValueChange = {
-            controller.setSheetValue(it)
-            bump()
-        },
-        onCreateRoute = { input ->
-            controller.createRoute(input)
-            app.requestTilesForRoute(routeEndpointTilePoints(input))
-            bump()
-        },
-        onAddStop = { addressLabel, kind, suggestion ->
-            controller.addStop(addressLabel, kind, suggestion)
-            bump()
-        },
-        stopCrudEnabled = StopCrudCatalog.showsListActions(app.featureFlags),
-        onViewStop = { stop -> onViewStop(stop.id) },
-        onDeleteStop = { stop ->
-            controller.deleteStop(stop.id)
-            bump()
-        },
-        onNavigateRoute = {
-            val selection = app.navigationAppStore.selection { pkg ->
-                app.navigationAppQuery.list().firstOrNull { it.packageName == pkg }?.label
-            }
-            // ATNA-148: launch Maps from the verified stop sequence immediately —
-            // do not wait on Valhalla / PathRouter tour compose (demo cold-cache
-            // was 30s–1min on FOSSGIS). In-app constrained path still draws below.
-            val tapAtMs = android.os.SystemClock.elapsedRealtime()
-            val earlyHandoff = RouteNavigateSession.prepareExternalHandoff(
-                route = controller.route,
-                selection = selection,
-            )
-            earlyHandoff?.let { handoff ->
-                val intent = com.truckie1.app.settings.ExternalNavigationHandoff.buildRouteIntent(
-                    packageName = handoff.packageName,
-                    origin = handoff.origin,
-                    intermediateStops = handoff.intermediateStops,
-                    destination = handoff.destination,
+    val stopFirstState = stopFirst?.state()
+    androidx.compose.runtime.CompositionLocalProvider(LocalStopFirstSheet provides stopFirstState) {
+        MapHomeScreen(
+            state = controller.uiState(displayPathPoints = displayPathPoints).copy(
+                routingGeometryNotice = routingGeometryNotice,
+                summaryStrip = stopFirstSummaryOrRoute(stopFirst, context, controller),
+            ),
+            onSheetValueChange = {
+                controller.setSheetValue(it)
+                bump()
+            },
+            onCreateRoute = { input ->
+                controller.createRoute(input)
+                app.requestTilesForRoute(routeEndpointTilePoints(input))
+                bump()
+            },
+            onAddStop = { addressLabel, kind, suggestion ->
+                controller.addStop(addressLabel, kind, suggestion)
+                bump()
+            },
+            stopCrudEnabled = StopCrudCatalog.showsListActions(app.featureFlags),
+            onViewStop = { stop -> onViewStop(stop.id) },
+            onDeleteStop = { stop ->
+                deleteStopFirst(controller, stopFirst, stop.id)
+                bump()
+            },
+            onNavigateRoute = {
+                val selection = app.navigationAppStore.selection { pkg ->
+                    app.navigationAppQuery.list().firstOrNull { it.packageName == pkg }?.label
+                }
+                // ATNA-148: launch Maps from the verified stop sequence immediately —
+                // do not wait on Valhalla / PathRouter tour compose (demo cold-cache
+                // was 30s–1min on FOSSGIS). In-app constrained path still draws below.
+                val tapAtMs = android.os.SystemClock.elapsedRealtime()
+                val earlyHandoff = RouteNavigateSession.prepareExternalHandoff(
+                    route = controller.route,
+                    selection = selection,
+                )
+                earlyHandoff?.let { handoff ->
+                    val intent = com.truckie1.app.settings.ExternalNavigationHandoff.buildRouteIntent(
+                        packageName = handoff.packageName,
+                        origin = handoff.origin,
+                        intermediateStops = handoff.intermediateStops,
+                        destination = handoff.destination,
+                        flags = app.featureFlags,
+                    )
+                    val launchResult = runCatching { context.startActivity(intent) }
+                    val launchMs = android.os.SystemClock.elapsedRealtime() - tapAtMs
+                    com.truckie1.app.settings.GoogleMapsRouteHandoffCatalog.logTiming(
+                        "handoff_launch_ms=$launchMs " +
+                            "stops=${handoff.intermediateStops.size} " +
+                            "pkg=${handoff.packageName} " +
+                            "ok=${launchResult.isSuccess}",
+                    )
+                }
+                routingScope.launch {
+                    val composeStartedAtMs = android.os.SystemClock.elapsedRealtime()
+                    when (val result = controller.navigate(activeVehicle, selection)) {
+                        is RouteNavigateSession.Result.Ready -> {
+                            val composeMs = android.os.SystemClock.elapsedRealtime() - composeStartedAtMs
+                            com.truckie1.app.settings.GoogleMapsRouteHandoffCatalog.logTiming(
+                                "in_app_path_ready_ms=$composeMs " +
+                                    "points=${result.path.points.size} " +
+                                    "since_tap_ms=${android.os.SystemClock.elapsedRealtime() - tapAtMs}",
+                            )
+                            bump()
+                            // Handoff already launched eagerly above — do not startActivity again.
+                        }
+
+                        else -> bump() // Surface Blocked / MissingEndpoints via navigateNotice
+                    }
+                }
+            },
+            onNavigatePrimary = onNavigatePrimary,
+            canNavigatePrimary = { destination ->
+                NavChromeCatalog.canNavigate(destination, app.featureFlags)
+            },
+            // Project Butter / ANR: do not open the shared G-NAF SQLite store here.
+            // remember{} runs on the main thread — eager shared-store open used to
+            // openOrCreateDatabase + FTS upgrade backfill during first composition
+            // (blank grey + "Truckie isn't responding"). DeferredAddressAutocomplete
+            // resolves the shared store on address focus / first suggest (IO).
+            // Also do not recreate on uiTick (GPS bump reopen jank).
+            autocomplete = remember(app, app.featureFlags) {
+                AddressAutocompleteFactory.create(
+                    context = context,
                     flags = app.featureFlags,
                 )
-                val launchResult = runCatching { context.startActivity(intent) }
-                val launchMs = android.os.SystemClock.elapsedRealtime() - tapAtMs
-                com.truckie1.app.settings.GoogleMapsRouteHandoffCatalog.logTiming(
-                    "handoff_launch_ms=$launchMs " +
-                        "stops=${handoff.intermediateStops.size} " +
-                        "pkg=${handoff.packageName} " +
-                        "ok=${launchResult.isSuccess}",
-                )
-            }
-            routingScope.launch {
-                val composeStartedAtMs = android.os.SystemClock.elapsedRealtime()
-                when (val result = controller.navigate(activeVehicle, selection)) {
-                    is RouteNavigateSession.Result.Ready -> {
-                        val composeMs = android.os.SystemClock.elapsedRealtime() - composeStartedAtMs
-                        com.truckie1.app.settings.GoogleMapsRouteHandoffCatalog.logTiming(
-                            "in_app_path_ready_ms=$composeMs " +
-                                "points=${result.path.points.size} " +
-                                "since_tap_ms=${android.os.SystemClock.elapsedRealtime() - tapAtMs}",
-                        )
-                        bump()
-                        // Handoff already launched eagerly above — do not startActivity again.
-                    }
-
-                    else -> bump() // Surface Blocked / MissingEndpoints via navigateNotice
-                }
-            }
-        },
-        onNavigatePrimary = onNavigatePrimary,
-        canNavigatePrimary = { destination ->
-            NavChromeCatalog.canNavigate(destination, app.featureFlags)
-        },
-        // Project Butter / ANR: do not open the shared G-NAF SQLite store here.
-        // remember{} runs on the main thread — eager shared-store open used to
-        // openOrCreateDatabase + FTS upgrade backfill during first composition
-        // (blank grey + "Truckie isn't responding"). DeferredAddressAutocomplete
-        // resolves the shared store on address focus / first suggest (IO).
-        // Also do not recreate on uiTick (GPS bump reopen jank).
-        autocomplete = remember(app, app.featureFlags) {
-            AddressAutocompleteFactory.create(
-                context = context,
-                flags = app.featureFlags,
-            )
-        },
-        requireVerifiedAddress = VerifiedAddressCatalog.requiresVerifiedSuggestion(app.featureFlags),
-        requireStartEnd = controller.requireStartEnd(),
-        showNavigateAction = controller.showNavigateAction(),
-        showLocationPuck = MapLocationPuck.isEnabled(app.featureFlags),
-        navigatingActive = controller.navigatePathPoints.size >= 2,
-        locationFollowEnabled = MapLocationFollow.isEnabled(app.featureFlags),
-        headingUpEnabled = controller.headingUpEnabled,
-        showOrientationLock = controller.showOrientationLock(),
-        onOrientationLockChange = { locked ->
-            controller.setHeadingUp(locked)
-            bump()
-        },
-        onLocationFixChange = { fix ->
-            controller.onLocationFix(fix)
-            if (fix != null) {
-                val point = com.truckie1.app.trips.GeoPoint(fix.latitude, fix.longitude)
-                app.addressPackImportLocation.remember(point)
-                app.requestTilesForTravel(point)
-            }
-            if (MapHomeButterCatalog.narrowsLocationToApproachState) {
-                approachLocation = controller.currentLocation
-            }
-            if (MapHomeButterCatalog.bumpsUiTickOnLocationFix) {
+            },
+            requireVerifiedAddress = VerifiedAddressCatalog.requiresVerifiedSuggestion(app.featureFlags),
+            requireStartEnd = controller.requireStartEnd(),
+            showNavigateAction = controller.showNavigateAction(),
+            showLocationPuck = MapLocationPuck.isEnabled(app.featureFlags),
+            navigatingActive = controller.navigatePathPoints.size >= 2,
+            locationFollowEnabled = MapLocationFollow.isEnabled(app.featureFlags),
+            headingUpEnabled = controller.headingUpEnabled,
+            showOrientationLock = controller.showOrientationLock(),
+            onOrientationLockChange = { locked ->
+                controller.setHeadingUp(locked)
                 bump()
-            }
-        },
-        bridges = bridges,
-        showBridgeMarkers = showBridgeMarkers,
-        showStopMarkers = showStopMarkers,
-        prioritiseStreetLabels = prioritiseStreetLabels,
-        nextDestinationAddress = nextDestinationAddress,
-        vehicleProfilePillLabel = if (cabViewEnabled) vehiclePill else null,
-        showLegalBridgeNotice = showLegal,
-        onDismissLegalBridgeNotice = {
-            app.legalBridgeNoticeStore.dismiss()
-            legalDismissed = true
-        },
-        packDownloadTermsBody = packDownloadTermsNotice.body,
-        onDismissPackDownloadTermsNotice = packDownloadTermsNotice.onDismiss,
-        onOpenLegalObligations = onOpenLegalObligations,
-        cabViewEnabled = cabViewEnabled,
-        featureFlags = app.featureFlags,
-        existingRouteCountOnDate = { date ->
-            app.routeSession.countRoutesOnDate(date.toEpochDay())
-        },
-        modifier = Modifier.fillMaxSize(),
-    )
+            },
+            onLocationFixChange = { fix ->
+                controller.onLocationFix(fix)
+                stopFirst?.onLocationFix()
+                if (fix != null) {
+                    val point = com.truckie1.app.trips.GeoPoint(fix.latitude, fix.longitude)
+                    app.addressPackImportLocation.remember(point)
+                    app.requestTilesForTravel(point)
+                }
+                if (MapHomeButterCatalog.narrowsLocationToApproachState) {
+                    approachLocation = controller.currentLocation
+                }
+                if (MapHomeButterCatalog.bumpsUiTickOnLocationFix) {
+                    bump()
+                }
+            },
+            bridges = bridges,
+            showBridgeMarkers = showBridgeMarkers,
+            showStopMarkers = showStopMarkers,
+            prioritiseStreetLabels = prioritiseStreetLabels,
+            nextDestinationAddress = nextDestinationAddress,
+            vehicleProfilePillLabel = if (cabViewEnabled) vehiclePill else null,
+            showLegalBridgeNotice = showLegal,
+            onDismissLegalBridgeNotice = {
+                app.legalBridgeNoticeStore.dismiss()
+                legalDismissed = true
+            },
+            packDownloadTermsBody = packDownloadTermsNotice.body,
+            onDismissPackDownloadTermsNotice = packDownloadTermsNotice.onDismiss,
+            onOpenLegalObligations = onOpenLegalObligations,
+            cabViewEnabled = cabViewEnabled,
+            featureFlags = app.featureFlags,
+            existingRouteCountOnDate = { date ->
+                app.routeSession.countRoutesOnDate(date.toEpochDay())
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+private fun stopFirstSummaryOrRoute(
+    stopFirst: StopFirstHome?,
+    context: android.content.Context,
+    controller: MapHomeController,
+): String = if (stopFirst != null) {
+    stopFirstSummary(context, controller.route?.stops?.size ?: 0)
+} else {
+    controller.summaryStrip()
+}
+
+private fun deleteStopFirst(
+    controller: MapHomeController,
+    stopFirst: StopFirstHome?,
+    stopId: String,
+) {
+    if (controller.deleteStop(stopId)) stopFirst?.changed()
+}
+
+private fun stopFirstSummary(context: android.content.Context, count: Int): String = if (count == 0) {
+    context.getString(com.truckie1.app.R.string.stop_first_add)
+} else {
+    context.resources.getQuantityString(com.truckie1.app.R.plurals.stop_first_count, count, count)
 }
 
 private fun routeEndpointTilePoints(input: CreateRouteInput): List<GeoPoint> = listOfNotNull(

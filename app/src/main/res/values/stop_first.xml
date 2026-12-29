@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stop_first_add">Add stop</string>
+    <string name="stop_first_pickup">Pickup</string>
+    <string name="stop_first_drop_off">Drop-off</string>
+    <string name="stop_first_round_trip">Round trip</string>
+    <string name="stop_first_change">Change</string>
+    <string name="stop_first_cancel">Cancel</string>
+    <string name="stop_first_current_location">Use current location</string>
+    <string name="stop_first_verified_hint">Select a verified address from the suggestions.</string>
+    <string name="stop_first_new_stops">New stops</string>
+    <string name="stop_first_create_route">Create route</string>
+    <string name="stop_first_trip_order">Stop order and optimisation</string>
+    <plurals name="stop_first_count">
+        <item quantity="zero">Add stops</item>
+        <item quantity="one">%d stop</item>
+        <item quantity="other">%d stops</item>
+    </plurals>
+</resources>

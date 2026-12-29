@@ -277,6 +277,28 @@ class TruckieApp : Application() {
 
     /** Last Optimise tour path for home map polyline (`ff_map_route_polyline`). */
     val mapRoutePolylineSession = MapRoutePolylineSession()
+
+    val stopFirstOptimizer by lazy {
+        com.truckie1.app.ui.StopFirstOptimizer(
+            routes = { routeSession },
+            trips = { tripSession },
+            flags = featureFlags,
+            composer = { routeOptimizer },
+            vehicle = { vehicleProfiles.activeRego?.let { vehicleProfiles.findByRego(it) } },
+            bufferM = { clearanceBufferM },
+            polyline = mapRoutePolylineSession,
+            routingContext = {
+                listOf(
+                    effectiveTollPreference(),
+                    tollRoadSelection.effectiveDisallowedRoads(),
+                    featureFlags.isEnabled(FlagKeys.BRIDGE_PASSAGE),
+                    featureFlags.isEnabled(FlagKeys.VALHALLA_LIVE),
+                    featureFlags.isEnabled(FlagKeys.VALHALLA_OPTIMIZED),
+                    featureFlags.isEnabled(FlagKeys.GEOGRAPHIC_TOUR_ORDER),
+                )
+            },
+        )
+    }
     val mapEngine = MapLibreNativeEngine()
 
     /**
@@ -449,6 +471,7 @@ class TruckieApp : Application() {
             FlagKeys.STOP_CRUD,
             StopCrudCatalog.DEFAULT_ENABLED,
         )
+        featureFlags.seedIfAbsent(FlagKeys.STOP_FIRST_PULLUP, true)
         // ATNA-161: view / cancel routes list — defaults on.
         featureFlags.seedIfAbsent(
             FlagKeys.VIEW_CANCEL_ROUTES,

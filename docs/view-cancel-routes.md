@@ -13,6 +13,8 @@ Gherkin: [`features/view_cancel_routes.feature`](../features/view_cancel_routes.
 | **Open** | Tap a row → that route becomes active → map home. |
 | **Cancel / Delete** | Confirm dialog. Active routes use **Cancel** (clears active and removes from the list). Non-active use **Delete** (removes; active unchanged). Demo mode blocks cancel/delete. |
 
+With `ff_stop_first_pullup` on, this screen also offers **New stops**, **Create route** and **Stop order and optimisation**. See [stop-first-pullup.md](./stop-first-pullup.md).
+
 ## Persistence
 
 Room keeps the **saved-routes library** (not only the active pointer). Creating a new route no longer wipes prior routes. Schema **v5** adds nullable `vehicleRego` on `routes` (Migration 4→5). Active tour meta still points at the current active id.
