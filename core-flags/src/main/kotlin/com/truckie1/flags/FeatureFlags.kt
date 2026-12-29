@@ -491,6 +491,7 @@ object FlagKeys {
      * See features/hide_address_suggestions_after_selection.feature.
      */
     const val HIDE_ADDRESS_SUGGESTIONS_AFTER_SELECTION = "ff_hide_address_suggestions_after_selection"
+
     /** Generic vehicle information across manufacturers. Model includes variant and model-year details. */
     const val GENERIC_VEHICLE_INFORMATION = "ff_generic_vehicle_information"
 }
