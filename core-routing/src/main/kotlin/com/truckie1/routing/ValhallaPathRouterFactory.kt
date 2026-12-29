@@ -13,6 +13,7 @@ object ValhallaPathRouterFactory {
         baseUrl: String?,
         apiKey: String? = null,
         httpClient: ((url: String, body: String, bearerToken: String?) -> String)? = null,
+        tollRoadExclusionSource: TollRoadExclusionSource? = null,
     ): PathRouter {
         val trimmed = baseUrl?.trim().orEmpty()
         if (!liveEnabled || trimmed.isEmpty()) {
@@ -20,9 +21,18 @@ object ValhallaPathRouterFactory {
         }
         val key = apiKey?.trim()?.ifEmpty { null }
         return if (httpClient != null) {
-            LiveValhallaPathRouter(baseUrl = trimmed, apiKey = key, httpClient = httpClient)
+            LiveValhallaPathRouter(
+                baseUrl = trimmed,
+                apiKey = key,
+                httpClient = httpClient,
+                tollRoadExclusionSource = tollRoadExclusionSource,
+            )
         } else {
-            LiveValhallaPathRouter(baseUrl = trimmed, apiKey = key)
+            LiveValhallaPathRouter(
+                baseUrl = trimmed,
+                apiKey = key,
+                tollRoadExclusionSource = tollRoadExclusionSource,
+            )
         }
     }
 }

@@ -49,6 +49,7 @@
     <string name="settings_toll_note">Applied on in-app Valhalla truck Navigate and Optimise. Allow some prefers fewer tolls and skips cash-only booths when a tag/e-toll path exists.</string>
     <string name="settings_toll_avoid_all">Avoid all</string>
     <string name="settings_toll_allow_some">Allow some</string>
+    <string name="settings_toll_road_selection_hint">Check the toll roads you want to allow.</string>
     <string name="settings_toll_allow_all">Allow all</string>
     <string name="settings_toll_unavailable">Unavailable</string>
     <!-- ATNA-96: Play / select-user safety disclaimer (ff_settings_disclaimer). -->
@@ -97,7 +98,6 @@
     <string name="sundries_allowance_help">Driver, water, tie-downs, tools, and personal items. Leave blank for the default.</string>
     <string name="hint_vin">VIN, optional</string>
     <string name="hint_body_type">Body type, optional</string>
-    <string name="hint_my_code">My code, optional</string>
     <string name="hint_preset_id">Preset, optional</string>
     <string name="hint_roof_offset_m">Roof accessory offset (m)</string>
     <string name="hint_wheelbase_m">Wheelbase (m), optional</string>

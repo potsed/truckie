@@ -39,6 +39,7 @@ data class FluidLookupQuery(
     val model: String,
     val year: String = "",
     val wheelbaseM: String = "",
+    val matchModelDetails: Boolean = false,
 )
 
 /** Offline manufacturer fluid reference data. Gherkin: features/manufacturer_fluid_data.feature */
@@ -48,14 +49,14 @@ class ManufacturerFluidDataset(val entries: List<ManufacturerFluidEntry>) {
         val model = normalize(query.model).removePrefix("$make ")
         if (make.isEmpty() || model.isEmpty()) return emptyList()
         val matches = entries.mapNotNull { entry ->
-            val suffix = modelSuffix(model, entry.matching.aliases)
+            val suffix = modelSuffix(model, entry.matching.aliases, query.matchModelDetails)
             if (normalize(entry.make) == make && suffix != null && yearMatches(query.year, entry)) {
                 entry to suffix
             } else {
                 null
             }
         }
-        val byVariant = narrowByVariantName(matches)
+        val byVariant = narrowByVariantName(matches, query.matchModelDetails)
         val wheelbase = query.wheelbaseM.trim().toDoubleOrNull()
         val byWheelbase = byVariant.filter { wheelbase != null && wheelbase in it.matching.wheelbasesM }
         return byWheelbase.ifEmpty { byVariant }
@@ -79,19 +80,41 @@ class ManufacturerFluidDataset(val entries: List<ManufacturerFluidEntry>) {
         return entered.isEmpty() || entered.toIntOrNull() in entry.years
     }
 
-    private fun modelSuffix(model: String, aliases: List<String>): String? {
-        val alias = aliases.map(::normalize)
-            .sortedByDescending { it.length }
-            .firstOrNull { model == it || model.startsWith("$it ") }
-        return alias?.let { model.removePrefix(it).trim() }
+    private fun modelSuffix(
+        model: String,
+        aliases: List<String>,
+        matchModelDetails: Boolean,
+    ): String? {
+        val normalizedAliases = aliases.map(::normalize).sortedByDescending { it.length }
+        val candidates = if (matchModelDetails) listOf(model) + withoutLeadingModelYear(model) else listOf(model)
+        for (candidate in candidates) {
+            val alias = normalizedAliases.firstOrNull { candidate == it || candidate.startsWith("$it ") }
+            if (alias != null) return candidate.removePrefix(alias).trim()
+        }
+        return null
+    }
+
+    /** Model-year details may precede the model name for any manufacturer. */
+    private fun withoutLeadingModelYear(model: String): List<String> {
+        val match = LEADING_MODEL_YEAR.find(model) ?: return emptyList()
+        val rest = model.substring(match.range.last + 1)
+        val decimal = LEADING_DECIMAL.find(rest)
+        return listOfNotNull(rest, decimal?.let { rest.substring(it.range.last + 1) })
     }
 
     private fun narrowByVariantName(
         matches: List<Pair<ManufacturerFluidEntry, String>>,
+        matchModelDetails: Boolean,
     ): List<ManufacturerFluidEntry> {
         val scores = matches.map { (entry, suffix) ->
             val score = entry.matching.variantAliases.map(::normalize)
-                .filter { suffix == it || suffix.startsWith("$it ") }
+                .filter { alias ->
+                    if (matchModelDetails) {
+                        " $suffix ".contains(" $alias ")
+                    } else {
+                        suffix == alias || suffix.startsWith("$alias ")
+                    }
+                }
                 .maxOfOrNull { it.length } ?: 0
             entry to score
         }
@@ -100,6 +123,8 @@ class ManufacturerFluidDataset(val entries: List<ManufacturerFluidEntry>) {
     }
 
     companion object {
+        private val LEADING_MODEL_YEAR = Regex("^my ?(?:[0-9]{4}|[0-9]{2}) ")
+        private val LEADING_DECIMAL = Regex("^[0-9]{1,2} ")
         const val ASSET_PATH = "manufacturer_fluids.json"
         const val DEFAULT_ENABLED = true
 

@@ -29,7 +29,11 @@ object AllowSomeTollListCatalog {
         val name: String,
         val priceLabel: String,
         val distanceLabel: String,
+        val roadName: String = name,
+        val tollPointName: String = name,
     )
+
+    fun selectionTestTag(roadId: String): String = "settings_toll_road_selection_$roadId"
 
     fun rowTestTag(roadId: String, tollPointId: String): String = "settings_allow_some_toll_${roadId}_$tollPointId"
 
@@ -56,6 +60,8 @@ object AllowSomeTollListCatalog {
                     distanceLabel = detourDistanceLabels[
                         AllowSomeTollDetourPolicy.rowKey(road.id, point.id),
                     ] ?: UNAVAILABLE,
+                    roadName = road.name,
+                    tollPointName = point.name,
                 )
             }
         }

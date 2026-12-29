@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.truckie1.profiles.VehicleModel
 
 /**
  * On-device Room database for vehicles + active tour routes/stops (ATNA-89).
@@ -15,6 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * [electronicTollTagSerial] (ATNA-132). Version 5 adds [RouteEntity.vehicleRego]
  * for Routes list (ATNA-161). Version 6 adds optional vehicle definition
  * columns and keeps existing massT, tareT, gvmT, and gcmT values.
+ * Version 7 combines legacy myCode values into Model and removes that column.
  * Migrations are the primary upgrade path;
  * destructive fallback is **not** the sole migration story.
  * Production builder does **not** [allowMainThreadQueries] — DAOs are suspend.
@@ -30,7 +32,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RouteCargoEntity::class,
         ActiveTourMetaEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class VehicleDatabase : RoomDatabase() {
@@ -41,8 +43,8 @@ abstract class VehicleDatabase : RoomDatabase() {
         /** On-device Room file — excluded from cloud backup (ATNA-96 / PlayBackupPolicy). */
         const val DATABASE_NAME: String = "truckie_vehicles.db"
 
-        /** Schema version with vehicle definition columns. */
-        const val VERSION: Int = 6
+        /** Schema version with legacy model codes combined into Model. */
+        const val VERSION: Int = 7
 
         /**
          * Vehicles-only v1 → v2 with routes / stops / cargo / active_tour_meta.
@@ -236,6 +238,95 @@ abstract class VehicleDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v6 → v7: combine legacy model codes into Model. Rebuilding the table
+         * supports Android versions whose SQLite cannot drop a column directly.
+         * Room runs this migration in a transaction.
+         */
+        val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val updates = mutableListOf<Pair<String, String>>()
+                db.query("SELECT `rego`, `model`, `myCode` FROM `vehicles` WHERE `myCode` IS NOT NULL").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val model = cursor.getString(1)
+                        val combined = VehicleModel.combine(model, cursor.getString(2))
+                        if (combined != model) updates += cursor.getString(0) to combined
+                    }
+                }
+                updates.forEach { (rego, model) ->
+                    db.execSQL("UPDATE `vehicles` SET `model` = ? WHERE `rego` = ?", arrayOf(model, rego))
+                }
+                db.execSQL(
+                    """
+                    CREATE TABLE `vehicles_new` (
+                        `rego` TEXT NOT NULL,
+                        `nickname` TEXT NOT NULL,
+                        `vehicleType` TEXT NOT NULL,
+                        `make` TEXT NOT NULL,
+                        `model` TEXT NOT NULL,
+                        `year` INTEGER NOT NULL,
+                        `heightM` REAL NOT NULL,
+                        `widthM` REAL NOT NULL,
+                        `lengthM` REAL NOT NULL,
+                        `massT` REAL NOT NULL,
+                        `tareT` REAL NOT NULL,
+                        `gvmT` REAL NOT NULL,
+                        `gcmT` REAL NOT NULL,
+                        `axleCount` INTEGER NOT NULL,
+                        `networkClass` TEXT,
+                        `notes` TEXT,
+                        `electronicTollTagSerial` TEXT,
+                        `unladenHeightM` REAL,
+                        `presetId` TEXT,
+                        `vin` TEXT,
+                        `bodyType` TEXT,
+                        `roofAccessoryOffsetM` REAL,
+                        `wheelbaseM` REAL,
+                        `rearOverhangM` REAL,
+                        `gcmEnteredT` REAL,
+                        `brakedTowingT` REAL,
+                        `maxTowballT` REAL,
+                        `maxSingleAxleLoadT` REAL,
+                        `kerbWeightT` REAL,
+                        `tareEnteredT` REAL,
+                        `sundriesAllowanceT` REAL,
+                        `fuelCapacityL` REAL,
+                        `fuelSpec` TEXT,
+                        `adBlueCapacityL` REAL,
+                        `adBlueSpec` TEXT,
+                        `washerCapacityL` REAL,
+                        `washerSpec` TEXT,
+                        `brakeFluidCapacityL` REAL,
+                        `brakeFluidSpec` TEXT,
+                        `hydraulicFluidCapacityL` REAL,
+                        `hydraulicFluidSpec` TEXT,
+                        `powerSteeringCapacityL` REAL,
+                        `powerSteeringSpec` TEXT,
+                        `engineOilCapacityL` REAL,
+                        `engineOilSpec` TEXT,
+                        `coolantCapacityL` REAL,
+                        `coolantSpec` TEXT,
+                        `transmissionOilCapacityL` REAL,
+                        `transmissionOilSpec` TEXT,
+                        `networkScheme` TEXT,
+                        `isHazmat` INTEGER,
+                        `hardwareUnitId` TEXT,
+                        PRIMARY KEY(`rego`)
+                    )
+                    """.trimIndent(),
+                )
+                val columns = mutableListOf<String>()
+                db.query("PRAGMA table_info(`vehicles_new`)").use { cursor ->
+                    val name = cursor.getColumnIndexOrThrow("name")
+                    while (cursor.moveToNext()) columns += "`${cursor.getString(name)}`"
+                }
+                val columnList = columns.joinToString(", ")
+                db.execSQL("INSERT INTO `vehicles_new` ($columnList) SELECT $columnList FROM `vehicles`")
+                db.execSQL("DROP TABLE `vehicles`")
+                db.execSQL("ALTER TABLE `vehicles_new` RENAME TO `vehicles`")
+            }
+        }
+
         fun build(
             context: Context,
             name: String = DATABASE_NAME,
@@ -250,6 +341,7 @@ abstract class VehicleDatabase : RoomDatabase() {
                 MIGRATION_3_4,
                 MIGRATION_4_5,
                 MIGRATION_5_6,
+                MIGRATION_6_7,
             )
             .build()
 

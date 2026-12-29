@@ -3,14 +3,12 @@ package com.truckie1.app.ui
 import com.truckie1.flags.FeatureFlags
 import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
-import com.truckie1.routing.TollPreference
 
 /**
  * AU toll-roads pack catalog + Allow-some readiness (ATNA-131).
  *
- * Defaults **on**. Flag remains for later configurations. Soft Valhalla
- * Allow-some MVP (ATNA-7) stays until per-road allowlist UX lands; this catalog
- * exposes stable pack road ids/names for that follow-on.
+ * Defaults **on**. Flag remains for later configurations. This catalog exposes
+ * stable pack road ids/names. Individual choices: [TollRoadSelection].
  *
  * Gherkin: features/au_toll_roads_pack.feature
  */
@@ -19,9 +17,6 @@ object TollRoadCatalog {
 
     const val DEFAULT_ENABLED: Boolean = AuTollRoadsPack.DEFAULT_ENABLED
     const val ENABLED_BY_DEFAULT_IN_DEBUG: Boolean = AuTollRoadsPack.ENABLED_BY_DEFAULT_IN_DEBUG
-
-    /** Soft Valhalla Allow-some remains until per-road allowlist UX. */
-    const val allowSomeUsesSoftValhallaUntilAllowlist: Boolean = true
 
     data class AllowSomeRoadCandidate(
         val id: String,
@@ -54,10 +49,4 @@ object TollRoadCatalog {
             )
         }
     }
-
-    /**
-     * Until per-road allowlist UX lands, Allow-some still uses
-     * [TollPreference.ALLOW_SOME] soft Valhalla costing from ATNA-7.
-     */
-    fun routingPreferenceUntilAllowlist(): TollPreference = TollPreference.ALLOW_SOME
 }

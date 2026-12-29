@@ -37,6 +37,7 @@ class MapHomeController(
     private val clearanceBufferM: () -> Double,
     private val stopIdFactory: () -> String = { newStopId() },
     private val activeVehicleRego: () -> String? = { null },
+    private val disallowedTollRoads: () -> Set<String> = { emptySet() },
 ) {
     var sheetValue: RouteSheetValue = RouteSheetValue.Peek
         private set
@@ -195,6 +196,16 @@ class MapHomeController(
         }
     }
 
+    /** Drop displayed navigation geometry computed with different individual toll choices. */
+    fun refreshTollSelection(composer: com.truckie1.routing.MultiStopTourComposer): Boolean {
+        val active = navigateSession.activePath() ?: return false
+        if (composer.matchesTollSelection(active)) return false
+        navigateSession.clear()
+        navigatePathPoints = emptyList()
+        polylineRevision += 1
+        return true
+    }
+
     fun findStop(id: String): RouteStop? = routeSession.activeRoute()?.stops?.firstOrNull { it.id == id }
 
     suspend fun navigate(
@@ -214,6 +225,7 @@ class MapHomeController(
                 currentLocation = currentLocation,
             ),
             routePathFromLocation = flags.isEnabled(FlagKeys.ROUTE_PATH_FROM_LOCATION),
+            disallowedTollRoadIds = disallowedTollRoads(),
         )
         val computed = if (reuse) {
             polylineSession.lastConstrainedPath(previewKey)

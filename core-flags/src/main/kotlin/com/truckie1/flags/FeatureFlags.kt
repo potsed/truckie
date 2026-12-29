@@ -44,11 +44,13 @@ object FlagKeys {
     /**
      * AU toll-roads JSON pack (ATNA-131): one national local-first pack
      * (roads + positions + published Linkt/operator fees and admin extras
-     * including video matching). Defaults on. Feeds Allow-some readiness /
-     * richer costing; Valhalla soft Allow-some MVP remains until per-road
-     * allowlist UX. Do not split into per-region packs.
+     * including video matching). Defaults on. Feeds Allow-some road selection /
+     * richer costing. Do not split into per-region packs.
      */
     const val AU_TOLL_ROADS_PACK = "ff_au_toll_roads_pack"
+
+    /** Individual toll road choices under Allow some. Defaults on (prod + debug). */
+    const val INDIVIDUAL_TOLL_SELECTION = "ff_individual_toll_selection"
 
     /**
      * Vehicle electronic toll tag serial (ATNA-132): optional string on the
@@ -489,6 +491,8 @@ object FlagKeys {
      * See features/hide_address_suggestions_after_selection.feature.
      */
     const val HIDE_ADDRESS_SUGGESTIONS_AFTER_SELECTION = "ff_hide_address_suggestions_after_selection"
+    /** Generic vehicle information across manufacturers. Model includes variant and model-year details. */
+    const val GENERIC_VEHICLE_INFORMATION = "ff_generic_vehicle_information"
 }
 
 /**

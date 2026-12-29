@@ -31,8 +31,8 @@ route excludes that pack corridor so Valhalla can leave and rejoin.
 A single gantry, centroid, closed outline, approximate map point, stub route,
 blocked route, a corridor Valhalla cannot leave, or an avoid-toll route that
 is not longer than the on-toll route shows **Unavailable**. Missing class
-amounts also show **Unavailable**. There is still no per-road allowlist wired into
-Valhalla. This pack supplies:
+amounts also show **Unavailable**. With `ff_individual_toll_selection`, the driver can allow or disallow each road
+under Allow some; see `docs/individual-toll-selection.md`. This pack supplies:
 
 - Road identity + map positions (OSM gantries / corridors)
 - Published toll amounts by vehicle class (+ peak/off-peak where Linkt publishes)
