@@ -31,6 +31,7 @@ class StopFirstPlannerTest {
     private val flags = LocalFeatureFlags(
         mapOf(
             FlagKeys.STOP_FIRST_PULLUP to true,
+            FlagKeys.DAILY_START_END to false,
             FlagKeys.ROUTE_OPTIMIZE to true,
             FlagKeys.GEOGRAPHIC_TOUR_ORDER to true,
         ),

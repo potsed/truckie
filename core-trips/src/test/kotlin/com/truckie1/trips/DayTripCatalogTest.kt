@@ -37,4 +37,38 @@ class DayTripCatalogTest {
         assertEquals(1, session.routeById(id)?.stops?.size)
         assertEquals(2, session.storedRoutes().size)
     }
+
+    @Test
+    fun orderedStopsKeepStartFirstAndEndLast() {
+        val stops = listOf(
+            RouteStop("end", "Yard", -27.7, 153.0, StopKind.END, order = 0),
+            RouteStop("fuel", "Fuel", -27.5, 153.0, StopKind.FUEL, order = 1),
+            RouteStop("start", "Depot", -27.4, 153.0, StopKind.START, order = 2),
+            RouteStop("pickup", "Pickup", -27.6, 153.0, StopKind.PICKUP_LOAD, order = 3),
+        )
+        val ordered = DayTripCatalog.orderedStops(stops)
+        assertEquals(listOf(StopKind.START, StopKind.FUEL, StopKind.PICKUP_LOAD, StopKind.END), ordered.map { it.kind })
+        assertEquals(listOf(0, 1, 2, 3), ordered.map { it.order })
+    }
+
+    @Test
+    fun roundTripWhenStartAndEndStopsShareAPlace() {
+        val route = Route(
+            id = DayTripCatalog.idFor(LocalDate.of(2026, 12, 31).toEpochDay()),
+            name = null,
+            dateEpochDay = LocalDate.of(2026, 12, 31).toEpochDay(),
+            stops = listOf(
+                RouteStop("start", "Depot", -27.4, 153.0, StopKind.START),
+                RouteStop("end", "Depot", -27.4, 153.0, StopKind.END),
+            ),
+        )
+        assertTrue(DayTripCatalog.isRoundTrip(route))
+        assertFalse(
+            DayTripCatalog.isRoundTrip(
+                route.copy(
+                    stops = route.stops.dropLast(1) + RouteStop("end", "Yard", -27.7, 153.0, StopKind.END),
+                ),
+            ),
+        )
+    }
 }

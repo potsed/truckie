@@ -75,6 +75,10 @@ fun ColumnScope.ViewStopScreen(
     TruckieBody(text = stringResource(R.string.stop_kind_label))
     Text(
         text = when (stop.kind) {
+            StopKind.START -> stringResource(
+                if (cabView) R.string.stop_kind_start_cabview else R.string.stop_kind_start,
+            )
+
             StopKind.PICKUP_LOAD -> stringResource(
                 if (cabView) R.string.stop_kind_pickup_cabview else R.string.stop_kind_pickup_load,
             )
@@ -89,6 +93,10 @@ fun ColumnScope.ViewStopScreen(
 
             StopKind.FUEL -> stringResource(
                 if (cabView) R.string.stop_kind_fuel_cabview else R.string.stop_kind_fuel,
+            )
+
+            StopKind.END -> stringResource(
+                if (cabView) R.string.stop_kind_end_cabview else R.string.stop_kind_end,
             )
         },
         style = MaterialTheme.typography.bodyLarge,

@@ -62,13 +62,15 @@ internal class StopFirstHome(
     }
 
     fun state(): StopFirstSheetState {
-        // Read narrow location state so the first fix updates the default start.
         val available = locationAvailable
+        val active = app.routeSession.activeRoute()
+        val dayTrip = active == null || com.truckie1.trips.DayTripCatalog.isDayTrip(active)
         return StopFirstSheetState(
             start = planner.start,
             end = planner.end,
             roundTrip = planner.roundTrip,
             canUseCurrentLocation = available && planner.canUseCurrentLocation,
+            showDailyEndpoints = dayTrip && DailyStartEndCatalog.isEnabled(app.featureFlags),
             readOnly = DemoModeCatalog.isEnabled(app.featureFlags),
             notice = app.stopFirstOptimizer.blockedReason(),
             optimizing = app.stopFirstOptimizer.isPending(),

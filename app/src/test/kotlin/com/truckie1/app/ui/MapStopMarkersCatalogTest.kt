@@ -83,6 +83,14 @@ class MapStopMarkersCatalogTest {
             "truckie_stop_dropoff_2",
             MapStopMarkersCatalog.iconIdFor(StopKind.DROP_OFF_UNLOAD, 2),
         )
+        assertEquals(
+            MapStopMarkersCatalog.ICON_START,
+            MapStopMarkersCatalog.iconIdFor(StopKind.START),
+        )
+        assertEquals(
+            MapStopMarkersCatalog.ICON_END,
+            MapStopMarkersCatalog.iconIdFor(StopKind.END),
+        )
         assertNotEquals(
             MapStopMarkersCatalog.ICON_PICKUP,
             MapStopMarkersCatalog.ICON_DROPOFF,

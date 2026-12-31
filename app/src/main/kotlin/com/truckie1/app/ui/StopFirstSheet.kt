@@ -67,6 +67,7 @@ internal data class StopFirstSheetState(
     val end: RouteEndpoint?,
     val roundTrip: Boolean,
     val canUseCurrentLocation: Boolean,
+    val showDailyEndpoints: Boolean = false,
     val actions: StopFirstSheetActions,
     val readOnly: Boolean = false,
     val notice: String? = null,
@@ -101,8 +102,15 @@ internal fun StopFirstSheet(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             )
         }
+        val savedRoute = route != null && !com.truckie1.trips.DayTripCatalog.isDayTrip(route)
         if (!state.readOnly) {
-            StopFirstAddStop(autocomplete = autocomplete, onAddStop = state.actions.onAddStop)
+            StopFirstAddStop(
+                autocomplete = autocomplete,
+                onAddStop = state.actions.onAddStop,
+                showDailyStops = state.showDailyEndpoints && !savedRoute,
+                roundTrip = state.roundTrip,
+                onRoundTrip = state.actions.onRoundTrip,
+            )
             Spacer(modifier = Modifier.height(20.dp))
         }
         val stops = route?.stops.orEmpty()
@@ -115,7 +123,6 @@ internal fun StopFirstSheet(
             )
             Spacer(modifier = Modifier.height(12.dp))
         }
-        val savedRoute = route != null && !com.truckie1.trips.DayTripCatalog.isDayTrip(route)
         if (savedRoute) {
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
             Spacer(modifier = Modifier.height(8.dp))
@@ -138,33 +145,27 @@ internal fun StopFirstSheet(
 private fun StopFirstAddStop(
     autocomplete: AddressAutocomplete,
     onAddStop: (AddressSuggestion, StopKind) -> Boolean,
+    showDailyStops: Boolean,
+    roundTrip: Boolean,
+    onRoundTrip: (Boolean) -> Unit,
 ) {
     var kind by remember { mutableStateOf(StopKind.PICKUP_LOAD) }
     var query by remember { mutableStateOf("") }
-
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().testTag("stop_kind_chip_row"),
-    ) {
-        StopFirstKindChip(
-            label = stringResource(R.string.stop_first_pickup),
-            selected = kind == StopKind.PICKUP_LOAD,
-            onClick = { kind = StopKind.PICKUP_LOAD },
-            modifier = Modifier.weight(1f).testTag("kind_pickup_load"),
-        )
-        StopFirstKindChip(
-            label = stringResource(R.string.stop_first_drop_off),
-            selected = kind == StopKind.DROP_OFF_UNLOAD,
-            onClick = { kind = StopKind.DROP_OFF_UNLOAD },
-            modifier = Modifier.weight(1f).testTag("kind_drop_off_unload"),
-        )
-        StopFirstKindChip(
-            label = stringResource(R.string.stop_first_fuel),
-            selected = kind == StopKind.FUEL,
-            onClick = { kind = StopKind.FUEL },
-            modifier = Modifier.weight(1f).testTag("kind_fuel"),
-        )
+    if (!showDailyStops && (kind == StopKind.START || kind == StopKind.END)) {
+        kind = StopKind.PICKUP_LOAD
     }
+
+    if (showDailyStops) {
+        StopFirstDailyTerminals(
+            kind = kind,
+            roundTrip = roundTrip,
+            onKind = { kind = it },
+            onRoundTrip = onRoundTrip,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+
+    StopFirstWorkKinds(kind = kind, onKind = { kind = it })
     Spacer(modifier = Modifier.height(8.dp))
     StopFirstAddressField(
         query = query,
@@ -177,6 +178,98 @@ private fun StopFirstAddStop(
             if (onAddStop(suggestion, kind)) query = ""
         },
     )
+}
+
+@Composable
+private fun StopFirstDailyTerminals(
+    kind: StopKind,
+    roundTrip: Boolean,
+    onKind: (StopKind) -> Unit,
+    onRoundTrip: (Boolean) -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().testTag("daily_start_end_chip_row"),
+    ) {
+        StopFirstKindChip(
+            label = stringResource(R.string.stop_first_start),
+            selected = kind == StopKind.START,
+            onClick = { onKind(StopKind.START) },
+            modifier = Modifier.weight(1f).testTag("kind_start"),
+        )
+        StopFirstKindChip(
+            label = stringResource(R.string.stop_first_end),
+            selected = kind == StopKind.END,
+            onClick = { onKind(StopKind.END) },
+            modifier = Modifier.weight(1f).testTag("kind_end"),
+        )
+    }
+    Spacer(modifier = Modifier.height(8.dp))
+    StopFirstRoundTripRow(roundTrip = roundTrip, onRoundTrip = onRoundTrip)
+}
+
+@Composable
+private fun StopFirstRoundTripRow(
+    roundTrip: Boolean,
+    onRoundTrip: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = roundTrip,
+                enabled = enabled,
+                role = Role.Checkbox,
+                onValueChange = onRoundTrip,
+            )
+            .testTag("route_round_trip_row"),
+    ) {
+        Checkbox(
+            checked = roundTrip,
+            onCheckedChange = null,
+            enabled = enabled,
+            modifier = Modifier.testTag("route_round_trip_checkbox"),
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = stringResource(R.string.stop_first_round_trip),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun StopFirstWorkKinds(
+    kind: StopKind,
+    onKind: (StopKind) -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().testTag("stop_kind_chip_row"),
+    ) {
+        StopFirstKindChip(
+            label = stringResource(R.string.stop_first_pickup),
+            selected = kind == StopKind.PICKUP_LOAD,
+            onClick = { onKind(StopKind.PICKUP_LOAD) },
+            modifier = Modifier.weight(1f).testTag("kind_pickup_load"),
+        )
+        StopFirstKindChip(
+            label = stringResource(R.string.stop_first_drop_off),
+            selected = kind == StopKind.DROP_OFF_UNLOAD,
+            onClick = { onKind(StopKind.DROP_OFF_UNLOAD) },
+            modifier = Modifier.weight(1f).testTag("kind_drop_off_unload"),
+        )
+        StopFirstKindChip(
+            label = stringResource(R.string.stop_first_fuel),
+            selected = kind == StopKind.FUEL,
+            onClick = { onKind(StopKind.FUEL) },
+            modifier = Modifier.weight(1f).testTag("kind_fuel"),
+        )
+    }
 }
 
 @Composable
@@ -227,32 +320,11 @@ private fun StopFirstEndpoints(
         onSelect = state.actions.onSetStart,
         onUseCurrentLocation = if (state.canUseCurrentLocation) state.actions.onUseCurrentLocation else null,
     )
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .toggleable(
-                value = state.roundTrip,
-                enabled = !state.readOnly,
-                role = Role.Checkbox,
-                onValueChange = state.actions.onRoundTrip,
-            )
-            .testTag("route_round_trip_row"),
-    ) {
-        Checkbox(
-            checked = state.roundTrip,
-            onCheckedChange = null,
-            enabled = !state.readOnly,
-            modifier = Modifier.testTag("route_round_trip_checkbox"),
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = stringResource(R.string.stop_first_round_trip),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
+    StopFirstRoundTripRow(
+        roundTrip = state.roundTrip,
+        onRoundTrip = state.actions.onRoundTrip,
+        enabled = !state.readOnly,
+    )
     if (!state.roundTrip) {
         StopFirstEndpoint(
             label = stringResource(R.string.route_end_label),

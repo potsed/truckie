@@ -26,9 +26,11 @@ import org.maplibre.android.maps.Style
 object MapStopMarkersCatalog {
     const val FLAG_KEY: String = FlagKeys.STOP_MARKERS
 
+    const val ICON_START: String = "truckie_stop_start"
     const val ICON_PICKUP: String = "truckie_stop_pickup"
     const val ICON_DROPOFF: String = "truckie_stop_dropoff"
     const val ICON_FUEL: String = "truckie_stop_fuel"
+    const val ICON_END: String = "truckie_stop_end"
 
     /** @deprecated Prefer numbered [iconIdFor]; kept for legacy tests. */
     const val ICON_ID: String = ICON_PICKUP
@@ -71,6 +73,12 @@ object MapStopMarkersCatalog {
     /** Fuel — brown, distinct from pickup, drop-off and bridge amber. */
     const val FUEL_COLOR_HEX: String = "#7A4E12"
 
+    /** Start — dark slate, distinct from pickup, drop-off and fuel. */
+    const val START_COLOR_HEX: String = "#1F3A4D"
+
+    /** End — dark rust, distinct from pickup, drop-off, fuel and start. */
+    const val END_COLOR_HEX: String = "#6B2D3C"
+
     const val DEFAULT_ICON_PX: Int = 64
 
     /** Shared home-map scale — see [MapStyleOverlayCatalog.IconSize.STOP]. */
@@ -82,18 +90,22 @@ object MapStopMarkersCatalog {
 
     /** Kind-only id (legacy); prefer [iconIdFor] with order index for sprites. */
     fun iconIdFor(kind: StopKind): String = when (kind) {
+        StopKind.START -> ICON_START
         StopKind.PICKUP_LOAD -> ICON_PICKUP
         StopKind.DROP_OFF_UNLOAD -> ICON_DROPOFF
         StopKind.FUEL -> ICON_FUEL
+        StopKind.END -> ICON_END
     }
 
     /** Runtime sprite id: kind prefix + 1-based stop order (baked into bitmap). */
     fun iconIdFor(kind: StopKind, orderIndex: Int): String = "${iconIdFor(kind)}_$orderIndex"
 
     fun colorHexFor(kind: StopKind): String = when (kind) {
+        StopKind.START -> START_COLOR_HEX
         StopKind.PICKUP_LOAD -> PICKUP_COLOR_HEX
         StopKind.DROP_OFF_UNLOAD -> DROPOFF_COLOR_HEX
         StopKind.FUEL -> FUEL_COLOR_HEX
+        StopKind.END -> END_COLOR_HEX
     }
 
     /** Stops with verified coordinates eligible for style-layer bind. */
@@ -151,6 +163,22 @@ object MapStopMarkersCatalog {
             style.addImage(
                 ICON_FUEL,
                 createStopMarkerBitmap(kind = StopKind.FUEL, orderIndex = 1),
+                /* sdf = */
+                false,
+            )
+        }
+        if (style.getImage(ICON_START) == null) {
+            style.addImage(
+                ICON_START,
+                createStopMarkerBitmap(kind = StopKind.START, orderIndex = 1),
+                /* sdf = */
+                false,
+            )
+        }
+        if (style.getImage(ICON_END) == null) {
+            style.addImage(
+                ICON_END,
+                createStopMarkerBitmap(kind = StopKind.END, orderIndex = 1),
                 /* sdf = */
                 false,
             )

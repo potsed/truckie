@@ -946,6 +946,9 @@ private fun StopListSection(
                     ) {
                         Text(
                             text = when (stop.kind) {
+                                StopKind.START ->
+                                    stringResource(R.string.stop_kind_start)
+
                                 StopKind.PICKUP_LOAD ->
                                     stringResource(R.string.stop_kind_pickup_load)
 
@@ -954,6 +957,9 @@ private fun StopListSection(
 
                                 StopKind.FUEL ->
                                     stringResource(R.string.stop_kind_fuel)
+
+                                StopKind.END ->
+                                    stringResource(R.string.stop_kind_end)
                             },
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.labelMedium,

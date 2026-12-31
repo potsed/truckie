@@ -53,16 +53,24 @@ class StopFirstPlanner(
         get() = savedRoute()?.end
 
     val roundTrip: Boolean
-        get() = savedRoute()?.isRoundTrip == true
+        get() {
+            val saved = savedRoute()
+            if (saved != null) return saved.isRoundTrip
+            val trip = dayTrip() ?: return false
+            return DailyStartEndCatalog.isEnabled(flags) && DayTripCatalog.isRoundTrip(trip)
+        }
 
     val canUseCurrentLocation: Boolean
-        get() = currentEndpoint() != null
+        get() = savedRoute() != null && currentEndpoint() != null
 
     fun dayTripId(): String = DayTripCatalog.idFor(today().toEpochDay())
 
     fun addStop(suggestion: AddressSuggestion?, kind: StopKind): Boolean {
         if (!writable() || !StopFirstCatalog.isGnafVerified(suggestion)) return false
         val selected = suggestion ?: return false
+        if (kind == StopKind.START || kind == StopKind.END) {
+            return upsertDayTerminal(selected, kind)
+        }
         if (!ensureStopTarget()) return false
         routes.addStop(
             RouteStop(
@@ -73,6 +81,7 @@ class StopFirstPlanner(
                 kind = kind,
             ),
         )
+        pinDayTripOrder()
         return true
     }
 
@@ -84,6 +93,7 @@ class StopFirstPlanner(
     }
 
     fun useCurrentLocation(): Boolean {
+        if (dayTripActive()) return false
         val endpoint = currentEndpoint() ?: return false
         return applySavedEndpoints { route ->
             route.copy(start = endpoint, end = if (route.isRoundTrip) endpoint else route.end)
@@ -95,8 +105,27 @@ class StopFirstPlanner(
         return applySavedEndpoints { route -> route.copy(end = endpoint) }
     }
 
-    fun setRoundTrip(enabled: Boolean): Boolean = applySavedEndpoints { route ->
-        route.copy(end = if (enabled) route.start else null)
+    fun setRoundTrip(enabled: Boolean): Boolean {
+        val saved = savedRoute()
+        if (saved != null) {
+            return applySavedEndpoints { route ->
+                route.copy(end = if (enabled) route.start else null)
+            }
+        }
+        if (!writable() || !DailyStartEndCatalog.isEnabled(flags) || !dayTripActive()) return false
+        val trip = dayTrip() ?: return false
+        val start = DayTripCatalog.startStop(trip) ?: return false
+        val withoutEnd = trip.stops.filterNot { it.kind == StopKind.END }
+        val stops = if (enabled) {
+            withoutEnd + start.copy(
+                id = DayTripCatalog.endStop(trip)?.id ?: UUID.randomUUID().toString(),
+                kind = StopKind.END,
+            )
+        } else {
+            withoutEnd
+        }
+        routes.replaceActive(trip.copy(start = null, end = null, stops = DayTripCatalog.orderedStops(stops)))
+        return true
     }
 
     /** Shows today's stops again and leaves saved routes in the library. */
@@ -130,6 +159,43 @@ class StopFirstPlanner(
 
     private fun savedRoute(): Route? = routes.activeRoute()?.takeUnless { DayTripCatalog.isDayTrip(it) }
 
+    private fun dayTrip(): Route? = routes.activeRoute()?.takeIf { DayTripCatalog.isDayTrip(it) }
+        ?: routes.routeById(dayTripId())
+
+    private fun dayTripActive(): Boolean {
+        val active = routes.activeRoute()
+        return active == null || DayTripCatalog.isDayTrip(active)
+    }
+
+    private fun upsertDayTerminal(suggestion: AddressSuggestion, kind: StopKind): Boolean {
+        if (!DailyStartEndCatalog.isEnabled(flags) || !dayTripActive()) return false
+        if (!ensureStopTarget()) return false
+        val trip = dayTrip() ?: return false
+        val existing = trip.stops.firstOrNull { it.kind == kind }
+        val terminal = RouteStop(
+            id = existing?.id ?: UUID.randomUUID().toString(),
+            addressLabel = suggestion.label.trim(),
+            latitude = suggestion.latitude,
+            longitude = suggestion.longitude,
+            kind = kind,
+        )
+        var stops = trip.stops.filterNot { it.kind == kind } + terminal
+        if (kind == StopKind.START && DayTripCatalog.isRoundTrip(trip)) {
+            val endId = DayTripCatalog.endStop(trip)?.id ?: UUID.randomUUID().toString()
+            stops = stops.filterNot { it.kind == StopKind.END } + terminal.copy(id = endId, kind = StopKind.END)
+        }
+        routes.replaceActive(trip.copy(start = null, end = null, stops = DayTripCatalog.orderedStops(stops)))
+        return true
+    }
+
+    private fun pinDayTripOrder() {
+        val trip = routes.activeRoute()?.takeIf { DayTripCatalog.isDayTrip(it) } ?: return
+        val ordered = DayTripCatalog.orderedStops(trip.stops)
+        if (ordered != trip.stops || trip.start != null || trip.end != null) {
+            routes.replaceActive(trip.copy(start = null, end = null, stops = ordered))
+        }
+    }
+
     private fun applySavedEndpoints(update: (Route) -> Route): Boolean {
         val route = savedRoute() ?: return false
         if (!writable()) return false
@@ -159,18 +225,59 @@ internal object StopFirstMapLocation {
     var latest: LatLngPoint? = null
 }
 
-/** Routing view of a day trip. Endpoints are not saved on the day trip. */
+/** Routing view of a day trip. Named-route endpoints are not saved on the day trip. */
 object DayTripRouting {
     fun routeForGeometry(route: Route, location: LatLngPoint?): Route? {
         if (route.hasEndpoints) return route
         if (!DayTripCatalog.isDayTrip(route)) return null
-        val stops = route.stops.filter { it.latitude != null && it.longitude != null }
+        val startStop = DayTripCatalog.startStop(route)
+        val endStop = DayTripCatalog.endStop(route)
+        return when {
+            startStop != null && endStop != null -> completeTerminals(route, startStop, endStop)
+            startStop == null && endStop == null -> locationFallback(route, location)
+            else -> partialTerminals(route, location, startStop, endStop)
+        }
+    }
+
+    private fun completeTerminals(route: Route, startStop: RouteStop, endStop: RouteStop): Route? {
+        val origin = endpointOf(startStop) ?: return null
+        val destination = endpointOf(endStop) ?: return null
+        return route.copy(start = origin, end = destination, stops = mappableWorkStops(route))
+    }
+
+    private fun locationFallback(route: Route, location: LatLngPoint?): Route? {
+        val stops = mappableStops(route.stops)
         if (stops.isEmpty()) return null
-        val origin = locationEndpoint(location) ?: endpointOf(stops.first()) ?: return null
-        val destination = if (locationEndpoint(location) != null) origin else endpointOf(stops.last())
-        val middle = if (locationEndpoint(location) != null) stops else stops.drop(1).dropLast(1)
+        val locationOrigin = locationEndpoint(location)
+        val origin = locationOrigin ?: endpointOf(stops.first()) ?: return null
+        val destination = locationOrigin ?: endpointOf(stops.last())
+        val middle = if (locationOrigin != null) stops else stops.drop(1).dropLast(1)
         return route.copy(start = origin, end = destination, stops = middle)
     }
+
+    private fun partialTerminals(
+        route: Route,
+        location: LatLngPoint?,
+        startStop: RouteStop?,
+        endStop: RouteStop?,
+    ): Route? {
+        val work = mappableWorkStops(route)
+        val stops = work.ifEmpty { mappableStops(route.stops) }
+        if (stops.isEmpty() && startStop == null) return null
+        val origin = startStop?.let(::endpointOf)
+            ?: locationEndpoint(location)
+            ?: stops.firstOrNull()?.let(::endpointOf)
+            ?: return null
+        val destination = endStop?.let(::endpointOf)
+            ?: locationEndpoint(location)
+            ?: stops.lastOrNull()?.let(::endpointOf)
+            ?: origin
+        return route.copy(start = origin, end = destination, stops = work)
+    }
+
+    private fun mappableWorkStops(route: Route): List<RouteStop> = mappableStops(DayTripCatalog.workStops(route))
+
+    private fun mappableStops(stops: List<RouteStop>): List<RouteStop> = stops.filter { it.latitude != null && it.longitude != null }
 
     private fun locationEndpoint(location: LatLngPoint?): RouteEndpoint? {
         val point = location ?: return null

@@ -62,6 +62,7 @@ class StopFirstComposeTest {
     private val flags = LocalFeatureFlags(
         mapOf(
             FlagKeys.STOP_FIRST_PULLUP to true,
+            FlagKeys.DAILY_START_END to false,
             FlagKeys.MAP_HOME to true,
             FlagKeys.STOP_CRUD to true,
             FlagKeys.NAVIGATE to true,
@@ -85,6 +86,7 @@ class StopFirstComposeTest {
                 end = planner.end,
                 roundTrip = planner.roundTrip,
                 canUseCurrentLocation = planner.canUseCurrentLocation,
+                showDailyEndpoints = DailyStartEndCatalog.isEnabled(flags),
                 actions = StopFirstSheetActions(
                     onAddStop = { suggestion, kind -> changed(planner.addStop(suggestion, kind)) },
                     onSetStart = { changed(planner.setStart(it)) },
