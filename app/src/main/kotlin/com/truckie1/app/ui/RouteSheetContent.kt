@@ -253,10 +253,12 @@ private fun CreateRouteForm(
     val startSuggestions = AddressSuggestState.rememberSuggestions(
         query = startQuery,
         autocomplete = autocomplete,
+        selected = startSuggestion,
     )
     val endSuggestions = AddressSuggestState.rememberSuggestions(
         query = endQuery,
         autocomplete = autocomplete,
+        selected = endSuggestion,
     )
     val endpointsReady = !requireStartEnd || (
         startSuggestion?.isVerified == true &&

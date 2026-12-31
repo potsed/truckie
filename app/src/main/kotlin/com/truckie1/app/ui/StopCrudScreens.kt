@@ -143,6 +143,7 @@ fun ColumnScope.EditStopScreen(
     val suggestions = AddressSuggestState.rememberSuggestions(
         query = query,
         autocomplete = autocomplete,
+        selected = state.selectedSuggestion,
     )
 
     Text(

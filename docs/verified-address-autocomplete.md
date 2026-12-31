@@ -26,6 +26,17 @@ Gherkin:
 
 Hosted on the Compose map-home drag sheet only (no new XML screens).
 
+## Selecting and editing an address
+
+With **`ff_hide_address_suggestions_after_selection`** (on by default), all address lookup fields hide their suggestions immediately after the driver selects an address. This includes route start and end (also round trips), the home add/find stops field, and the add and edit stop screens.
+
+- Route endpoints and the add/edit stop screens retain the selected address and its coordinates. Opening an existing verified stop for editing also keeps its suggestions hidden.
+- The home add/find stops field adds the selected address to the route and clears the input for the next stop.
+- Editing the field resumes the lookup and shows suggestions for the edited text.
+- Pending lookups cannot reopen the list while an address is selected.
+
+Turning the flag off restores the previous suggestion behaviour. See [`features/hide_address_suggestions_after_selection.feature`](../features/hide_address_suggestions_after_selection.feature).
+
 ## Swap provider
 
 Inject another `AddressAutocomplete` (or `AddressHttpClient` for Nominatim tests). The Stop contract stays the same: formatted label + coordinates.
