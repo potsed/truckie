@@ -412,7 +412,24 @@ fun MapHomeScreen(
                     }
                 }
 
-                if (MapHomeCatalog.showsCreateRouteForm(dragState.currentValue) ||
+                val stopFirst = LocalStopFirstSheet.current
+                if (stopFirst != null && MapHomeCatalog.showsStopList(dragState.currentValue)) {
+                    StopFirstSheet(
+                        state = stopFirst.copy(
+                            stopActions = StopFirstListActions(stopCrudEnabled, onViewStop, onDeleteStop),
+                        ),
+                        route = state.route,
+                        autocomplete = autocomplete,
+                        onNavigateRoute = if (showNavigateAction) onNavigateRoute else null,
+                        routingNotice = if (cabViewEnabled) null else state.routingGeometryNotice,
+                        modifier = Modifier
+                            .weight(1f, fill = true)
+                            .fillMaxWidth()
+                            .verticalScroll(sheetScroll)
+                            .padding(horizontal = contentPad)
+                            .padding(bottom = 24.dp),
+                    )
+                } else if (MapHomeCatalog.showsCreateRouteForm(dragState.currentValue) ||
                     MapHomeCatalog.showsStopList(dragState.currentValue)
                 ) {
                     RouteSheetBody(

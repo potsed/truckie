@@ -133,4 +133,32 @@ class RoomActiveTourTest {
         assertTrue(second.openRoute(second.listRoutes().first { it.name == "First job" }.id))
         assertEquals("First job", second.activeRoute()!!.name)
     }
+
+    @Test
+    fun dayTripSurvivesReloadAndStaysOffTheSavedRouteList() {
+        val first = RoomActiveTour(db.activeTourDao())
+        val dayId = com.truckie1.trips.DayTripCatalog.idFor(today.toEpochDay())
+        first.replaceActive(
+            com.truckie1.trips.Route(
+                id = dayId,
+                name = null,
+                dateEpochDay = today.toEpochDay(),
+                stops = listOf(RouteStop("fuel", "Fuel stop", -27.5, 153.0, StopKind.FUEL)),
+            ),
+        )
+        first.createRoute(
+            name = "Regular",
+            dateChoice = RouteDateChoice.TODAY,
+            today = today,
+            start = RouteEndpoint("Depot", -27.4, 153.0),
+            end = RouteEndpoint("Yard", -27.6, 153.0),
+        )
+
+        val second = RoomActiveTour(db.activeTourDao())
+        assertEquals(listOf("Regular"), second.listRoutes().map { it.name })
+        assertEquals("Regular", second.activeRoute()?.name)
+        assertTrue(second.routeById(dayId)?.stops?.single()?.kind == StopKind.FUEL)
+        assertTrue(second.openRoute(dayId))
+        assertEquals("Fuel stop", second.activeRoute()?.stops?.single()?.addressLabel)
+    }
 }

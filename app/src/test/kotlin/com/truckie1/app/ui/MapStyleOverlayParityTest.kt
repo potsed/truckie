@@ -58,13 +58,13 @@ class MapStyleOverlayParityTest {
 
     @Test
     fun stopCatalogDeclaresStyleSymbolLayerParity() {
-        assertTrue(MapStopMarkersCatalog.usesStyleSymbolLayer)
-        assertTrue(MapStopMarkersCatalog.usesNumberedSpriteIcons)
-        assertFalse(MapStopMarkersCatalog.stopSymbolLayerUsesTextField)
-        assertFalse(MapStopMarkersCatalog.usesSymbolManager)
-        assertFalse(MapStopMarkersCatalog.usesDeprecatedMarkerApi)
-        assertTrue(MapStopMarkersCatalog.usesSharedStyleOverlayBindPath)
-        assertTrue(MapStopMarkersCatalog.sharesStyleLifecycleWithBridges)
+        assertTrue(MapStopMarkersCatalog.USES_STYLE_SYMBOL_LAYER)
+        assertTrue(MapStopMarkersCatalog.USES_NUMBERED_SPRITE_ICONS)
+        assertFalse(MapStopMarkersCatalog.STOP_SYMBOL_LAYER_USES_TEXT_FIELD)
+        assertFalse(MapStopMarkersCatalog.USES_SYMBOL_MANAGER)
+        assertFalse(MapStopMarkersCatalog.USES_DEPRECATED_MARKER_API)
+        assertTrue(MapStopMarkersCatalog.USES_SHARED_STYLE_OVERLAY_BIND_PATH)
+        assertTrue(MapStopMarkersCatalog.SHARES_STYLE_LIFECYCLE_WITH_BRIDGES)
         assertEquals(
             MapStyleOverlayCatalog.IconSize.STOP,
             MapStopMarkersCatalog.ICON_SIZE,

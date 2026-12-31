@@ -951,6 +951,9 @@ private fun StopListSection(
 
                                 StopKind.DROP_OFF_UNLOAD ->
                                     stringResource(R.string.stop_kind_drop_off_unload)
+
+                                StopKind.FUEL ->
+                                    stringResource(R.string.stop_kind_fuel)
                             },
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.labelMedium,
@@ -1003,3 +1006,41 @@ private fun highContrastFieldColors() = TextFieldDefaults.colors(
     focusedLabelColor = MaterialTheme.colorScheme.primary,
     unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
 )
+
+@Composable
+internal fun StopFirstNavigateButton(enabled: Boolean, onClick: () -> Unit) {
+    NavigateRouteButton(enabled = enabled, onClick = onClick)
+}
+
+@Composable
+internal fun StopFirstStopList(
+    stops: List<RouteStop>,
+    stopCrudEnabled: Boolean,
+    onViewStop: (RouteStop) -> Unit,
+    onDeleteStop: (RouteStop) -> Unit,
+) {
+    StopListSection(
+        stops = stops,
+        stopCrudEnabled = stopCrudEnabled,
+        onViewStop = onViewStop,
+        onDeleteStop = onDeleteStop,
+    )
+}
+
+@Composable
+internal fun StopFirstCreateRouteForm(
+    onCreateRoute: (CreateRouteInput) -> Unit,
+    autocomplete: AddressAutocomplete,
+    requireStartEnd: Boolean,
+    existingRouteCountOnDate: (LocalDate) -> Int,
+) {
+    CreateRouteForm(
+        onCreateRoute = onCreateRoute,
+        autocomplete = autocomplete,
+        requireStartEnd = requireStartEnd,
+        existingRouteCountOnDate = existingRouteCountOnDate,
+    )
+}
+
+@Composable
+internal fun stopFirstFieldColors() = highContrastFieldColors()

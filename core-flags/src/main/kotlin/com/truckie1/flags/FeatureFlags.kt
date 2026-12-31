@@ -8,6 +8,8 @@ interface FeatureFlags {
 }
 
 object FlagKeys {
+    /** Home pull-up for adding stops; routes are created and optimised automatically. */
+    const val STOP_FIRST_PULLUP = "ff_stop_first_pullup"
     const val VEHICLE_PROFILES = "ff_vehicle_profiles"
     const val MULTI_STOP = "ff_multi_stop"
 

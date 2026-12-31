@@ -8,6 +8,7 @@ Feature flags:
 | `ff_map_location_puck` | Blue my-location + follow/recenter (one animateCamera to default closer zoom, then bare follow enter) | off (on in debug) |
 | `ff_idle_power_save` | Idle home balanced location, no infinite puck pulse, freeze route approach jitter, stop fused updates on pause/stop | **on** (defaults on) |
 | `ff_map_heading_up` | Map-chrome orientation lock (like Recenter): course-up while following; off = north-up | off (on in debug) |
+| `ff_stop_first_pullup` | Add daily pickup, drop-off and fuel stops without creating a route — [stop-first-pullup.md](./stop-first-pullup.md) | **on** (defaults on) |
 | `ff_address_autocomplete` | Verified stops | off (on in debug) |
 | `ff_route_start_end` | Create route requires verified **start** + **end** (same place = round trip) | off (on in debug) |
 | `ff_navigate` | Navigate: in-app PathRouter path on MapLibre; optional post-route external handoff | off (on in debug) |
@@ -18,6 +19,8 @@ Feature flags:
 Gherkin: [`features/map_first_home.feature`](../features/map_first_home.feature), [`features/map_center_lock_follow.feature`](../features/map_center_lock_follow.feature), [`features/map_blue_dot_single_path.feature`](../features/map_blue_dot_single_path.feature), [`features/map_heading_up.feature`](../features/map_heading_up.feature), [`features/map_controls_under_drawer.feature`](../features/map_controls_under_drawer.feature), [`features/create_route_start_end.feature`](../features/create_route_start_end.feature), [`features/default_route_name.feature`](../features/default_route_name.feature), [`features/bridge_markers.feature`](../features/bridge_markers.feature), [`features/idle_power_save.feature`](../features/idle_power_save.feature).
 
 ## Screens
+
+With `ff_stop_first_pullup` on, the home pull-up shows **Pickup**, **Drop-off**, **Fuel**, the address search and the day's stops. See [stop-first-pullup.md](./stop-first-pullup.md). Creating a named route stays on **Routes**.
 
 | Surface | What ships |
 | --- | --- |

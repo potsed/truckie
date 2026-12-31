@@ -24,20 +24,19 @@ class ActiveTourSession : ActiveTourFacade {
 
     override fun activeRoute(): Route? = activeId?.let { byId[it] }
 
-    override fun listRoutes(): List<Route> =
-        byId.values
-            .filter { it.status != RouteStatus.CANCELLED }
-            .sortedWith(
-                compareByDescending<Route> { it.dateEpochDay }
-                    .thenBy { it.name.orEmpty() },
-            )
+    override fun listRoutes(): List<Route> = storedRoutes().filterNot { DayTripCatalog.isDayTrip(it) }
+
+    /** Library rows including the current day trip, for Room persistence. */
+    fun storedRoutes(): List<Route> = byId.values
+        .filter { it.status != RouteStatus.CANCELLED }
+        .sortedWith(
+            compareByDescending<Route> { it.dateEpochDay }
+                .thenBy { it.name.orEmpty() },
+        )
 
     override fun routeById(id: String): Route? = byId[id]
 
-    override fun countRoutesOnDate(epochDay: Long): Int =
-        byId.values.count {
-            it.status != RouteStatus.CANCELLED && it.dateEpochDay == epochDay
-        }
+    override fun countRoutesOnDate(epochDay: Long): Int = listRoutes().count { it.dateEpochDay == epochDay }
 
     override fun createRoute(
         name: String?,
@@ -50,7 +49,9 @@ class ActiveTourSession : ActiveTourFacade {
     ): Route {
         val date = when (dateChoice) {
             RouteDateChoice.TODAY -> today
+
             RouteDateChoice.TOMORROW -> today.plusDays(1)
+
             RouteDateChoice.CUSTOM -> requireNotNull(customDate) {
                 "customDate required when dateChoice is CUSTOM"
             }
@@ -151,8 +152,7 @@ class ActiveTourSession : ActiveTourFacade {
 
     // --- TripRepository (projection over active Route.stops) ---
 
-    override fun stops(): List<TripStop> =
-        TripStopProjection.toTripStops(activeRoute()?.stops.orEmpty())
+    override fun stops(): List<TripStop> = TripStopProjection.toTripStops(activeRoute()?.stops.orEmpty())
 
     override fun addStop(stop: TripStop) {
         ensureDraftRoute()

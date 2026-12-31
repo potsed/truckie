@@ -8,10 +8,10 @@ import com.truckie1.trips.RouteDateChoice
 import com.truckie1.trips.RouteEndpoint
 import com.truckie1.trips.RouteStop
 import com.truckie1.trips.TripStop
-import java.time.LocalDate
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import java.time.LocalDate
 
 /**
  * Room-backed [ActiveTourFacade] (ATNA-89 / P1-4 / ATNA-161).
@@ -57,7 +57,7 @@ class RoomActiveTour(
     private fun persist() {
         db {
             dao.persistLibrary(
-                routes = session.listRoutes(),
+                routes = session.storedRoutes(),
                 activeRouteId = session.activeRoute()?.id,
                 lastOptimizeMode = session.lastOptimizeMode,
             )

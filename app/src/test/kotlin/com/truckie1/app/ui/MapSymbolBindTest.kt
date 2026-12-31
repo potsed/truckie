@@ -46,8 +46,8 @@ class MapSymbolBindTest {
 
     @Test
     fun stopAndBridgeCatalogsDeclareSharedBind() {
-        assertTrue(MapStopMarkersCatalog.usesSharedStyleOverlayBindPath)
-        assertTrue(MapStopMarkersCatalog.sharesStyleLifecycleWithBridges)
+        assertTrue(MapStopMarkersCatalog.USES_SHARED_STYLE_OVERLAY_BIND_PATH)
+        assertTrue(MapStopMarkersCatalog.SHARES_STYLE_LIFECYCLE_WITH_BRIDGES)
         assertTrue(BridgeMarkersVisibility.loadsStyleOnce)
         assertTrue(BridgeMarkersVisibility.recreatesOverlaysOnNewStyle)
         assertTrue(BridgeMarkersVisibility.recreatesOverlaysWhenStyleIdentityDrifts)

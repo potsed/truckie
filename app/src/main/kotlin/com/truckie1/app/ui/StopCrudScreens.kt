@@ -86,6 +86,10 @@ fun ColumnScope.ViewStopScreen(
                     R.string.stop_kind_drop_off_unload
                 },
             )
+
+            StopKind.FUEL -> stringResource(
+                if (cabView) R.string.stop_kind_fuel_cabview else R.string.stop_kind_fuel,
+            )
         },
         style = MaterialTheme.typography.bodyLarge,
         color = onSurface,
@@ -293,6 +297,22 @@ fun ColumnScope.EditStopScreen(
                 )
             },
             modifier = Modifier.testTag("edit_kind_drop_off_unload"),
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+        )
+        FilterChip(
+            selected = state.kind == StopKind.FUEL,
+            onClick = { onChange(state.copy(kind = StopKind.FUEL)) },
+            label = {
+                Text(
+                    stringResource(
+                        if (cabView) R.string.stop_kind_fuel_cabview else R.string.stop_kind_fuel,
+                    ),
+                )
+            },
+            modifier = Modifier.testTag("edit_kind_fuel"),
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary,

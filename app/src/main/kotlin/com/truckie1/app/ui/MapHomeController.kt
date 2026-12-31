@@ -206,6 +206,17 @@ class MapHomeController(
         return true
     }
 
+    /** Synchronise home with a stop-first change or a completed background optimisation. */
+    fun syncStopFirstRoute(clearNavigation: Boolean) {
+        route = routeSession.activeRoute()
+        if (clearNavigation) {
+            navigateSession.clear()
+            navigatePathPoints = emptyList()
+            navigateNotice = null
+        }
+        polylineRevision += 1
+    }
+
     fun findStop(id: String): RouteStop? = routeSession.activeRoute()?.stops?.firstOrNull { it.id == id }
 
     suspend fun navigate(
@@ -289,6 +300,7 @@ class MapHomeController(
             previous = currentLocation,
             candidate = fix?.let { LatLngPoint(it.latitude, it.longitude) },
         )
+        StopFirstMapLocation.latest = currentLocation
     }
 
     fun visibleBridges(showBridgeMarkers: Boolean): List<BridgePoint> {

@@ -29,11 +29,22 @@ class DeferredAddressAutocomplete(
         }
     }
 
-    override suspend fun suggest(query: String): List<AddressSuggestion> =
-        ensureLoaded().suggest(query)
+    override suspend fun suggest(query: String): List<AddressSuggestion> = ensureLoaded().suggest(query)
 }
 
 /** No-op when the provider is not a deferred wrapper. */
 fun AddressAutocomplete.warmOnAddressFocus() {
-    (this as? DeferredAddressAutocomplete)?.warmOnAddressFocus()
+    when (this) {
+        is DeferredAddressAutocomplete -> warmOnAddressFocus()
+        is GnafOnlyAddressAutocomplete -> delegate.warmOnAddressFocus()
+    }
+}
+
+/** Keeps only verified G-NAF addresses while preserving deferred loading. */
+class GnafOnlyAddressAutocomplete(
+    internal val delegate: AddressAutocomplete,
+) : AddressAutocomplete {
+    override suspend fun suggest(query: String): List<AddressSuggestion> = delegate.suggest(query).filter {
+        com.truckie1.app.ui.StopFirstCatalog.isGnafVerified(it)
+    }
 }

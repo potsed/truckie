@@ -36,6 +36,7 @@ object MapRoutePolylineState {
         showRoutePolyline: Boolean,
         revision: Int,
         currentLocation: LatLngPoint? = null,
+        deferPreview: Boolean = false,
     ): List<LatLngPoint> {
         var points by remember { mutableStateOf<List<LatLngPoint>>(emptyList()) }
         val bridgePassage = flags.isEnabled(FlagKeys.BRIDGE_PASSAGE)
@@ -70,13 +71,14 @@ object MapRoutePolylineState {
             approach?.longitude,
             flags.isEnabled(FlagKeys.MAP_ROUTE_POLYLINE),
             flags.isEnabled(FlagKeys.ASYNC_ROUTING_IO),
+            deferPreview,
         ) {
             when {
                 navigatePathPoints.size >= 2 -> {
                     points = navigatePathPoints
                 }
 
-                !showRoutePolyline -> {
+                !showRoutePolyline || deferPreview -> {
                     points = emptyList()
                 }
 

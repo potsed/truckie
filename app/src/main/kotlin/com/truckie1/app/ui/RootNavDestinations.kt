@@ -113,12 +113,14 @@ internal fun ColumnScope.TripStopsRoute(
         onMoveUp = { index ->
             if (index > 0) {
                 app.tripSession.moveStop(index, index - 1)
+                acceptManualStopOrder(app, clearPath = true)
                 bindList()
             }
         },
         onMoveDown = { index ->
             if (index < stops.lastIndex) {
                 app.tripSession.moveStop(index, index + 1)
+                acceptManualStopOrder(app, clearPath = true)
                 bindList()
             }
         },
@@ -176,6 +178,7 @@ internal fun ColumnScope.TripStopsRoute(
                         app.tripSession.lastOptimizeMode =
                             optimizeGoals.asLegacyMode() ?: OptimizeMode.FASTEST
                         app.mapRoutePolylineSession.rememberOptimised(result.path)
+                        acceptManualStopOrder(app, clearPath = false)
                         optimizeStatus = resources.getString(
                             R.string.optimize_success,
                             result.mode.name.lowercase().replaceFirstChar { it.titlecase() },
@@ -190,6 +193,15 @@ internal fun ColumnScope.TripStopsRoute(
             }
         },
     )
+}
+
+private fun acceptManualStopOrder(app: TruckieApp, clearPath: Boolean) {
+    if (!StopFirstCatalog.isEnabled(app.featureFlags)) return
+    if (clearPath) {
+        app.mapRoutePolylineSession.clear()
+        app.routeNavigateSession.clear()
+    }
+    app.stopFirstOptimizer.acceptCurrent()
 }
 
 internal fun tripClearanceText(app: TruckieApp, stops: List<TripStop>): String {
@@ -252,6 +264,7 @@ internal fun ColumnScope.RoutesListRoute(
     app: TruckieApp,
     demoRevision: Int = 0,
     onOpened: () -> Unit,
+    onOpenTrip: (() -> Unit)? = null,
 ) {
     var rows by remember { mutableStateOf(emptyList<com.truckie1.trips.RouteListRow>()) }
     val allowCancel = ViewCancelRoutesCatalog.allowsCancelOrDelete(app.featureFlags)
@@ -276,12 +289,20 @@ internal fun ColumnScope.RoutesListRoute(
 
     LaunchedEffect(demoRevision) { bindList() }
 
+    val stopFirst = StopFirstCatalog.isEnabled(app.featureFlags)
+    if (stopFirst) {
+        StopFirstRoutesActions(app = app, onOpened = onOpened, onOpenTrip = onOpenTrip)
+    }
     RoutesListScreen(
         rows = rows,
         allowCancelOrDelete = allowCancel,
         onOpen = { row ->
             if (!ViewCancelRoutesCatalog.allowsOpen(app.featureFlags)) return@RoutesListScreen
             if (app.routeSession.openRoute(row.id)) {
+                if (stopFirst) {
+                    app.routeNavigateSession.clear()
+                    app.mapRoutePolylineSession.clear()
+                }
                 onOpened()
             }
         },
