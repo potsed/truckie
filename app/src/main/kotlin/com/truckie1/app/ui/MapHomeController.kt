@@ -300,6 +300,7 @@ class MapHomeController(
             previous = currentLocation,
             candidate = fix?.let { LatLngPoint(it.latitude, it.longitude) },
         )
+        StopFirstMapLocation.latest = currentLocation
     }
 
     fun visibleBridges(showBridgeMarkers: Boolean): List<BridgePoint> {

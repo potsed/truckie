@@ -202,6 +202,7 @@
     <string name="no_route_stops_yet">No stops yet. Add a pickup/load or drop-off/unload.</string>
     <string name="stop_kind_pickup_load">Pickup / load</string>
     <string name="stop_kind_drop_off_unload">Drop-off / unload</string>
+    <string name="stop_kind_fuel">Fuel</string>
     <string name="map_home_menu">Open navigation menu</string>
     <string name="map_recenter">Recenter on my location</string>
     <!-- Map orientation lock (ff_map_heading_up) — map chrome like Recenter -->
@@ -252,6 +253,7 @@
     <string name="no_route_stops_yet_cabview">No stops yet</string>
     <string name="stop_kind_pickup_cabview">Pickup</string>
     <string name="stop_kind_drop_off_cabview">Drop-off</string>
+    <string name="stop_kind_fuel_cabview">Fuel</string>
     <string name="add_stop_hint_cabview">Add stop</string>
     <string name="route_name_cabview">Route name</string>
     <string name="add_or_find_stops_cabview">Add stop</string>

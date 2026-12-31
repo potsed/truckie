@@ -65,7 +65,8 @@ object MapRoutePolylineGeometry {
         if (!MapRoutePolylineCatalog.shouldShow(flags, mapHomeEnabled)) {
             return Result.FlagOff
         }
-        if (route == null || !route.hasEndpoints) {
+        val routing = route?.let { DayTripRouting.routeForGeometry(it, currentLocation) }
+        if (routing == null || !routing.hasEndpoints) {
             return Result.MissingEndpoints
         }
 
@@ -76,7 +77,7 @@ object MapRoutePolylineGeometry {
         require(MapRoutePolylineCatalog.usesSamePathRouterAsOptimizeAndNavigate)
         return when (
             val composed = ActiveTourPath.compose(
-                route = route,
+                route = routing,
                 vehicle = vehicle,
                 bufferM = bufferM,
                 composer = composer,
@@ -89,9 +90,12 @@ object MapRoutePolylineGeometry {
             )
         ) {
             is ActiveTourPath.Result.Ready -> Result.Ready(composed.path)
+
             is ActiveTourPath.Result.MissingEndpoints -> Result.MissingEndpoints
+
             is ActiveTourPath.Result.MissingVehicle ->
                 Result.Blocked("Active vehicle required for constrained map route")
+
             is ActiveTourPath.Result.Blocked -> Result.Blocked(composed.reason)
         }
     }

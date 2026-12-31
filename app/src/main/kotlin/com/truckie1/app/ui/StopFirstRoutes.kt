@@ -59,7 +59,10 @@ internal fun StopFirstRoutesActions(
         ) {
             OutlinedButton(
                 onClick = {
-                    app.routeSession.replaceActive(null)
+                    val dayId = com.truckie1.trips.DayTripCatalog.idFor(java.time.LocalDate.now().toEpochDay())
+                    if (!app.routeSession.openRoute(dayId)) {
+                        app.routeSession.replaceActive(null)
+                    }
                     openHome()
                 },
                 shape = RoundedCornerShape(12.dp),

@@ -27,11 +27,11 @@ class MapStopSpriteIconsTest {
 
     @Test
     fun catalogDeclaresNumberedSpritesWithoutStopTextField() {
-        assertTrue(MapStopMarkersCatalog.usesNumberedSpriteIcons)
-        assertTrue(MapStopMarkersCatalog.usesStyleSymbolLayer)
-        assertFalse(MapStopMarkersCatalog.stopSymbolLayerUsesTextField)
-        assertFalse(MapStopMarkersCatalog.usesSymbolManager)
-        assertFalse(MapStopMarkersCatalog.usesDeprecatedMarkerApi)
+        assertTrue(MapStopMarkersCatalog.USES_NUMBERED_SPRITE_ICONS)
+        assertTrue(MapStopMarkersCatalog.USES_STYLE_SYMBOL_LAYER)
+        assertFalse(MapStopMarkersCatalog.STOP_SYMBOL_LAYER_USES_TEXT_FIELD)
+        assertFalse(MapStopMarkersCatalog.USES_SYMBOL_MANAGER)
+        assertFalse(MapStopMarkersCatalog.USES_DEPRECATED_MARKER_API)
         assertTrue(MapStyleOverlayBind.stopSymbolLayerUsesIconOnly)
         assertFalse(MapStyleOverlayBind.stopSymbolLayerUsesTextField)
         assertTrue(MapLibreHost.usesSingleApplyOverlaysPath)

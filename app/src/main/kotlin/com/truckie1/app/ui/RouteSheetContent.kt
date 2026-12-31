@@ -951,6 +951,9 @@ private fun StopListSection(
 
                                 StopKind.DROP_OFF_UNLOAD ->
                                     stringResource(R.string.stop_kind_drop_off_unload)
+
+                                StopKind.FUEL ->
+                                    stringResource(R.string.stop_kind_fuel)
                             },
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.labelMedium,

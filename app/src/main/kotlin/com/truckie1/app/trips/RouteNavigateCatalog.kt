@@ -30,8 +30,7 @@ import com.truckie1.trips.RouteEndpoint
 object RouteNavigateCatalog {
     const val FLAG: String = FlagKeys.NAVIGATE
 
-    fun isEnabled(flags: FeatureFlags): Boolean =
-        flags.isEnabled(FlagKeys.NAVIGATE)
+    fun isEnabled(flags: FeatureFlags): Boolean = flags.isEnabled(FlagKeys.NAVIGATE)
 
     fun canNavigate(
         flags: FeatureFlags,
@@ -107,11 +106,14 @@ class RouteNavigateSession(
     ): Result {
         if (!RouteNavigateCatalog.isEnabled(flags)) return Result.FlagOff
         if (!NavigateMultiStopCatalog.isEnabled(flags)) return Result.FlagOff
-        if (route == null || !route.hasEndpoints) return Result.MissingEndpoints
+        val routing = route?.let {
+            com.truckie1.app.ui.DayTripRouting.routeForGeometry(it, currentLocation)
+        }
+        if (routing == null || !routing.hasEndpoints) return Result.MissingEndpoints
 
         val composeStartedAtMs = System.currentTimeMillis()
         val composed = ActiveTourPath.compose(
-            route = route,
+            route = routing,
             vehicle = vehicle,
             bufferM = bufferM,
             composer = composerProvider(),
@@ -129,16 +131,19 @@ class RouteNavigateSession(
         )
         val path = when (composed) {
             is ActiveTourPath.Result.Ready -> composed.path
+
             is ActiveTourPath.Result.MissingEndpoints -> return Result.MissingEndpoints
+
             is ActiveTourPath.Result.MissingVehicle ->
                 return Result.Blocked("Active vehicle required for constrained Navigate")
+
             is ActiveTourPath.Result.Blocked -> return Result.Blocked(composed.reason)
         }
         activePath = path
 
         return Result.Ready(
             path = path,
-            externalHandoff = prepareExternalHandoff(route, selection),
+            externalHandoff = prepareExternalHandoff(routing, selection),
         )
     }
 
@@ -169,17 +174,16 @@ class RouteNavigateSession(
          * Verified intermediate stops in tour order (by [com.truckie1.trips.RouteStop.order]).
          * Skips stops missing coordinates — G-NAF verification is required for handoff.
          */
-        fun orderedIntermediateStops(route: Route): List<RouteEndpoint> =
-            route.stops
-                .sortedBy { it.order }
-                .mapNotNull { stop ->
-                    val lat = stop.latitude ?: return@mapNotNull null
-                    val lng = stop.longitude ?: return@mapNotNull null
-                    RouteEndpoint(
-                        addressLabel = stop.addressLabel,
-                        latitude = lat,
-                        longitude = lng,
-                    )
-                }
+        fun orderedIntermediateStops(route: Route): List<RouteEndpoint> = route.stops
+            .sortedBy { it.order }
+            .mapNotNull { stop ->
+                val lat = stop.latitude ?: return@mapNotNull null
+                val lng = stop.longitude ?: return@mapNotNull null
+                RouteEndpoint(
+                    addressLabel = stop.addressLabel,
+                    latitude = lat,
+                    longitude = lng,
+                )
+            }
     }
 }

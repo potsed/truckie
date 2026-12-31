@@ -2,7 +2,7 @@ package com.truckie1.trips
 
 /**
  * Domain for map-first home (Phase A / ATNA-86): a [Route] has ordered [RouteStop]s.
- * Stop kind is pickup/load or drop-off/unload. Cargo lives on [RouteStop];
+ * Stop kind is pickup/load, drop-off/unload or fuel. Cargo lives on [RouteStop];
  * [TripStop] is a projection for Optimise / clearance / mass.
  *
  * A route also has verified [start] and [end] endpoints (same place = round trip).
@@ -11,6 +11,7 @@ package com.truckie1.trips
 enum class StopKind {
     PICKUP_LOAD,
     DROP_OFF_UNLOAD,
+    FUEL,
 }
 
 enum class RouteStatus {
@@ -39,8 +40,7 @@ data class RouteEndpoint(
     }
 
     /** Same place when coordinates match (labels may differ slightly). */
-    fun samePlaceAs(other: RouteEndpoint): Boolean =
-        latitude == other.latitude && longitude == other.longitude
+    fun samePlaceAs(other: RouteEndpoint): Boolean = latitude == other.latitude && longitude == other.longitude
 }
 
 data class RouteStop(
@@ -82,8 +82,7 @@ data class Route(
  * Shows the route name only — endpoints and stop counts live in the sheet body.
  */
 object RouteSummary {
-    fun strip(route: Route): String =
-        route.name?.takeIf { it.isNotBlank() } ?: "Untitled route"
+    fun strip(route: Route): String = route.name?.takeIf { it.isNotBlank() } ?: "Untitled route"
 
     fun emptyStrip(): String = "No active route"
 }

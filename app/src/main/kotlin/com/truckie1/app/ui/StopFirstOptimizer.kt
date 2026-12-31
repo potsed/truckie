@@ -5,6 +5,7 @@ import com.truckie1.app.routing.GeographicTourOrderCatalog
 import com.truckie1.flags.FeatureFlags
 import com.truckie1.flags.FlagKeys
 import com.truckie1.profiles.Vehicle
+import com.truckie1.routing.LatLngPoint
 import com.truckie1.routing.MultiStopTourComposer
 import com.truckie1.routing.OptimizeResult
 import com.truckie1.routing.RoutePath
@@ -29,6 +30,7 @@ class StopFirstOptimizer(
     private val bufferM: () -> Double,
     private val polyline: MapRoutePolylineSession,
     private val routingContext: () -> Any? = { null },
+    private val location: () -> LatLngPoint? = { StopFirstMapLocation.latest },
 ) {
     sealed class Result {
         data object Done : Result()
@@ -100,7 +102,9 @@ class StopFirstOptimizer(
 
     private suspend fun route(before: Route, vehicle: Vehicle, buffer: Double): OptimizeResult {
         val tour = composer()
-        val waypoints = ActiveTourPath.tourStopsFrom(before)
+        val routing = DayTripRouting.routeForGeometry(before, location())
+            ?: return OptimizeResult.Blocked("Could not optimise stops")
+        val waypoints = ActiveTourPath.tourStopsFrom(routing)
         return if (before.stops.size == 1) {
             tour.composeOrdered(waypoints, vehicle, buffer)
         } else {
@@ -144,8 +148,12 @@ class StopFirstOptimizer(
         )
     }
 
-    private fun canOptimize(route: Route): Boolean = route.hasEndpoints && route.stops.isNotEmpty() &&
-        route.stops.all { it.latitude != null && it.longitude != null }
+    private fun canOptimize(route: Route): Boolean {
+        if (route.stops.isEmpty() || route.stops.any { it.latitude == null || it.longitude == null }) {
+            return false
+        }
+        return route.hasEndpoints || DayTripRouting.routeForGeometry(route, location()) != null
+    }
 
     private fun apply(repository: RouteRepository, key: Key, result: OptimizeResult.Ok): Result {
         val before = key.route

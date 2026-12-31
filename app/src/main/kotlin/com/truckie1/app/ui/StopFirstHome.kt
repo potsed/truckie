@@ -22,7 +22,6 @@ internal class StopFirstHome(
         flags = app.featureFlags,
         location = { controller.currentLocation },
         vehicleRego = { app.vehicleProfiles.activeRego },
-        waiting = SharedStopFirstWaitingStarts(app),
     )
     var revision by mutableIntStateOf(0)
         private set
@@ -44,7 +43,6 @@ internal class StopFirstHome(
 
     fun onLocationFix() {
         locationAvailable = controller.currentLocation != null
-        if (planner.onLocationAvailable()) changed()
     }
 
     private fun mutate(action: () -> Boolean): Boolean {
@@ -76,13 +74,11 @@ internal class StopFirstHome(
             optimizing = app.stopFirstOptimizer.isPending(),
             actions = StopFirstSheetActions(
                 onAddStop = { suggestion, kind ->
-                    val first = app.routeSession.activeRoute() == null
                     val ok = mutate { planner.addStop(suggestion, kind) }
-                    if (ok && first) {
-                        val route = app.routeSession.activeRoute()
-                        app.requestTilesForRoute(
-                            listOfNotNull(route?.start, route?.end).map { GeoPoint(it.latitude, it.longitude) },
-                        )
+                    val lat = suggestion.latitude
+                    val lon = suggestion.longitude
+                    if (ok && lat != null && lon != null) {
+                        app.requestTilesForRoute(listOf(GeoPoint(lat, lon)))
                     }
                     ok
                 },

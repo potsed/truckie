@@ -208,7 +208,7 @@ internal fun MapHomeRouteContent(
                 // was 30s–1min on FOSSGIS). In-app constrained path still draws below.
                 val tapAtMs = android.os.SystemClock.elapsedRealtime()
                 val earlyHandoff = RouteNavigateSession.prepareExternalHandoff(
-                    route = controller.route,
+                    route = stopFirstHandoffRoute(controller),
                     selection = selection,
                 )
                 earlyHandoff?.let { handoff ->
@@ -329,6 +329,10 @@ private fun deleteStopFirst(
     stopId: String,
 ) {
     if (controller.deleteStop(stopId)) stopFirst?.changed()
+}
+
+private fun stopFirstHandoffRoute(controller: MapHomeController) = controller.route?.let {
+    DayTripRouting.routeForGeometry(it, controller.currentLocation)
 }
 
 private fun stopFirstSummary(context: android.content.Context, count: Int): String = if (count == 0) {

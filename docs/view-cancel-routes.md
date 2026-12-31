@@ -13,7 +13,7 @@ Gherkin: [`features/view_cancel_routes.feature`](../features/view_cancel_routes.
 | **Open** | Tap a row → that route becomes active → map home. |
 | **Cancel / Delete** | Confirm dialog. Active routes use **Cancel** (clears active and removes from the list). Non-active use **Delete** (removes; active unchanged). Demo mode blocks cancel/delete. |
 
-With `ff_stop_first_pullup` on, this screen also offers **New stops**, **Create route** and **Stop order and optimisation**. See [stop-first-pullup.md](./stop-first-pullup.md).
+With `ff_stop_first_pullup` on, this screen also offers **New stops**, **Create route** and **Stop order and optimisation**. Daily stops are not listed as routes. **Create route** does not copy those daily stops. See [stop-first-pullup.md](./stop-first-pullup.md).
 
 ## Persistence
 

@@ -53,16 +53,16 @@ class MapStopMarkersCatalogTest {
 
     @Test
     fun usesStyleSymbolLayerNotAnnotationOrDeprecatedMarkerApi() {
-        assertTrue(MapStopMarkersCatalog.usesStyleSymbolLayer)
-        assertTrue(MapStopMarkersCatalog.usesNumberedSpriteIcons)
-        assertFalse(MapStopMarkersCatalog.stopSymbolLayerUsesTextField)
-        assertFalse(MapStopMarkersCatalog.usesSymbolManager)
-        assertFalse(MapStopMarkersCatalog.usesDeprecatedMarkerApi)
-        assertTrue(MapStopMarkersCatalog.usesSharedStyleOverlayBindPath)
-        assertTrue(MapStopMarkersCatalog.sharesStyleLifecycleWithBridges)
+        assertTrue(MapStopMarkersCatalog.USES_STYLE_SYMBOL_LAYER)
+        assertTrue(MapStopMarkersCatalog.USES_NUMBERED_SPRITE_ICONS)
+        assertFalse(MapStopMarkersCatalog.STOP_SYMBOL_LAYER_USES_TEXT_FIELD)
+        assertFalse(MapStopMarkersCatalog.USES_SYMBOL_MANAGER)
+        assertFalse(MapStopMarkersCatalog.USES_DEPRECATED_MARKER_API)
+        assertTrue(MapStopMarkersCatalog.USES_SHARED_STYLE_OVERLAY_BIND_PATH)
+        assertTrue(MapStopMarkersCatalog.SHARES_STYLE_LIFECYCLE_WITH_BRIDGES)
         assertTrue(MapSymbolBind.sharesPathWithBridgeAndStopMarkers)
         // Stop index is sprite-baked — stop layer does not need OpenFreeMap glyphs.
-        assertFalse(MapStopMarkersCatalog.requiresOpenFreeMapCompatibleTextFont)
+        assertFalse(MapStopMarkersCatalog.REQUIRES_OPEN_FREE_MAP_COMPATIBLE_TEXT_FONT)
     }
 
     @Test
@@ -181,6 +181,6 @@ class MapStopMarkersCatalogTest {
 
     @Test
     fun satellitePeekNotInScope() {
-        assertFalse(MapStopMarkersCatalog.implementsSatellitePeek)
+        assertFalse(MapStopMarkersCatalog.IMPLEMENTS_SATELLITE_PEEK)
     }
 }

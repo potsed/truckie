@@ -14,8 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -35,6 +33,7 @@ import com.truckie1.routing.LatLngPoint
 import com.truckie1.routing.MultiStopTourComposer
 import com.truckie1.routing.StubPathRouter
 import com.truckie1.trips.ActiveTourSession
+import com.truckie1.trips.DayTripCatalog
 import com.truckie1.trips.StopKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -58,6 +57,7 @@ class StopFirstComposeTest {
     private val pickup = AddressSuggestion("28 Quarry Road, Stapylton QLD 4207", "1", -27.73, 153.25, source = "gnaf")
     private val dropOff = AddressSuggestion("79 Elderslie Road, Yatala QLD 4207", "2", -27.76, 153.23, source = "gnaf")
     private val depot = AddressSuggestion("13 Christensen Road, Stapylton QLD 4207", "3", -27.74, 153.24, source = "gnaf")
+    private val fuel = AddressSuggestion("1 Pacific Highway, Yatala QLD 4207", "5", -27.75, 153.22, source = "gnaf")
     private val unverified = AddressSuggestion("Unverified address", "4", -27.70, 153.20, source = "nominatim")
     private val flags = LocalFeatureFlags(
         mapOf(
@@ -100,7 +100,7 @@ class StopFirstComposeTest {
                     },
                 ),
             )
-            val autocomplete = AddressAutocomplete { listOf(pickup, dropOff, depot, unverified) }
+            val autocomplete = AddressAutocomplete { listOf(pickup, dropOff, depot, fuel, unverified) }
             TruckieTheme(darkTheme = false) {
                 CompositionLocalProvider(LocalStopFirstSheet provides if (enabled) state else null) {
                     if (fullHome) {
@@ -199,20 +199,25 @@ class StopFirstComposeTest {
     }
 
     private fun snap(name: String) {
-        val dir = System.getenv("STOP_FIRST_SCREENSHOTS") ?: return
+        val dir = System.getenv("STOP_FIRST_SCREENSHOTS")
+            ?: System.getProperty("STOP_FIRST_SCREENSHOTS")
+            ?: return
         composeRule.onRoot().captureRoboImage("$dir/$name.png")
     }
 
     @Test
-    fun driverAddsPickupAndDropOffDirectlyAndSuggestionsDisappear() {
+    fun driverAddsDailyStopsAndSuggestionsDisappear() {
         show()
         composeRule.onNodeWithTag("create_route_title").assertDoesNotExist()
-        composeRule.onNodeWithTag("route_round_trip_row").assertIsOn()
-        composeRule.onNodeWithText("Current location").assertExists()
+        composeRule.onNodeWithTag("route_round_trip_row").assertDoesNotExist()
+        composeRule.onNodeWithTag("route_start_summary").assertDoesNotExist()
+        composeRule.onNodeWithTag("kind_pickup_load").assertExists()
+        composeRule.onNodeWithTag("kind_drop_off_unload").assertExists()
+        composeRule.onNodeWithTag("kind_fuel").assertExists()
         snap("01-empty")
 
         search("add_find_stops_field")
-        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(3)
+        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(4)
         composeRule.onNodeWithText("Unverified address").assertDoesNotExist()
         assertNull(tour.activeRoute())
         snap("02-address-suggestions")
@@ -223,64 +228,61 @@ class StopFirstComposeTest {
         search("add_find_stops_field", "Elderslie")
         select("address_suggestion", 1)
         composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(0)
+        composeRule.onNodeWithTag("kind_fuel").performScrollTo().performClick()
+        search("add_find_stops_field", "Pacific")
+        select("address_suggestion", 3)
+        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(0)
 
-        val stops = requireNotNull(tour.activeRoute()).stops
-        assertEquals(listOf(pickup.label, dropOff.label), stops.map { it.addressLabel })
-        assertEquals(listOf(StopKind.PICKUP_LOAD, StopKind.DROP_OFF_UNLOAD), stops.map { it.kind })
-        snap("03-pickup-and-drop-off")
+        val day = requireNotNull(tour.activeRoute())
+        assertTrue(DayTripCatalog.isDayTrip(day))
+        assertTrue(tour.listRoutes().isEmpty())
+        assertEquals(listOf(pickup.label, dropOff.label, fuel.label), day.stops.map { it.addressLabel })
+        assertEquals(
+            listOf(StopKind.PICKUP_LOAD, StopKind.DROP_OFF_UNLOAD, StopKind.FUEL),
+            day.stops.map { it.kind },
+        )
+        snap("03-pickup-drop-off-and-fuel")
 
-        composeRule.onNodeWithTag("stop_delete_${stops.first().id}").performScrollTo().performClick()
+        composeRule.onNodeWithTag("stop_delete_${day.stops.first().id}").performScrollTo().performClick()
         settle()
-        assertEquals(listOf(dropOff.label), tour.activeRoute()?.stops?.map { it.addressLabel })
+        assertEquals(listOf(dropOff.label, fuel.label), tour.activeRoute()?.stops?.map { it.addressLabel })
     }
 
     @Test
-    fun driverChangesStartAndEndAndSuggestionsStayHidden() {
+    fun creatingARouteLeavesDailyStopsOffTheNewRoute() {
         show()
         search("add_find_stops_field")
         select("address_suggestion")
+        val dayId = requireNotNull(tour.activeRoute()?.id)
 
-        composeRule.onNodeWithTag("route_start_summary").performScrollTo().performClick()
-        search("route_start_field")
-        select("route_start_suggestion", 2)
-        composeRule.onAllNodesWithTag("route_start_suggestion").assertCountEquals(0)
-        assertEquals(depot.label, tour.activeRoute()?.start?.addressLabel)
-        assertEquals(depot.label, tour.activeRoute()?.end?.addressLabel)
-
-        composeRule.onNodeWithTag("route_round_trip_row").performScrollTo().performClick()
+        val created = tour.createRoute(
+            name = "Regular",
+            dateChoice = com.truckie1.trips.RouteDateChoice.TODAY,
+            start = com.truckie1.trips.RouteEndpoint("Depot", -27.3, 153.0),
+            end = com.truckie1.trips.RouteEndpoint("Yard", -27.7, 153.0),
+        )
+        assertTrue(created.stops.isEmpty())
+        assertEquals(listOf(pickup.label), tour.routeById(dayId)?.stops?.map { it.addressLabel })
+        assertEquals(1, tour.listRoutes().size)
+        assertTrue(planner.startNewStops())
+        composeRule.onNodeWithTag("add_find_stops_field").performClick()
         settle()
-        composeRule.onNodeWithTag("route_round_trip_row").assertIsOff()
-        search("route_end_field")
-        select("route_end_suggestion", 1)
-        composeRule.onAllNodesWithTag("route_end_suggestion").assertCountEquals(0)
-        assertEquals(dropOff.label, tour.activeRoute()?.end?.addressLabel)
-        composeRule.onNodeWithTag("route_end_summary").performScrollTo()
-        snap("04-separate-start-and-end")
-
-        composeRule.onNodeWithTag("route_start_summary").performScrollTo().performClick()
-        search("route_start_field")
-        composeRule.onAllNodesWithTag("route_start_suggestion").assertCountEquals(3)
-        composeRule.onNodeWithTag("route_start_current_location").performScrollTo().performClick()
-        settle()
-        assertEquals("Current location", tour.activeRoute()?.start?.addressLabel)
-
-        composeRule.onNodeWithTag("route_round_trip_row").performScrollTo().performClick()
-        settle()
-        assertTrue(tour.activeRoute()?.isRoundTrip == true)
+        composeRule.onNodeWithText(pickup.label).assertExists()
+        composeRule.onNodeWithTag("route_round_trip_row").assertDoesNotExist()
+        snap("04-daily-stops-after-creating-route")
     }
 
     @Test
-    fun missingLocationAllowsStopsAndRequiresVerifiedStart() {
+    fun missingLocationStillSavesDailyStops() {
         location = null
         show()
         search("add_find_stops_field")
         select("address_suggestion")
         assertEquals(1, tour.activeRoute()?.stops?.size)
+        assertTrue(tour.listRoutes().isEmpty())
         assertNull(tour.activeRoute()?.start)
-        search("route_start_field")
+        composeRule.onNodeWithTag("route_start_field").assertDoesNotExist()
         snap("05-location-unavailable")
-        select("route_start_suggestion", 2)
-        assertEquals(depot.label, tour.activeRoute()?.start?.addressLabel)
     }
 
     @Test
@@ -292,6 +294,7 @@ class StopFirstComposeTest {
         select("address_suggestion")
         composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(0)
         assertEquals(1, tour.activeRoute()?.stops?.size)
+        assertTrue(tour.listRoutes().isEmpty())
         snap("06-home-map")
     }
 

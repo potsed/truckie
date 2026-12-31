@@ -49,7 +49,7 @@ class MapLibreSymbolTextTest {
             BridgeMarkersVisibility.symbolTextFont,
         )
         // Stop order is sprite-baked; stop SymbolLayer has no textField (ATNA-121).
-        assertFalse(MapStopMarkersCatalog.requiresOpenFreeMapCompatibleTextFont)
-        assertFalse(MapStopMarkersCatalog.stopSymbolLayerUsesTextField)
+        assertFalse(MapStopMarkersCatalog.REQUIRES_OPEN_FREE_MAP_COMPATIBLE_TEXT_FONT)
+        assertFalse(MapStopMarkersCatalog.STOP_SYMBOL_LAYER_USES_TEXT_FIELD)
     }
 }

@@ -115,15 +115,19 @@ internal fun StopFirstSheet(
             )
             Spacer(modifier = Modifier.height(12.dp))
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-        Spacer(modifier = Modifier.height(8.dp))
-        androidx.compose.runtime.key(route?.id) {
-            StopFirstEndpoints(state = state, autocomplete = autocomplete)
+        val savedRoute = route != null && !com.truckie1.trips.DayTripCatalog.isDayTrip(route)
+        if (savedRoute) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            Spacer(modifier = Modifier.height(8.dp))
+            androidx.compose.runtime.key(route.id) {
+                StopFirstEndpoints(state = state, autocomplete = autocomplete)
+            }
         }
         if (onNavigateRoute != null && stops.isNotEmpty()) {
             Spacer(modifier = Modifier.height(12.dp))
+            val canNavigate = route != null && ((savedRoute && route.hasEndpoints) || !savedRoute)
             StopFirstNavigateButton(
-                enabled = route?.hasEndpoints == true && !state.optimizing,
+                enabled = canNavigate && !state.optimizing,
                 onClick = onNavigateRoute,
             )
         }
@@ -153,6 +157,12 @@ private fun StopFirstAddStop(
             selected = kind == StopKind.DROP_OFF_UNLOAD,
             onClick = { kind = StopKind.DROP_OFF_UNLOAD },
             modifier = Modifier.weight(1f).testTag("kind_drop_off_unload"),
+        )
+        StopFirstKindChip(
+            label = stringResource(R.string.stop_first_fuel),
+            selected = kind == StopKind.FUEL,
+            onClick = { kind = StopKind.FUEL },
+            modifier = Modifier.weight(1f).testTag("kind_fuel"),
         )
     }
     Spacer(modifier = Modifier.height(8.dp))
