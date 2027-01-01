@@ -144,21 +144,36 @@ private fun StopFirstAddStop(
     onAddStop: (AddressSuggestion, StopKind) -> Boolean,
 ) {
     var kind by remember { mutableStateOf(StopKind.PICKUP_LOAD) }
+    var otherOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    val optionChosen = !otherOpen || OtherStopCatalog.isOther(kind)
 
-    StopFirstWorkKinds(kind = kind, onKind = { kind = it })
-    Spacer(modifier = Modifier.height(8.dp))
-    StopFirstAddressField(
-        query = query,
-        onQueryChange = { query = it },
-        autocomplete = autocomplete,
-        placeholder = stringResource(R.string.hint_address),
-        fieldTag = "add_find_stops_field",
-        suggestionTag = "address_suggestion",
-        onSelect = { suggestion ->
-            if (onAddStop(suggestion, kind)) query = ""
+    StopFirstWorkKinds(
+        kind = kind,
+        otherOpen = otherOpen,
+        onKind = { chosen ->
+            kind = chosen
+            otherOpen = OtherStopCatalog.isOther(chosen)
+        },
+        onOther = {
+            otherOpen = true
+            if (!OtherStopCatalog.isOther(kind)) kind = StopKind.PICKUP_LOAD
         },
     )
+    if (optionChosen) {
+        Spacer(modifier = Modifier.height(8.dp))
+        StopFirstAddressField(
+            query = query,
+            onQueryChange = { query = it },
+            autocomplete = autocomplete,
+            placeholder = stringResource(R.string.hint_address),
+            fieldTag = "add_find_stops_field",
+            suggestionTag = "address_suggestion",
+            onSelect = { suggestion ->
+                if (onAddStop(suggestion, kind)) query = ""
+            },
+        )
+    }
 }
 
 @Composable
@@ -198,7 +213,9 @@ private fun StopFirstRoundTripRow(
 @Composable
 private fun StopFirstWorkKinds(
     kind: StopKind,
+    otherOpen: Boolean,
     onKind: (StopKind) -> Unit,
+    onOther: () -> Unit,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -206,22 +223,46 @@ private fun StopFirstWorkKinds(
     ) {
         StopFirstKindChip(
             label = stringResource(R.string.stop_first_pickup),
-            selected = kind == StopKind.PICKUP_LOAD,
+            selected = !otherOpen && kind == StopKind.PICKUP_LOAD,
             onClick = { onKind(StopKind.PICKUP_LOAD) },
             modifier = Modifier.weight(1f).testTag("kind_pickup_load"),
         )
         StopFirstKindChip(
             label = stringResource(R.string.stop_first_drop_off),
-            selected = kind == StopKind.DROP_OFF_UNLOAD,
+            selected = !otherOpen && kind == StopKind.DROP_OFF_UNLOAD,
             onClick = { onKind(StopKind.DROP_OFF_UNLOAD) },
             modifier = Modifier.weight(1f).testTag("kind_drop_off_unload"),
         )
         StopFirstKindChip(
             label = stringResource(R.string.stop_first_fuel),
-            selected = kind == StopKind.FUEL,
-            onClick = { onKind(StopKind.FUEL) },
-            modifier = Modifier.weight(1f).testTag("kind_fuel"),
+            selected = otherOpen || OtherStopCatalog.isOther(kind),
+            onClick = onOther,
+            modifier = Modifier.weight(1f).testTag(OtherStopCatalog.OTHER_TAG),
         )
+    }
+    if (otherOpen) {
+        Spacer(modifier = Modifier.height(8.dp))
+        OtherStopOptionList(kind = kind, onKind = onKind)
+    }
+}
+
+@Composable
+private fun OtherStopOptionList(
+    kind: StopKind,
+    onKind: (StopKind) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("kind_other_options"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OtherStopCatalog.options.forEach { option ->
+            StopFirstKindChip(
+                label = stringResource(option.labelRes),
+                selected = kind == option.kind || (option.kind == StopKind.REFUEL && kind == StopKind.FUEL),
+                onClick = { onKind(option.kind) },
+                modifier = Modifier.fillMaxWidth().testTag(option.tag),
+            )
+        }
     }
 }
 
@@ -464,7 +505,9 @@ internal fun StopFirstAddressField(
             delay(AsyncRoutingIoCatalog.SUGGEST_DEBOUNCE_MS)
             val found = autocomplete.suggest(query.trim())
             ensureActive()
-            results = query to found.filter { StopFirstCatalog.isGnafVerified(it) }
+            results = query to found.filter {
+                StopFirstCatalog.isGnafVerified(it) && StopFirstCatalog.matchesQuery(it.label, query)
+            }
         }
     }
     val suggestions = results?.takeIf { query.isNotBlank() && it.first == query }?.second.orEmpty()

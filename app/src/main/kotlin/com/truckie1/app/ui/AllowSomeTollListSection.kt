@@ -34,7 +34,7 @@ fun AllowSomeTollListSection(
     selection: TollRoadSelectionUi? = null,
 ) {
     if (rows.isEmpty()) return
-    val rowHeight = if (LocalCabViewEnabled.current) CabViewSpacing.listRowMin else 48.dp
+    val rowHeight = 48.dp
     Column(
         modifier = modifier
             .fillMaxWidth()

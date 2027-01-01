@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -125,6 +126,8 @@ class DailyStartEndComposeTest {
 
     private fun showSettings(dailyEnabled: Boolean = true) {
         flags.setEnabled(FlagKeys.DAILY_START_END, dailyEnabled)
+        val fixture = SettingsScreenFixture(defaults = defaults, autocomplete = autocomplete)
+        fixture.flags.setEnabled(FlagKeys.DAILY_START_END, dailyEnabled)
         composeRule.setContent {
             var tick by remember { mutableIntStateOf(0) }
             @Suppress("UNUSED_EXPRESSION")
@@ -136,10 +139,24 @@ class DailyStartEndComposeTest {
                     ) {
                         SettingsScreen(
                             bufferM = 0.3,
-                            featureFlags = flags,
+                            featureFlags = fixture.flags,
                             showDisclaimer = true,
                             showLicensesEntry = true,
                             onOpenLicenses = {},
+                            onOpenLegalObligations = {},
+                            showDemoModeSwitch = true,
+                            onDemoModeChanged = {},
+                            showNavigationAppPicker = true,
+                            navigationAppStore = fixture.navigation,
+                            navigationAppQuery = fixture.navigationQuery,
+                            showTollPreferences = true,
+                            tollPreferenceStore = fixture.tolls,
+                            tollRoadPack = fixture.tollPack,
+                            selectedVehicle = fixture.vehicle,
+                            themeAppearanceStore = fixture.appearance,
+                            installedAddressPackStates = setOf("QLD"),
+                            onDownloadAddressPackState = {},
+                            packUpdateScheduleStore = fixture.schedule,
                             dailyDefaultStopsStore = defaults,
                             dailyDefaultStopsAutocomplete = autocomplete,
                             onDailyDefaultStopsChanged = {
@@ -247,7 +264,22 @@ class DailyStartEndComposeTest {
         composeRule.onNodeWithTag("route_round_trip_row").assertDoesNotExist()
         composeRule.onNodeWithTag("kind_pickup_load").assertExists()
         composeRule.onNodeWithTag("kind_drop_off_unload").assertExists()
-        composeRule.onNodeWithTag("kind_fuel").assertExists()
+        composeRule.onNodeWithTag(OtherStopCatalog.OTHER_TAG).assertExists()
+        composeRule.onNodeWithText("Other").assertExists()
+        composeRule.onNodeWithText("Fuel").assertDoesNotExist()
+        composeRule.onNodeWithTag(OtherStopCatalog.OTHER_TAG).performClick()
+        settle()
+        composeRule.onNodeWithText("Refuel").assertExists()
+        composeRule.onNodeWithText("Break").assertExists()
+        composeRule.onNodeWithText("Vehicle Maintenance").assertExists()
+        composeRule.onNodeWithText("Rest or sleep").assertDoesNotExist()
+        composeRule.onNodeWithText("Vehicle wash").assertDoesNotExist()
+        composeRule.onNodeWithText("Service or repair").assertDoesNotExist()
+        composeRule.onNodeWithText("Meal").assertDoesNotExist()
+        composeRule.onNodeWithText("Toilets").assertDoesNotExist()
+        snap("12-other-options")
+        composeRule.onNodeWithTag("kind_pickup_load").performClick()
+        settle()
         composeRule.onNodeWithText("Current location").assertDoesNotExist()
         composeRule.onNodeWithTag("create_route_title").assertDoesNotExist()
         snap("01-pullup-no-default")
@@ -274,9 +306,14 @@ class DailyStartEndComposeTest {
         composeRule.onNodeWithTag(DailyDefaultStopsCatalog.SECTION_TAG).assertExists()
         composeRule.onNodeWithTag(DailyDefaultStopsCatalog.SAME_PLACE_TAG).assertExists()
         snap("02-settings-same-place")
+        composeRule.onNodeWithTag(SettingsDisclaimerCatalog.TEST_TAG).performScrollTo()
+        snap("02-settings-same-place-scrolled")
+        composeRule.onNodeWithTag(DailyDefaultStopsCatalog.PLACE_FIELD_TAG).performScrollTo()
 
         search(DailyDefaultStopsCatalog.PLACE_FIELD_TAG, "Boronia")
-        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(5)
+        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(1)
+        composeRule.onNodeWithText(depot.label).assertExists()
+        composeRule.onNodeWithText(pickup.label).assertDoesNotExist()
         composeRule.onNodeWithText("Unverified address").assertDoesNotExist()
         snap("03-settings-suggestions")
 
@@ -291,6 +328,8 @@ class DailyStartEndComposeTest {
         assertNull(day.start)
         assertTrue(tour.listRoutes().isEmpty())
         snap("04-settings-same-place-selected")
+        composeRule.onNodeWithTag(SettingsDisclaimerCatalog.TEST_TAG).performScrollTo()
+        snap("04-settings-same-place-selected-scrolled")
     }
 
     @Test
@@ -299,11 +338,15 @@ class DailyStartEndComposeTest {
         composeRule.onNodeWithTag(DailyDefaultStopsCatalog.SAME_PLACE_TAG).performScrollTo().performClick()
         settle()
         snap("05-settings-separate")
+        composeRule.onNodeWithTag(SettingsDisclaimerCatalog.TEST_TAG).performScrollTo()
+        snap("05-settings-separate-scrolled")
+        composeRule.onNodeWithTag(DailyDefaultStopsCatalog.START_FIELD_TAG).performScrollTo()
         search(DailyDefaultStopsCatalog.START_FIELD_TAG, "Boronia")
         select(0)
         search(DailyDefaultStopsCatalog.END_FIELD_TAG, "Christensen")
-        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(5)
-        select(3)
+        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(1)
+        composeRule.onNodeWithText(pickup.label).assertDoesNotExist()
+        select(0)
         composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(0)
         assertEquals(depot.label, defaults.current().start?.label)
         assertEquals(yard.label, defaults.current().end?.label)
@@ -311,6 +354,8 @@ class DailyStartEndComposeTest {
         assertEquals(listOf(depot.label), labels(StopKind.START))
         assertEquals(listOf(yard.label), labels(StopKind.END))
         snap("06-settings-separate-selected")
+        composeRule.onNodeWithTag(SettingsDisclaimerCatalog.TEST_TAG).performScrollTo()
+        snap("06-settings-separate-selected-scrolled")
     }
 
     @Test
@@ -324,13 +369,14 @@ class DailyStartEndComposeTest {
         select(1)
         chooseKind("kind_drop_off_unload")
         search("add_find_stops_field", "Elderslie")
-        select(2)
-        chooseKind("kind_fuel")
+        select(0)
+        chooseKind(OtherStopCatalog.OTHER_TAG)
+        chooseKind("kind_other_refuel")
         search("add_find_stops_field", "Pacific")
-        select(4)
+        select(0)
         val day = requireNotNull(tour.activeRoute())
         assertEquals(
-            listOf(StopKind.START, StopKind.PICKUP_LOAD, StopKind.DROP_OFF_UNLOAD, StopKind.FUEL, StopKind.END),
+            listOf(StopKind.START, StopKind.PICKUP_LOAD, StopKind.DROP_OFF_UNLOAD, StopKind.REFUEL, StopKind.END),
             day.stops.map { it.kind },
         )
         assertEquals(listOf(depot.label), labels(StopKind.START))
@@ -338,6 +384,17 @@ class DailyStartEndComposeTest {
         assertEquals(depot.label, defaults.current().start?.label)
         assertNull(day.start)
         assertTrue(tour.listRoutes().isEmpty())
+        val refuel = day.stops.single { it.kind == StopKind.REFUEL }
+        composeRule.onNodeWithTag("stop_kind_label_${refuel.id}", useUnmergedTree = true)
+            .performScrollTo()
+            .assertExists()
+        composeRule.onNodeWithTag("stop_row_${refuel.id}").assertTextContains("Refuel")
+        composeRule.onNodeWithText("Fuel").assertDoesNotExist()
+        composeRule.onNodeWithText("Rest or sleep").assertDoesNotExist()
+        composeRule.onNodeWithText("Meal").assertDoesNotExist()
+        composeRule.onNodeWithText("Toilets").assertDoesNotExist()
+        composeRule.onNodeWithText("Vehicle wash").assertDoesNotExist()
+        composeRule.onNodeWithText("Service or repair").assertDoesNotExist()
         snap("08-work-stops-keep-defaults")
     }
 

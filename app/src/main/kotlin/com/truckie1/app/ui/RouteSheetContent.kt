@@ -955,8 +955,11 @@ private fun StopListSection(
                                 StopKind.DROP_OFF_UNLOAD ->
                                     stringResource(R.string.stop_kind_drop_off_unload)
 
-                                StopKind.FUEL ->
-                                    stringResource(R.string.stop_kind_fuel)
+                                StopKind.FUEL,
+                                StopKind.REFUEL,
+                                StopKind.BREAK,
+                                StopKind.VEHICLE_MAINTENANCE,
+                                -> stringResource(OtherStopCatalog.labelRes(stop.kind))
 
                                 StopKind.END ->
                                     stringResource(R.string.stop_kind_end)

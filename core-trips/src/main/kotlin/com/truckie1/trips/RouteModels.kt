@@ -2,7 +2,8 @@ package com.truckie1.trips
 
 /**
  * Domain for map-first home (Phase A / ATNA-86): a [Route] has ordered [RouteStop]s.
- * Stop kind is start, pickup/load, drop-off/unload, fuel or end.
+ * Stop kind is start, pickup/load, drop-off/unload, an Other option, or end.
+ * FUEL is the saved kind of earlier fuel stops and is shown as Refuel.
  * Daily start and end are stops on the day's trip, not a named route.
  * Cargo lives on [RouteStop]; [TripStop] is a projection for Optimise / clearance / mass.
  *
@@ -14,6 +15,9 @@ enum class StopKind {
     PICKUP_LOAD,
     DROP_OFF_UNLOAD,
     FUEL,
+    REFUEL,
+    BREAK,
+    VEHICLE_MAINTENANCE,
     END,
 }
 

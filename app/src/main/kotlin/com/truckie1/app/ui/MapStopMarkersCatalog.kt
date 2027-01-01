@@ -91,9 +91,17 @@ object MapStopMarkersCatalog {
     /** Kind-only id (legacy); prefer [iconIdFor] with order index for sprites. */
     fun iconIdFor(kind: StopKind): String = when (kind) {
         StopKind.START -> ICON_START
+
         StopKind.PICKUP_LOAD -> ICON_PICKUP
+
         StopKind.DROP_OFF_UNLOAD -> ICON_DROPOFF
-        StopKind.FUEL -> ICON_FUEL
+
+        StopKind.FUEL,
+        StopKind.REFUEL,
+        StopKind.BREAK,
+        StopKind.VEHICLE_MAINTENANCE,
+        -> ICON_FUEL
+
         StopKind.END -> ICON_END
     }
 
@@ -102,9 +110,17 @@ object MapStopMarkersCatalog {
 
     fun colorHexFor(kind: StopKind): String = when (kind) {
         StopKind.START -> START_COLOR_HEX
+
         StopKind.PICKUP_LOAD -> PICKUP_COLOR_HEX
+
         StopKind.DROP_OFF_UNLOAD -> DROPOFF_COLOR_HEX
-        StopKind.FUEL -> FUEL_COLOR_HEX
+
+        StopKind.FUEL,
+        StopKind.REFUEL,
+        StopKind.BREAK,
+        StopKind.VEHICLE_MAINTENANCE,
+        -> FUEL_COLOR_HEX
+
         StopKind.END -> END_COLOR_HEX
     }
 

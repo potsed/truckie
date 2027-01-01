@@ -1,5 +1,6 @@
 package com.truckie1.app.ui
 
+import com.truckie1.app.trips.AddressStreetTokens
 import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.flags.FeatureFlags
 import com.truckie1.flags.FlagKeys
@@ -33,6 +34,16 @@ object StopFirstCatalog {
 
     fun validCoordinates(lat: Double, lon: Double): Boolean = lat.isFinite() && lon.isFinite() &&
         lat in -MAX_LATITUDE..MAX_LATITUDE && lon in -MAX_LONGITUDE..MAX_LONGITUDE
+
+    /** True when every specific query token appears in the verified address label. */
+    fun matchesQuery(label: String, query: String): Boolean {
+        val tokens = AddressStreetTokens.queryTokens(query)
+        if (tokens.isEmpty()) return label.contains(query.trim(), ignoreCase = true)
+        val haystack = label.lowercase()
+        val specific = tokens.filter { it !in AddressStreetTokens.streetTypeWords }
+        val required = specific.ifEmpty { tokens }
+        return required.all { token -> haystack.contains(token) }
+    }
 }
 
 /**

@@ -6,14 +6,14 @@ Feature: Daily start and end from Settings
 
   # Flag ff_daily_start_end defaults ON (prod + debug).
   # Requires ff_stop_first_pullup. Flag off restores daily stops without start or end.
-  # Start and end are stops on the day's trip, with pickup, drop-off and fuel.
+  # Start and end are stops on the day's trip, with pickup, drop-off and other.
   # They are not a named route. The trip pull-up does not offer Start, End or Round trip.
 
   @ff_daily_start_end
   Scenario: Daily pull-up does not offer start, end or round trip
     Given the stop-first pull-up and daily start and end are enabled
     When the driver opens the home pull-up
-    Then the pull-up shows pickup, drop-off and fuel choices
+    Then the pull-up shows pickup, drop-off and other choices
     And the pull-up does not show start, end or round trip choices
     And start is not filled with the current location
 
@@ -21,7 +21,7 @@ Feature: Daily start and end from Settings
   Scenario: No default leaves the trip as the stops the driver adds
     Given the stop-first pull-up and daily start and end are enabled
     And no default start or end is set in Settings
-    When the driver adds a verified pickup, a verified drop-off and a verified fuel stop
+    When the driver adds a verified pickup, a verified drop-off and a verified other stop
     Then today's trip is only those stops
     And today's trip has no start stop and no end stop
     And no named route is created
@@ -32,6 +32,7 @@ Feature: Daily start and end from Settings
     When the driver opens Settings
     Then Settings shows a same start and end choice
     And Settings uses verified G-NAF autocomplete for the default place
+    And default place suggestions match the typed query
 
   @ff_daily_start_end
   Scenario: One default place is both the start and the end
@@ -67,10 +68,10 @@ Feature: Daily start and end from Settings
     And no named route is created
 
   @ff_daily_start_end
-  Scenario: Pickup, drop-off and fuel do not change the default start or end
+  Scenario: Pickup, drop-off and other stops do not change the default start or end
     Given a default start and end place is set in Settings
     And today's trip already has that start stop and end stop
-    When the driver adds a verified pickup, a verified drop-off and a verified fuel stop
+    When the driver adds a verified pickup, a verified drop-off and a verified other stop
     Then those stops appear on today's trip with their stop types
     And the start and end stops stay the same
     And the Settings default stays the same
@@ -79,7 +80,7 @@ Feature: Daily start and end from Settings
   @ff_daily_start_end
   Scenario: After all stops are made, that is the end of the trip
     Given a default start and end place is set in Settings
-    When the driver finishes adding pickup, drop-off and fuel stops
+    When the driver finishes adding pickup, drop-off and other stops
     Then today's trip is start, those stops and end
     And the end stop is last
     And routing ends at that end stop
@@ -98,7 +99,7 @@ Feature: Daily start and end from Settings
   @ff_daily_start_end
   Scenario: Existing saved data is preserved
     Given the driver has saved routes, stops, vehicles and downloaded packs
-    And the driver has daily pickup, drop-off or fuel stops without start or end stops
+    And the driver has daily pickup, drop-off or other stops without start or end stops
     When the driver sets a default start and end in Settings
     Then previously saved routes, stops, vehicles and downloaded packs remain available
     And today's start and end stops are not copied onto those saved routes
@@ -116,4 +117,7 @@ Feature: Daily start and end from Settings
     When the driver opens the home pull-up
     Then the pull-up does not offer start, end or round trip stops
     And Settings does not show the default start and end choice
-    And the driver can still add pickup, drop-off and fuel stops
+    And the driver can still add pickup, drop-off and other stops
+    And the other choice is labelled Other
+    And choosing Other lists Refuel, Break, and Vehicle Maintenance
+    And Other does not list Rest or sleep, Meal, Toilets, Vehicle wash, Service, or Repair

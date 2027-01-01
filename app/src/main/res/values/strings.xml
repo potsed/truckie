@@ -207,7 +207,10 @@
     <string name="stop_kind_start">Start</string>
     <string name="stop_kind_pickup_load">Pickup / load</string>
     <string name="stop_kind_drop_off_unload">Drop-off / unload</string>
-    <string name="stop_kind_fuel">Fuel</string>
+    <string name="stop_kind_fuel">Refuel</string>
+    <string name="stop_kind_refuel">Refuel</string>
+    <string name="stop_kind_break">Break</string>
+    <string name="stop_kind_vehicle_maintenance">Vehicle Maintenance</string>
     <string name="stop_kind_end">End</string>
     <string name="map_home_menu">Open navigation menu</string>
     <string name="map_recenter">Recenter on my location</string>
@@ -260,7 +263,7 @@
     <string name="stop_kind_start_cabview">Start</string>
     <string name="stop_kind_pickup_cabview">Pickup</string>
     <string name="stop_kind_drop_off_cabview">Drop-off</string>
-    <string name="stop_kind_fuel_cabview">Fuel</string>
+    <string name="stop_kind_fuel_cabview">Refuel</string>
     <string name="stop_kind_end_cabview">End</string>
     <string name="add_stop_hint_cabview">Add stop</string>
     <string name="route_name_cabview">Route name</string>

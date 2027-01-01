@@ -1,7 +1,7 @@
 package com.truckie1.trips
 
 /**
- * Daily pickup, drop-off and fuel stops live on a day trip.
+ * Daily pickup, drop-off and other stops live on a day trip.
  * A day trip is stored with the route library so existing Room rows stay intact,
  * and it is omitted from the saved-routes list until the driver creates a route.
  *

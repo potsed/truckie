@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -34,6 +35,7 @@ import com.truckie1.routing.MultiStopTourComposer
 import com.truckie1.routing.StubPathRouter
 import com.truckie1.trips.ActiveTourSession
 import com.truckie1.trips.DayTripCatalog
+import com.truckie1.trips.Route
 import com.truckie1.trips.StopKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -200,6 +202,45 @@ class StopFirstComposeTest {
         settle()
     }
 
+    private fun assertWorkChoices() {
+        composeRule.onNodeWithTag("kind_pickup_load").assertExists()
+        composeRule.onNodeWithTag("kind_drop_off_unload").assertExists()
+        composeRule.onNodeWithTag(OtherStopCatalog.OTHER_TAG).assertExists()
+        composeRule.onNodeWithText("Other").assertExists()
+        composeRule.onNodeWithText("Fuel").assertDoesNotExist()
+    }
+
+    private fun openOtherOptions() {
+        composeRule.onNodeWithTag(OtherStopCatalog.OTHER_TAG).performClick()
+        settle()
+        composeRule.onNodeWithTag("kind_other_options").assertExists()
+        OtherStopCatalog.options.forEach { option ->
+            composeRule.onNodeWithTag(option.tag).assertExists()
+        }
+        composeRule.onNodeWithText("Refuel").assertExists()
+        composeRule.onNodeWithText("Break").assertExists()
+        composeRule.onNodeWithText("Vehicle Maintenance").assertExists()
+        assertRemovedOtherLabels()
+    }
+
+    private fun assertRemovedOtherLabels() {
+        composeRule.onNodeWithText("Rest or sleep").assertDoesNotExist()
+        composeRule.onNodeWithText("Meal").assertDoesNotExist()
+        composeRule.onNodeWithText("Toilets").assertDoesNotExist()
+        composeRule.onNodeWithText("Vehicle wash").assertDoesNotExist()
+        composeRule.onNodeWithText("Service or repair").assertDoesNotExist()
+    }
+
+    private fun assertSavedRefuel(day: Route) {
+        val refuel = day.stops.single { it.kind == StopKind.REFUEL }
+        composeRule.onNodeWithTag("stop_kind_label_${refuel.id}", useUnmergedTree = true)
+            .performScrollTo()
+            .assertExists()
+        composeRule.onNodeWithTag("stop_row_${refuel.id}").assertTextContains("Refuel")
+        composeRule.onNodeWithText("Fuel").assertDoesNotExist()
+        assertRemovedOtherLabels()
+    }
+
     private fun snap(name: String) {
         val dir = System.getenv("STOP_FIRST_SCREENSHOTS")
             ?: System.getProperty("STOP_FIRST_SCREENSHOTS")
@@ -213,13 +254,16 @@ class StopFirstComposeTest {
         composeRule.onNodeWithTag("create_route_title").assertDoesNotExist()
         composeRule.onNodeWithTag("route_round_trip_row").assertDoesNotExist()
         composeRule.onNodeWithTag("route_start_summary").assertDoesNotExist()
-        composeRule.onNodeWithTag("kind_pickup_load").assertExists()
-        composeRule.onNodeWithTag("kind_drop_off_unload").assertExists()
-        composeRule.onNodeWithTag("kind_fuel").assertExists()
+        assertWorkChoices()
+        openOtherOptions()
+        snap("12-other-options")
+        composeRule.onNodeWithTag("kind_pickup_load").performClick()
+        settle()
         snap("01-empty")
 
         search("add_find_stops_field")
-        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(4)
+        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(3)
+        composeRule.onNodeWithText(fuel.label).assertDoesNotExist()
         composeRule.onNodeWithText("Unverified address").assertDoesNotExist()
         assertNull(tour.activeRoute())
         snap("02-address-suggestions")
@@ -228,11 +272,16 @@ class StopFirstComposeTest {
         composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(0)
         composeRule.onNodeWithTag("kind_drop_off_unload").performScrollTo().performClick()
         search("add_find_stops_field", "Elderslie")
-        select("address_suggestion", 1)
+        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(1)
+        select("address_suggestion", 0)
         composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(0)
-        composeRule.onNodeWithTag("kind_fuel").performScrollTo().performClick()
+        composeRule.onNodeWithTag(OtherStopCatalog.OTHER_TAG).performScrollTo().performClick()
+        settle()
+        composeRule.onNodeWithTag("kind_other_refuel").performScrollTo().performClick()
+        settle()
         search("add_find_stops_field", "Pacific")
-        select("address_suggestion", 3)
+        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(1)
+        select("address_suggestion", 0)
         composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(0)
 
         val day = requireNotNull(tour.activeRoute())
@@ -240,9 +289,10 @@ class StopFirstComposeTest {
         assertTrue(tour.listRoutes().isEmpty())
         assertEquals(listOf(pickup.label, dropOff.label, fuel.label), day.stops.map { it.addressLabel })
         assertEquals(
-            listOf(StopKind.PICKUP_LOAD, StopKind.DROP_OFF_UNLOAD, StopKind.FUEL),
+            listOf(StopKind.PICKUP_LOAD, StopKind.DROP_OFF_UNLOAD, StopKind.REFUEL),
             day.stops.map { it.kind },
         )
+        assertSavedRefuel(day)
         snap("03-pickup-drop-off-and-fuel")
 
         composeRule.onNodeWithTag("stop_delete_${day.stops.first().id}").performScrollTo().performClick()
