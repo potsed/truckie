@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stop_first_add">Add stop</string>
+    <string name="stop_first_start">Start</string>
+    <string name="stop_first_end">End</string>
     <string name="stop_first_pickup">Pickup</string>
     <string name="stop_first_drop_off">Drop-off</string>
-    <string name="stop_first_fuel">Fuel</string>
+    <string name="stop_first_fuel">Other</string>
     <string name="stop_first_round_trip">Round trip</string>
     <string name="stop_first_change">Change</string>
     <string name="stop_first_cancel">Cancel</string>

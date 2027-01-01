@@ -6,12 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -24,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -32,7 +30,7 @@ import com.truckie1.app.BuildConfig
 import com.truckie1.app.R
 import com.truckie1.app.packs.PackUpdateScheduleCatalog
 import com.truckie1.app.packs.PackUpdateScheduleStore
-import com.truckie1.app.routing.ValhallaLiveCatalog
+import com.truckie1.app.settings.DailyDefaultStopsRepository
 import com.truckie1.app.settings.InstalledNavigationAppQuery
 import com.truckie1.app.settings.NavigationAppPreference
 import com.truckie1.app.settings.NavigationAppSelection
@@ -40,6 +38,8 @@ import com.truckie1.app.settings.NavigationAppStore
 import com.truckie1.app.settings.ThemeAppearanceMode
 import com.truckie1.app.settings.ThemeAppearanceStore
 import com.truckie1.app.settings.TollPreferenceRepository
+import com.truckie1.app.trips.AddressAutocomplete
+import com.truckie1.app.trips.AddressAutocompleteFactory
 import com.truckie1.app.trips.AddressPackImportSnapshot
 import com.truckie1.flags.LocalFeatureFlags
 import com.truckie1.profiles.Vehicle
@@ -65,7 +65,8 @@ fun SettingsScreen(
     /** Debug dogfood: show [BuildConfig.VERSION_NAME] so installs of a fix can be confirmed. */
     showAppVersion: Boolean = true,
     appVersionName: String = BuildConfig.VERSION_NAME,
-    /** ATNA-113: live Valhalla vs degraded stub. Null → derive from flags. */
+    /** ATNA-113: kept so callers stay source-compatible. Settings no longer shows this status. */
+    @Suppress("UNUSED_PARAMETER")
     routingGeometryStatus: String? = null,
     /**
      * ATNA-96: Play safety disclaimer (`ff_settings_disclaimer`).
@@ -105,31 +106,21 @@ fun SettingsScreen(
     /** ATNA-187: global pack update schedule (Daily/Weekly/Monthly). */
     packUpdateScheduleStore: PackUpdateScheduleStore? = null,
     onPackUpdateScheduleChanged: (() -> Unit)? = null,
+    dailyDefaultStopsStore: DailyDefaultStopsRepository? = null,
+    dailyDefaultStopsAutocomplete: AddressAutocomplete? = null,
+    onDailyDefaultStopsChanged: (() -> Unit)? = null,
 ) {
     val cabView = featureFlags?.let { CabViewCatalog.isEnabled(it) } == true
-    if (cabView) {
-        CabViewSettingsContent(
-            showNavigationAppPicker = showNavigationAppPicker,
-            navigationAppStore = navigationAppStore,
-            navigationAppQuery = navigationAppQuery,
+    Column(modifier = Modifier.fillMaxWidth()) {
+        DailyDefaultStopsSettingsHost(
             featureFlags = featureFlags,
-            showDemoModeSwitch = showDemoModeSwitch,
-            onDemoModeChanged = onDemoModeChanged,
-            showLicensesEntry = showLicensesEntry
-                ?: LicensesCatalog.shouldShow(featureFlags),
-            onOpenLicenses = onOpenLicenses,
-            showLegalObligationsEntry = showLegalObligationsEntry
-                ?: PackDownloadTermsNoticeCatalog.shouldShowSettingsEntry(featureFlags),
-            onOpenLegalObligations = onOpenLegalObligations,
-            showTollPreferences = showTollPreferences
-                ?: TollsCatalog.shouldShow(featureFlags),
-            tollPreferenceStore = tollPreferenceStore,
-            tollRoadPack = tollRoadPack,
-            selectedVehicle = selectedVehicle,
-            pathRouter = pathRouter,
-            clearanceBufferM = bufferM,
-            themeAppearanceStore = themeAppearanceStore,
-            onAppearanceChanged = onAppearanceChanged,
+            store = dailyDefaultStopsStore,
+            autocomplete = dailyDefaultStopsAutocomplete,
+            onChanged = onDailyDefaultStopsChanged,
+        )
+        ClearanceBufferSection(bufferM)
+        SettingsPackSections(
+            featureFlags = featureFlags,
             addressPackImportSnapshot = addressPackImportSnapshot,
             onRetryAddressPackImport = onRetryAddressPackImport,
             installedAddressPackStates = installedAddressPackStates,
@@ -137,26 +128,178 @@ fun SettingsScreen(
             packUpdateScheduleStore = packUpdateScheduleStore,
             onPackUpdateScheduleChanged = onPackUpdateScheduleChanged,
         )
-        return
+        SettingsTollSection(
+            featureFlags = featureFlags,
+            showTollPreferences = showTollPreferences,
+            tollPreferenceStore = tollPreferenceStore,
+            tollRoadPack = tollRoadPack,
+            selectedVehicle = selectedVehicle,
+            pathRouter = pathRouter,
+            clearanceBufferM = bufferM,
+        )
+        SettingsNavAppearanceDemo(
+            showNavigationAppPicker = showNavigationAppPicker,
+            navigationAppStore = navigationAppStore,
+            navigationAppQuery = navigationAppQuery,
+            featureFlags = featureFlags,
+            showDemoModeSwitch = showDemoModeSwitch,
+            onDemoModeChanged = onDemoModeChanged,
+            themeAppearanceStore = themeAppearanceStore,
+            onAppearanceChanged = onAppearanceChanged,
+        )
+        SettingsLegalSections(
+            cabView = cabView,
+            featureFlags = featureFlags,
+            showDisclaimer = showDisclaimer,
+            showLicensesEntry = showLicensesEntry,
+            onOpenLicenses = onOpenLicenses,
+            showLegalObligationsEntry = showLegalObligationsEntry,
+            onOpenLegalObligations = onOpenLegalObligations,
+        )
+        if (showAppVersion && !cabView) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.settings_app_version, appVersionName),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("settings_app_version"),
+            )
+        }
     }
+}
 
-    TruckieBody(text = stringResource(R.string.clearance_buffer_label))
-    Spacer(modifier = Modifier.height(8.dp))
-    TruckieBody(text = stringResource(R.string.settings_buffer_value, "%.2f".format(bufferM)))
-    Spacer(modifier = Modifier.height(16.dp))
-    TruckieBody(text = stringResource(R.string.settings_stub_note))
-    val disclaimerVisible = showDisclaimer
-        ?: featureFlags?.let { SettingsDisclaimerCatalog.shouldShow(it) }
-        ?: false
-    if (disclaimerVisible) {
-        Spacer(modifier = Modifier.height(16.dp))
-        SettingsDisclaimerSection()
+@Composable
+private fun ClearanceBufferSection(bufferM: Double) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_clearance_buffer"),
+    ) {
+        Text(
+            text = stringResource(R.string.clearance_buffer_label),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.settings_buffer_value, "%.2f".format(bufferM)),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
     }
+}
+
+@Composable
+private fun SettingsPackSections(
+    featureFlags: LocalFeatureFlags?,
+    addressPackImportSnapshot: AddressPackImportSnapshot,
+    onRetryAddressPackImport: (() -> Unit)?,
+    installedAddressPackStates: Set<String>,
+    onDownloadAddressPackState: ((String) -> Unit)?,
+    packUpdateScheduleStore: PackUpdateScheduleStore?,
+    onPackUpdateScheduleChanged: (() -> Unit)?,
+) {
+    if (AddressPackImportCatalog.shouldShow(featureFlags, addressPackImportSnapshot)) {
+        SettingsSectionGap()
+        AddressPackImportIndicator(
+            snapshot = addressPackImportSnapshot,
+            onRetry = { onRetryAddressPackImport?.invoke() },
+            featureFlags = featureFlags,
+        )
+    }
+    if (AddressPackSettingsCatalog.shouldShow(featureFlags) && onDownloadAddressPackState != null) {
+        SettingsSectionGap()
+        AddressPackSettingsSection(
+            installedStates = installedAddressPackStates,
+            onDownload = onDownloadAddressPackState,
+        )
+    }
+    if (PackUpdateScheduleCatalog.shouldShowInSettings(featureFlags) && packUpdateScheduleStore != null) {
+        SettingsSectionGap()
+        PackUpdateScheduleSettingsSection(
+            store = packUpdateScheduleStore,
+            onScheduleChanged = { onPackUpdateScheduleChanged?.invoke() },
+        )
+    }
+}
+
+@Composable
+private fun SettingsTollSection(
+    featureFlags: LocalFeatureFlags?,
+    showTollPreferences: Boolean?,
+    tollPreferenceStore: TollPreferenceRepository?,
+    tollRoadPack: TollRoadPack?,
+    selectedVehicle: Vehicle?,
+    pathRouter: PathRouter?,
+    clearanceBufferM: Double,
+) {
+    val tollsVisible = showTollPreferences
+        ?: featureFlags?.let { TollsCatalog.shouldShow(it) }
+        ?: false
+    if (!tollsVisible || tollPreferenceStore == null) return
+    SettingsSectionGap()
+    TollPreferencesSection(
+        store = tollPreferenceStore,
+        commentary = false,
+        flags = featureFlags,
+        pack = tollRoadPack,
+        vehicle = selectedVehicle,
+        pathRouter = pathRouter,
+        clearanceBufferM = clearanceBufferM,
+    )
+}
+
+@Composable
+private fun SettingsNavAppearanceDemo(
+    showNavigationAppPicker: Boolean,
+    navigationAppStore: NavigationAppStore?,
+    navigationAppQuery: InstalledNavigationAppQuery?,
+    featureFlags: LocalFeatureFlags?,
+    showDemoModeSwitch: Boolean,
+    onDemoModeChanged: ((Boolean) -> Unit)?,
+    themeAppearanceStore: ThemeAppearanceStore?,
+    onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)?,
+) {
+    if (showNavigationAppPicker && navigationAppStore != null && navigationAppQuery != null) {
+        SettingsSectionGap()
+        NavigationAppPickerSection(
+            store = navigationAppStore,
+            query = navigationAppQuery,
+            commentary = false,
+        )
+    }
+    if (themeAppearanceStore != null) {
+        SettingsSectionGap()
+        AppearanceSection(
+            store = themeAppearanceStore,
+            onAppearanceChanged = onAppearanceChanged,
+        )
+    }
+    if (showDemoModeSwitch && featureFlags != null) {
+        SettingsSectionGap()
+        DemoModeSwitchSection(
+            flags = featureFlags,
+            onDemoModeChanged = onDemoModeChanged,
+            commentary = false,
+        )
+    }
+}
+
+@Composable
+private fun SettingsLegalSections(
+    cabView: Boolean,
+    featureFlags: LocalFeatureFlags?,
+    showDisclaimer: Boolean?,
+    showLicensesEntry: Boolean?,
+    onOpenLicenses: (() -> Unit)?,
+    showLegalObligationsEntry: Boolean?,
+    onOpenLegalObligations: (() -> Unit)?,
+) {
     val licensesVisible = showLicensesEntry
         ?: featureFlags?.let { LicensesCatalog.shouldShow(it) }
         ?: false
     if (licensesVisible) {
-        Spacer(modifier = Modifier.height(16.dp))
+        SettingsSectionGap()
         SettingsLicensesEntry(
             onOpen = {
                 val open = requireNotNull(onOpenLicenses) {
@@ -166,11 +309,11 @@ fun SettingsScreen(
             },
         )
     }
-    val legalObligationsVisible = showLegalObligationsEntry
+    val legalVisible = showLegalObligationsEntry
         ?: featureFlags?.let { PackDownloadTermsNoticeCatalog.shouldShowSettingsEntry(it) }
         ?: false
-    if (legalObligationsVisible) {
-        Spacer(modifier = Modifier.height(16.dp))
+    if (legalVisible) {
+        SettingsSectionGap()
         SettingsLegalObligationsEntry(
             onOpen = {
                 val open = requireNotNull(onOpenLegalObligations) {
@@ -180,179 +323,22 @@ fun SettingsScreen(
             },
         )
     }
-    val tollsVisible = showTollPreferences
-        ?: featureFlags?.let { TollsCatalog.shouldShow(it) }
-        ?: false
-    if (tollsVisible && tollPreferenceStore != null) {
-        Spacer(modifier = Modifier.height(16.dp))
-        TollPreferencesSection(
-            store = tollPreferenceStore,
-            commentary = true,
-            flags = featureFlags,
-            pack = tollRoadPack,
-            vehicle = selectedVehicle,
-            pathRouter = pathRouter,
-            clearanceBufferM = bufferM,
-        )
-    }
-    val geometryStatus = routingGeometryStatus
-        ?: featureFlags?.let { ValhallaLiveCatalog.routingGeometryStatus(it) }
-    if (!geometryStatus.isNullOrBlank()) {
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.settings_routing_geometry_label),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = geometryStatus,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.testTag(ValhallaLiveCatalog.SETTINGS_ROUTING_STATUS_TAG),
-        )
-    }
-    if (showAppVersion) {
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.settings_app_version, appVersionName),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.testTag("settings_app_version"),
-        )
-    }
-
-    if (showDemoModeSwitch && featureFlags != null) {
-        Spacer(modifier = Modifier.height(24.dp))
-        DemoModeSwitchSection(
-            flags = featureFlags,
-            onDemoModeChanged = onDemoModeChanged,
-            commentary = true,
-        )
-    }
-
-    if (showNavigationAppPicker && navigationAppStore != null && navigationAppQuery != null) {
-        Spacer(modifier = Modifier.height(24.dp))
-        NavigationAppPickerSection(
-            store = navigationAppStore,
-            query = navigationAppQuery,
-            commentary = true,
-        )
-    }
-}
-
-@Composable
-private fun CabViewSettingsContent(
-    showNavigationAppPicker: Boolean,
-    navigationAppStore: NavigationAppStore?,
-    navigationAppQuery: InstalledNavigationAppQuery?,
-    featureFlags: LocalFeatureFlags?,
-    showDemoModeSwitch: Boolean,
-    onDemoModeChanged: ((Boolean) -> Unit)?,
-    showLicensesEntry: Boolean,
-    onOpenLicenses: (() -> Unit)?,
-    showLegalObligationsEntry: Boolean,
-    onOpenLegalObligations: (() -> Unit)?,
-    showTollPreferences: Boolean,
-    tollPreferenceStore: TollPreferenceRepository?,
-    tollRoadPack: TollRoadPack?,
-    selectedVehicle: Vehicle?,
-    pathRouter: PathRouter?,
-    clearanceBufferM: Double,
-    themeAppearanceStore: ThemeAppearanceStore?,
-    onAppearanceChanged: ((ThemeAppearanceMode) -> Unit)?,
-    addressPackImportSnapshot: AddressPackImportSnapshot,
-    onRetryAddressPackImport: (() -> Unit)?,
-    installedAddressPackStates: Set<String>,
-    onDownloadAddressPackState: ((String) -> Unit)?,
-    packUpdateScheduleStore: PackUpdateScheduleStore?,
-    onPackUpdateScheduleChanged: (() -> Unit)?,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        if (AddressPackImportCatalog.shouldShow(featureFlags, addressPackImportSnapshot)) {
-            AddressPackImportIndicator(
-                snapshot = addressPackImportSnapshot,
-                onRetry = { onRetryAddressPackImport?.invoke() },
-                featureFlags = featureFlags,
-            )
-            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
-        }
-        if (AddressPackSettingsCatalog.shouldShow(featureFlags) &&
-            onDownloadAddressPackState != null
-        ) {
-            AddressPackSettingsSection(
-                installedStates = installedAddressPackStates,
-                onDownload = onDownloadAddressPackState,
-            )
-            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
-        }
-        if (PackUpdateScheduleCatalog.shouldShowInSettings(featureFlags) &&
-            packUpdateScheduleStore != null
-        ) {
-            PackUpdateScheduleSettingsSection(
-                store = packUpdateScheduleStore,
-                onScheduleChanged = { onPackUpdateScheduleChanged?.invoke() },
-            )
-            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
-        }
-        if (showNavigationAppPicker && navigationAppStore != null && navigationAppQuery != null) {
-            NavigationAppPickerSection(
-                store = navigationAppStore,
-                query = navigationAppQuery,
-                commentary = false,
-                sectionTitle = stringResource(R.string.settings_nav_app_section_cabview),
-            )
-            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
-        }
-        if (showTollPreferences && tollPreferenceStore != null) {
-            TollPreferencesSection(
-                store = tollPreferenceStore,
-                commentary = false,
-                sectionTitle = stringResource(R.string.settings_toll_section_cabview),
-                flags = featureFlags,
-                pack = tollRoadPack,
-                vehicle = selectedVehicle,
-                pathRouter = pathRouter,
-                clearanceBufferM = clearanceBufferM,
-            )
-            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
-        }
-        if (themeAppearanceStore != null) {
-            AppearanceSection(
-                store = themeAppearanceStore,
-                onAppearanceChanged = onAppearanceChanged,
-            )
-            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
-        }
-        if (showDemoModeSwitch && featureFlags != null) {
-            DemoModeSwitchSection(
-                flags = featureFlags,
-                onDemoModeChanged = onDemoModeChanged,
-                commentary = false,
-            )
-            Spacer(modifier = Modifier.height(CabViewSpacing.sm))
-        }
-        if (showLicensesEntry) {
-            SettingsLicensesEntryCabView(
-                onOpen = {
-                    val open = requireNotNull(onOpenLicenses) {
-                        "Licenses entry requires onOpenLicenses"
-                    }
-                    open()
-                },
-            )
-            Spacer(modifier = Modifier.height(CabViewSpacing.lg))
-        }
-        CabViewLegalObligationsSettingsEntry(
-            visible = showLegalObligationsEntry,
-            onOpenLegalObligations = onOpenLegalObligations,
-        )
+    if (cabView) {
+        SettingsSectionGap()
         Text(
             text = LegalBridgeNoticeCatalog.SETTINGS_LINE,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag(LegalBridgeNoticeCatalog.SETTINGS_LINE_TEST_TAG),
         )
+    } else {
+        val disclaimerVisible = showDisclaimer
+            ?: featureFlags?.let { SettingsDisclaimerCatalog.shouldShow(it) }
+            ?: false
+        if (disclaimerVisible) {
+            SettingsSectionGap()
+            SettingsDisclaimerSection()
+        }
     }
 }
 
@@ -380,7 +366,7 @@ private fun AppearanceSection(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(CabViewSpacing.listRowMin)
+                    .height(48.dp)
                     .selectable(
                         selected = selected == mode,
                         onClick = {
@@ -516,7 +502,7 @@ private fun TollModeRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (LocalCabViewEnabled.current) CabViewSpacing.listRowMin else 48.dp)
+            .height(48.dp)
             .selectable(
                 selected = selected,
                 onClick = onSelect,
@@ -560,10 +546,11 @@ private fun SettingsDisclaimerSection() {
 private fun SettingsLegalObligationsEntry(onOpen: () -> Unit) {
     Text(
         text = stringResource(R.string.settings_legal_obligations_label),
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(onClick = onOpen)
             .padding(vertical = 8.dp)
             .testTag(PackDownloadTermsNoticeCatalog.SETTINGS_ENTRY_TAG),
@@ -574,88 +561,15 @@ private fun SettingsLegalObligationsEntry(onOpen: () -> Unit) {
 private fun SettingsLicensesEntry(onOpen: () -> Unit) {
     Text(
         text = stringResource(R.string.settings_licenses_label),
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(onClick = onOpen)
             .padding(vertical = 8.dp)
             .testTag(LicensesCatalog.SETTINGS_ENTRY_TAG),
     )
-    Text(
-        text = stringResource(R.string.settings_licenses_note),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onBackground,
-    )
-}
-
-@Composable
-private fun CabViewLegalObligationsSettingsEntry(
-    visible: Boolean,
-    onOpenLegalObligations: (() -> Unit)?,
-) {
-    if (!visible) return
-    SettingsLegalObligationsEntryCabView(
-        onOpen = {
-            val open = requireNotNull(onOpenLegalObligations) {
-                "Legal obligations entry requires onOpenLegalObligations"
-            }
-            open()
-        },
-    )
-    Spacer(modifier = Modifier.height(CabViewSpacing.lg))
-}
-
-@Composable
-private fun SettingsLegalObligationsEntryCabView(onOpen: () -> Unit) {
-    HorizontalDivider(color = CabViewPalette.Divider)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(CabViewSpacing.listRowMin)
-            .clickable(onClick = onOpen)
-            .testTag(PackDownloadTermsNoticeCatalog.SETTINGS_ENTRY_TAG),
-    ) {
-        Text(
-            text = stringResource(R.string.settings_legal_obligations_label),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    HorizontalDivider(color = CabViewPalette.Divider)
-}
-
-@Composable
-private fun SettingsLicensesEntryCabView(onOpen: () -> Unit) {
-    HorizontalDivider(color = CabViewPalette.Divider)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(CabViewSpacing.listRowMin)
-            .clickable(onClick = onOpen)
-            .testTag(LicensesCatalog.SETTINGS_ENTRY_TAG),
-    ) {
-        Text(
-            text = stringResource(R.string.settings_licenses_label),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    HorizontalDivider(color = CabViewPalette.Divider)
 }
 
 @Composable
@@ -669,7 +583,7 @@ private fun DemoModeSwitchSection(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (!commentary) CabViewSpacing.listRowMin else 72.dp)
+            .height(if (!commentary) 48.dp else 72.dp)
             .padding(vertical = 4.dp)
             .testTag("settings_demo_mode_row"),
     ) {
@@ -731,10 +645,10 @@ private fun NavigationAppPickerSection(
     Column(modifier = Modifier.testTag("settings_nav_app_options")) {
         options.forEach { option ->
             val label = if (option is NavigationAppSelection.InAppTruckie) {
-                if (commentary) {
-                    stringResource(R.string.settings_nav_app_in_app)
-                } else {
+                if (LocalCabViewEnabled.current) {
                     stringResource(R.string.settings_nav_app_truckie_cabview)
+                } else {
+                    stringResource(R.string.settings_nav_app_in_app)
                 }
             } else {
                 option.label
@@ -743,7 +657,7 @@ private fun NavigationAppPickerSection(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (!commentary) CabViewSpacing.listRowMin else 48.dp)
+                    .height(48.dp)
                     .selectable(
                         selected = selectedPackage == option.packageName,
                         onClick = {
@@ -776,4 +690,30 @@ private fun NavigationAppPickerSection(
             }
         }
     }
+}
+
+@Composable
+private fun SettingsSectionGap() {
+    Spacer(modifier = Modifier.height(16.dp))
+}
+
+@Composable
+private fun DailyDefaultStopsSettingsHost(
+    featureFlags: LocalFeatureFlags?,
+    store: DailyDefaultStopsRepository?,
+    autocomplete: AddressAutocomplete?,
+    onChanged: (() -> Unit)?,
+) {
+    if (featureFlags == null || !DailyStartEndCatalog.isEnabled(featureFlags)) return
+    val context = LocalContext.current
+    val resolvedStore = store ?: remember(context) { DailyDefaultStopsCatalog.shared(context) }
+    val resolvedAutocomplete = autocomplete ?: remember(context, featureFlags) {
+        AddressAutocompleteFactory.create(context, featureFlags)
+    }
+    DailyDefaultStopsSettingsSection(
+        store = resolvedStore,
+        autocomplete = resolvedAutocomplete,
+        onChanged = { onChanged?.invoke() },
+    )
+    Spacer(modifier = Modifier.height(16.dp))
 }

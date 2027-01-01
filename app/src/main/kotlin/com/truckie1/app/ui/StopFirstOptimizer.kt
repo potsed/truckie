@@ -105,7 +105,12 @@ class StopFirstOptimizer(
         val routing = DayTripRouting.routeForGeometry(before, location())
             ?: return OptimizeResult.Blocked("Could not optimise stops")
         val waypoints = ActiveTourPath.tourStopsFrom(routing)
-        return if (before.stops.size == 1) {
+        val workCount = if (com.truckie1.trips.DayTripCatalog.isDayTrip(before)) {
+            com.truckie1.trips.DayTripCatalog.workStops(before).size
+        } else {
+            before.stops.size
+        }
+        return if (workCount <= 1) {
             tour.composeOrdered(waypoints, vehicle, buffer)
         } else {
             tour.optimize(waypoints, vehicle, buffer)
@@ -159,10 +164,12 @@ class StopFirstOptimizer(
         val before = key.route
         val ordered = result.orderedStops
         val middle = ordered.drop(1).dropLast(1).map { it.id }
-        val byId = before.stops.associateBy { it.id }
+        val dayTrip = com.truckie1.trips.DayTripCatalog.isDayTrip(before)
+        val work = if (dayTrip) com.truckie1.trips.DayTripCatalog.workStops(before) else before.stops
+        val byId = work.associateBy { it.id }
         val valid = ordered.firstOrNull()?.id == GeographicTourOrderCatalog.START_ID &&
             ordered.lastOrNull()?.id == GeographicTourOrderCatalog.END_ID &&
-            middle.size == before.stops.size &&
+            middle.size == work.size &&
             middle.toSet() == byId.keys
         if (!valid) {
             return Result.Blocked("Could not optimise stops").also {
@@ -170,7 +177,18 @@ class StopFirstOptimizer(
             }
         }
 
-        val stops = middle.mapIndexed { index, id -> byId.getValue(id).copy(order = index) }
+        val reorderedWork = middle.map { id -> byId.getValue(id) }
+        val stops = if (dayTrip) {
+            com.truckie1.trips.DayTripCatalog.orderedStops(
+                listOfNotNull(
+                    com.truckie1.trips.DayTripCatalog.startStop(before),
+                ) + reorderedWork + listOfNotNull(
+                    com.truckie1.trips.DayTripCatalog.endStop(before),
+                ),
+            )
+        } else {
+            reorderedWork.mapIndexed { index, stop -> stop.copy(order = index) }
+        }
         if (stops != before.stops) {
             if (DemoModeCatalog.isEnabled(flags)) {
                 trips().replaceStops(TripStopProjection.toTripStops(stops))

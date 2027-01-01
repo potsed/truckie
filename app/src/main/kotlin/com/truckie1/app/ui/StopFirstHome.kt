@@ -22,6 +22,7 @@ internal class StopFirstHome(
         flags = app.featureFlags,
         location = { controller.currentLocation },
         vehicleRego = { app.vehicleProfiles.activeRego },
+        defaults = DailyDefaultStopsCatalog.shared(app),
     )
     var revision by mutableIntStateOf(0)
         private set
@@ -45,6 +46,8 @@ internal class StopFirstHome(
         locationAvailable = controller.currentLocation != null
     }
 
+    fun applyDefaults(): Boolean = planner.applyDefaults()
+
     private fun mutate(action: () -> Boolean): Boolean {
         val ok = action()
         if (ok) changed()
@@ -62,13 +65,15 @@ internal class StopFirstHome(
     }
 
     fun state(): StopFirstSheetState {
-        // Read narrow location state so the first fix updates the default start.
         val available = locationAvailable
+        val active = app.routeSession.activeRoute()
+        val dayTrip = active == null || com.truckie1.trips.DayTripCatalog.isDayTrip(active)
         return StopFirstSheetState(
             start = planner.start,
             end = planner.end,
             roundTrip = planner.roundTrip,
             canUseCurrentLocation = available && planner.canUseCurrentLocation,
+            showDailyEndpoints = false,
             readOnly = DemoModeCatalog.isEnabled(app.featureFlags),
             notice = app.stopFirstOptimizer.blockedReason(),
             optimizing = app.stopFirstOptimizer.isPending(),
@@ -101,6 +106,9 @@ internal fun rememberStopFirstHome(
     if (!StopFirstCatalog.isEnabled(app.featureFlags)) return null
     val home = remember(app, controller, demoRevision) { StopFirstHome(app, controller) }
     home.bind(onChanged)
+    LaunchedEffect(home, demoRevision) {
+        if (home.applyDefaults()) home.changed()
+    }
 
     val optimizer = app.stopFirstOptimizer
     val route = controller.route

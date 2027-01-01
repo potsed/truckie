@@ -17,13 +17,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.truckie1.app.R
 
 /**
  * CabView-aligned Allow some toll rows: name, vehicle price, distance.
@@ -36,7 +34,7 @@ fun AllowSomeTollListSection(
     selection: TollRoadSelectionUi? = null,
 ) {
     if (rows.isEmpty()) return
-    val rowHeight = if (LocalCabViewEnabled.current) CabViewSpacing.listRowMin else 48.dp
+    val rowHeight = 48.dp
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -48,12 +46,6 @@ fun AllowSomeTollListSection(
                 AllowSomeTollRow(row = row, rowHeight = rowHeight)
             }
         } else {
-            Text(
-                text = stringResource(R.string.settings_toll_road_selection_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(bottom = CabViewSpacing.sm),
-            )
             rows.groupBy { it.roadId }.forEach { (roadId, roadRows) ->
                 SelectableTollRoad(
                     roadRows = roadRows,

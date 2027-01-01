@@ -496,6 +496,14 @@ object FlagKeys {
 
     /** Generic vehicle information across manufacturers. Model includes variant and model-year details. */
     const val GENERIC_VEHICLE_INFORMATION = "ff_generic_vehicle_information"
+
+    /**
+     * Daily start, end and round trip on the stop-first pull-up.
+     * Start is a place the driver chooses. Same start and end is a round trip.
+     * Defaults on. Requires [STOP_FIRST_PULLUP].
+     * See features/daily_start_end.feature.
+     */
+    const val DAILY_START_END = "ff_daily_start_end"
 }
 
 /**

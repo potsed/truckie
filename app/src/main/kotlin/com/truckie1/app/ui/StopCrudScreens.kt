@@ -2,6 +2,7 @@ package com.truckie1.app.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -75,6 +76,10 @@ fun ColumnScope.ViewStopScreen(
     TruckieBody(text = stringResource(R.string.stop_kind_label))
     Text(
         text = when (stop.kind) {
+            StopKind.START -> stringResource(
+                if (cabView) R.string.stop_kind_start_cabview else R.string.stop_kind_start,
+            )
+
             StopKind.PICKUP_LOAD -> stringResource(
                 if (cabView) R.string.stop_kind_pickup_cabview else R.string.stop_kind_pickup_load,
             )
@@ -87,8 +92,14 @@ fun ColumnScope.ViewStopScreen(
                 },
             )
 
-            StopKind.FUEL -> stringResource(
-                if (cabView) R.string.stop_kind_fuel_cabview else R.string.stop_kind_fuel,
+            StopKind.FUEL,
+            StopKind.REFUEL,
+            StopKind.BREAK,
+            StopKind.VEHICLE_MAINTENANCE,
+            -> stringResource(OtherStopCatalog.labelRes(stop.kind))
+
+            StopKind.END -> stringResource(
+                if (cabView) R.string.stop_kind_end_cabview else R.string.stop_kind_end,
             )
         },
         style = MaterialTheme.typography.bodyLarge,
@@ -302,22 +313,24 @@ fun ColumnScope.EditStopScreen(
                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
             ),
         )
-        FilterChip(
-            selected = state.kind == StopKind.FUEL,
-            onClick = { onChange(state.copy(kind = StopKind.FUEL)) },
-            label = {
-                Text(
-                    stringResource(
-                        if (cabView) R.string.stop_kind_fuel_cabview else R.string.stop_kind_fuel,
-                    ),
-                )
-            },
-            modifier = Modifier.testTag("edit_kind_fuel"),
-            colors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-        )
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OtherStopCatalog.options.forEach { option ->
+            FilterChip(
+                selected = state.kind == option.kind ||
+                    (option.kind == StopKind.REFUEL && state.kind == StopKind.FUEL),
+                onClick = { onChange(state.copy(kind = option.kind)) },
+                label = { Text(stringResource(option.labelRes)) },
+                modifier = Modifier.testTag(OtherStopCatalog.editTag(option.kind)),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            )
+        }
     }
     Spacer(modifier = Modifier.height(16.dp))
     // Verified mode: need a picked suggestion, or keep the pre-seeded verified

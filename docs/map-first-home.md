@@ -8,7 +8,8 @@ Feature flags:
 | `ff_map_location_puck` | Blue my-location + follow/recenter (one animateCamera to default closer zoom, then bare follow enter) | off (on in debug) |
 | `ff_idle_power_save` | Idle home balanced location, no infinite puck pulse, freeze route approach jitter, stop fused updates on pause/stop | **on** (defaults on) |
 | `ff_map_heading_up` | Map-chrome orientation lock (like Recenter): course-up while following; off = north-up | off (on in debug) |
-| `ff_stop_first_pullup` | Add daily pickup, drop-off and fuel stops without creating a route — [stop-first-pullup.md](./stop-first-pullup.md) | **on** (defaults on) |
+| `ff_stop_first_pullup` | Add daily pickup, drop-off and other stops without creating a route — [stop-first-pullup.md](./stop-first-pullup.md) | **on** (defaults on) |
+| `ff_daily_start_end` | Default start and end from Settings, added as stops on the day's trip — [daily-start-end.md](./daily-start-end.md) | **on** (defaults on) |
 | `ff_address_autocomplete` | Verified stops | off (on in debug) |
 | `ff_route_start_end` | Create route requires verified **start** + **end** (same place = round trip) | off (on in debug) |
 | `ff_navigate` | Navigate: in-app PathRouter path on MapLibre; optional post-route external handoff | off (on in debug) |
@@ -20,7 +21,7 @@ Gherkin: [`features/map_first_home.feature`](../features/map_first_home.feature)
 
 ## Screens
 
-With `ff_stop_first_pullup` on, the home pull-up shows **Pickup**, **Drop-off**, **Fuel**, the address search and the day's stops. See [stop-first-pullup.md](./stop-first-pullup.md). Creating a named route stays on **Routes**.
+With `ff_stop_first_pullup` on, the home pull-up shows **Pickup**, **Drop-off**, **Other**, the address search and the day's stops. With `ff_daily_start_end` on, a default start and end from Settings are added to that trip as stops. See [stop-first-pullup.md](./stop-first-pullup.md) and [daily-start-end.md](./daily-start-end.md). Creating a named route stays on **Routes**.
 
 | Surface | What ships |
 | --- | --- |

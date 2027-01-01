@@ -161,4 +161,31 @@ class RoomActiveTourTest {
         assertTrue(second.openRoute(dayId))
         assertEquals("Fuel stop", second.activeRoute()?.stops?.single()?.addressLabel)
     }
+
+    @Test
+    fun dayTripStartAndEndStopsSurviveReload() {
+        val first = RoomActiveTour(db.activeTourDao())
+        val dayId = com.truckie1.trips.DayTripCatalog.idFor(today.toEpochDay())
+        first.replaceActive(
+            com.truckie1.trips.Route(
+                id = dayId,
+                name = null,
+                dateEpochDay = today.toEpochDay(),
+                stops = listOf(
+                    RouteStop("start", "Depot", -27.4, 153.0, StopKind.START),
+                    RouteStop("fuel", "Fuel stop", -27.5, 153.0, StopKind.FUEL),
+                    RouteStop("end", "Depot", -27.4, 153.0, StopKind.END),
+                ),
+            ),
+        )
+
+        val second = RoomActiveTour(db.activeTourDao())
+        val restored = requireNotNull(second.routeById(dayId))
+        assertEquals(listOf(StopKind.START, StopKind.FUEL, StopKind.END), restored.stops.map { it.kind })
+        assertEquals("Depot", restored.stops.first().addressLabel)
+        assertEquals("Depot", restored.stops.last().addressLabel)
+        assertNull(restored.start)
+        assertNull(restored.end)
+        assertTrue(second.listRoutes().isEmpty())
+    }
 }

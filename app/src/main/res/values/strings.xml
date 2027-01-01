@@ -68,6 +68,10 @@
     <string name="settings_routing_geometry_label">Route geometry</string>
     <!-- Debug dogfood: confirm installed APK includes a given marker/font fix. -->
     <string name="settings_app_version">App version: %1$s</string>
+    <string name="settings_daily_default_label">Default start and end</string>
+    <string name="settings_daily_default_same_place">Same start and end</string>
+    <string name="settings_daily_default_place">Place</string>
+    <string name="settings_daily_default_clear">Clear</string>
     <string name="clearance_buffer_label">Clearance buffer (0.15–1.0 m)</string>
     <string name="auto_unavailable">Android Auto requires API 23+</string>
     <string name="add_vehicle">+</string>
@@ -200,9 +204,14 @@
     <string name="add_stop_to_route">Add stop</string>
     <string name="stop_list_title">Stops</string>
     <string name="no_route_stops_yet">No stops yet. Add a pickup/load or drop-off/unload.</string>
+    <string name="stop_kind_start">Start</string>
     <string name="stop_kind_pickup_load">Pickup / load</string>
     <string name="stop_kind_drop_off_unload">Drop-off / unload</string>
-    <string name="stop_kind_fuel">Fuel</string>
+    <string name="stop_kind_fuel">Refuel</string>
+    <string name="stop_kind_refuel">Refuel</string>
+    <string name="stop_kind_break">Break</string>
+    <string name="stop_kind_vehicle_maintenance">Vehicle Maintenance</string>
+    <string name="stop_kind_end">End</string>
     <string name="map_home_menu">Open navigation menu</string>
     <string name="map_recenter">Recenter on my location</string>
     <!-- Map orientation lock (ff_map_heading_up) — map chrome like Recenter -->
@@ -251,9 +260,11 @@
     <!-- CabView Phase 2–3 — shorter labels (no instructional commentary). -->
     <string name="no_stops_yet_cabview">No stops yet</string>
     <string name="no_route_stops_yet_cabview">No stops yet</string>
+    <string name="stop_kind_start_cabview">Start</string>
     <string name="stop_kind_pickup_cabview">Pickup</string>
     <string name="stop_kind_drop_off_cabview">Drop-off</string>
-    <string name="stop_kind_fuel_cabview">Fuel</string>
+    <string name="stop_kind_fuel_cabview">Refuel</string>
+    <string name="stop_kind_end_cabview">End</string>
     <string name="add_stop_hint_cabview">Add stop</string>
     <string name="route_name_cabview">Route name</string>
     <string name="add_or_find_stops_cabview">Add stop</string>

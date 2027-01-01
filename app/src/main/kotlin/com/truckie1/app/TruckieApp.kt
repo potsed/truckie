@@ -471,7 +471,7 @@ class TruckieApp : Application() {
             FlagKeys.STOP_CRUD,
             StopCrudCatalog.DEFAULT_ENABLED,
         )
-        featureFlags.seedIfAbsent(FlagKeys.STOP_FIRST_PULLUP, true)
+        com.truckie1.app.ui.DailyStartEndCatalog.seedDefault(featureFlags)
         // ATNA-161: view / cancel routes list — defaults on.
         featureFlags.seedIfAbsent(
             FlagKeys.VIEW_CANCEL_ROUTES,
