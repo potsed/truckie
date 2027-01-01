@@ -74,12 +74,6 @@ private fun ColumnScope.PackUpdateScheduleHeader() {
         style = MaterialTheme.typography.titleMedium,
     )
     Spacer(modifier = Modifier.height(CabViewSpacing.sm))
-    Text(
-        text = stringResource(R.string.settings_pack_update_note),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer(modifier = Modifier.height(CabViewSpacing.sm))
 }
 
 @Composable

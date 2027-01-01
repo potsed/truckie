@@ -11,7 +11,7 @@ The driver chooses **Pickup**, **Drop-off** or **Fuel** and selects a verified G
 Selecting the address adds the stop to today's trip, clears the search and hides its suggestions.
 Adding a stop does not create a route. Typed text and addresses from other providers cannot be added as stops.
 
-With `ff_daily_start_end` on, **Start** and **End** are also stops on that trip, and **Round trip** copies start to end. See [daily-start-end.md](./daily-start-end.md).
+With `ff_daily_start_end` on, a default start and end chosen in Settings are added to that trip as stops. The pull-up still offers only pickup, drop-off and fuel. See [daily-start-end.md](./daily-start-end.md).
 If the current location is unavailable, the driver can still add stops.
 
 ## Optimisation

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -32,7 +34,7 @@ import com.truckie1.app.BuildConfig
 import com.truckie1.app.R
 import com.truckie1.app.packs.PackUpdateScheduleCatalog
 import com.truckie1.app.packs.PackUpdateScheduleStore
-import com.truckie1.app.routing.ValhallaLiveCatalog
+import com.truckie1.app.settings.DailyDefaultStopsRepository
 import com.truckie1.app.settings.InstalledNavigationAppQuery
 import com.truckie1.app.settings.NavigationAppPreference
 import com.truckie1.app.settings.NavigationAppSelection
@@ -40,6 +42,8 @@ import com.truckie1.app.settings.NavigationAppStore
 import com.truckie1.app.settings.ThemeAppearanceMode
 import com.truckie1.app.settings.ThemeAppearanceStore
 import com.truckie1.app.settings.TollPreferenceRepository
+import com.truckie1.app.trips.AddressAutocomplete
+import com.truckie1.app.trips.AddressAutocompleteFactory
 import com.truckie1.app.trips.AddressPackImportSnapshot
 import com.truckie1.flags.LocalFeatureFlags
 import com.truckie1.profiles.Vehicle
@@ -65,7 +69,8 @@ fun SettingsScreen(
     /** Debug dogfood: show [BuildConfig.VERSION_NAME] so installs of a fix can be confirmed. */
     showAppVersion: Boolean = true,
     appVersionName: String = BuildConfig.VERSION_NAME,
-    /** ATNA-113: live Valhalla vs degraded stub. Null → derive from flags. */
+    /** ATNA-113: kept so callers stay source-compatible. Settings no longer shows this status. */
+    @Suppress("UNUSED_PARAMETER")
     routingGeometryStatus: String? = null,
     /**
      * ATNA-96: Play safety disclaimer (`ff_settings_disclaimer`).
@@ -105,6 +110,9 @@ fun SettingsScreen(
     /** ATNA-187: global pack update schedule (Daily/Weekly/Monthly). */
     packUpdateScheduleStore: PackUpdateScheduleStore? = null,
     onPackUpdateScheduleChanged: (() -> Unit)? = null,
+    dailyDefaultStopsStore: DailyDefaultStopsRepository? = null,
+    dailyDefaultStopsAutocomplete: AddressAutocomplete? = null,
+    onDailyDefaultStopsChanged: (() -> Unit)? = null,
 ) {
     val cabView = featureFlags?.let { CabViewCatalog.isEnabled(it) } == true
     if (cabView) {
@@ -136,108 +144,106 @@ fun SettingsScreen(
             onDownloadAddressPackState = onDownloadAddressPackState,
             packUpdateScheduleStore = packUpdateScheduleStore,
             onPackUpdateScheduleChanged = onPackUpdateScheduleChanged,
+            dailyDefaultStopsStore = dailyDefaultStopsStore,
+            dailyDefaultStopsAutocomplete = dailyDefaultStopsAutocomplete,
+            onDailyDefaultStopsChanged = onDailyDefaultStopsChanged,
         )
         return
     }
 
-    TruckieBody(text = stringResource(R.string.clearance_buffer_label))
-    Spacer(modifier = Modifier.height(8.dp))
-    TruckieBody(text = stringResource(R.string.settings_buffer_value, "%.2f".format(bufferM)))
-    Spacer(modifier = Modifier.height(16.dp))
-    TruckieBody(text = stringResource(R.string.settings_stub_note))
-    val disclaimerVisible = showDisclaimer
-        ?: featureFlags?.let { SettingsDisclaimerCatalog.shouldShow(it) }
-        ?: false
-    if (disclaimerVisible) {
-        Spacer(modifier = Modifier.height(16.dp))
-        SettingsDisclaimerSection()
-    }
-    val licensesVisible = showLicensesEntry
-        ?: featureFlags?.let { LicensesCatalog.shouldShow(it) }
-        ?: false
-    if (licensesVisible) {
-        Spacer(modifier = Modifier.height(16.dp))
-        SettingsLicensesEntry(
-            onOpen = {
-                val open = requireNotNull(onOpenLicenses) {
-                    "Licenses entry requires onOpenLicenses"
-                }
-                open()
-            },
+    Column(modifier = Modifier.fillMaxWidth()) {
+        DailyDefaultStopsSettingsHost(
+            featureFlags = featureFlags,
+            store = dailyDefaultStopsStore,
+            autocomplete = dailyDefaultStopsAutocomplete,
+            onChanged = onDailyDefaultStopsChanged,
         )
-    }
-    val legalObligationsVisible = showLegalObligationsEntry
-        ?: featureFlags?.let { PackDownloadTermsNoticeCatalog.shouldShowSettingsEntry(it) }
-        ?: false
-    if (legalObligationsVisible) {
-        Spacer(modifier = Modifier.height(16.dp))
-        SettingsLegalObligationsEntry(
-            onOpen = {
-                val open = requireNotNull(onOpenLegalObligations) {
-                    "Legal obligations entry requires onOpenLegalObligations"
-                }
-                open()
-            },
-        )
-    }
-    val tollsVisible = showTollPreferences
-        ?: featureFlags?.let { TollsCatalog.shouldShow(it) }
-        ?: false
-    if (tollsVisible && tollPreferenceStore != null) {
-        Spacer(modifier = Modifier.height(16.dp))
-        TollPreferencesSection(
-            store = tollPreferenceStore,
-            commentary = true,
-            flags = featureFlags,
-            pack = tollRoadPack,
-            vehicle = selectedVehicle,
-            pathRouter = pathRouter,
-            clearanceBufferM = bufferM,
-        )
-    }
-    val geometryStatus = routingGeometryStatus
-        ?: featureFlags?.let { ValhallaLiveCatalog.routingGeometryStatus(it) }
-    if (!geometryStatus.isNullOrBlank()) {
-        Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = stringResource(R.string.settings_routing_geometry_label),
+            text = stringResource(R.string.clearance_buffer_label),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = geometryStatus,
-            style = MaterialTheme.typography.bodyMedium,
+            text = stringResource(R.string.settings_buffer_value, "%.2f".format(bufferM)),
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.testTag(ValhallaLiveCatalog.SETTINGS_ROUTING_STATUS_TAG),
         )
-    }
-    if (showAppVersion) {
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.settings_app_version, appVersionName),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.testTag("settings_app_version"),
-        )
-    }
-
-    if (showDemoModeSwitch && featureFlags != null) {
-        Spacer(modifier = Modifier.height(24.dp))
-        DemoModeSwitchSection(
-            flags = featureFlags,
-            onDemoModeChanged = onDemoModeChanged,
-            commentary = true,
-        )
-    }
-
-    if (showNavigationAppPicker && navigationAppStore != null && navigationAppQuery != null) {
-        Spacer(modifier = Modifier.height(24.dp))
-        NavigationAppPickerSection(
-            store = navigationAppStore,
-            query = navigationAppQuery,
-            commentary = true,
-        )
+        val tollsVisible = showTollPreferences
+            ?: featureFlags?.let { TollsCatalog.shouldShow(it) }
+            ?: false
+        if (tollsVisible && tollPreferenceStore != null) {
+            SettingsSectionGap()
+            TollPreferencesSection(
+                store = tollPreferenceStore,
+                commentary = false,
+                flags = featureFlags,
+                pack = tollRoadPack,
+                vehicle = selectedVehicle,
+                pathRouter = pathRouter,
+                clearanceBufferM = bufferM,
+            )
+        }
+        if (showNavigationAppPicker && navigationAppStore != null && navigationAppQuery != null) {
+            SettingsSectionGap()
+            NavigationAppPickerSection(
+                store = navigationAppStore,
+                query = navigationAppQuery,
+                commentary = false,
+            )
+        }
+        if (showDemoModeSwitch && featureFlags != null) {
+            SettingsSectionGap()
+            DemoModeSwitchSection(
+                flags = featureFlags,
+                onDemoModeChanged = onDemoModeChanged,
+                commentary = false,
+            )
+        }
+        val licensesVisible = showLicensesEntry
+            ?: featureFlags?.let { LicensesCatalog.shouldShow(it) }
+            ?: false
+        if (licensesVisible) {
+            SettingsSectionGap()
+            SettingsLicensesEntry(
+                onOpen = {
+                    val open = requireNotNull(onOpenLicenses) {
+                        "Licenses entry requires onOpenLicenses"
+                    }
+                    open()
+                },
+            )
+        }
+        val legalObligationsVisible = showLegalObligationsEntry
+            ?: featureFlags?.let { PackDownloadTermsNoticeCatalog.shouldShowSettingsEntry(it) }
+            ?: false
+        if (legalObligationsVisible) {
+            SettingsSectionGap()
+            SettingsLegalObligationsEntry(
+                onOpen = {
+                    val open = requireNotNull(onOpenLegalObligations) {
+                        "Legal obligations entry requires onOpenLegalObligations"
+                    }
+                    open()
+                },
+            )
+        }
+        val disclaimerVisible = showDisclaimer
+            ?: featureFlags?.let { SettingsDisclaimerCatalog.shouldShow(it) }
+            ?: false
+        if (disclaimerVisible) {
+            SettingsSectionGap()
+            SettingsDisclaimerSection()
+        }
+        if (showAppVersion) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.settings_app_version, appVersionName),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("settings_app_version"),
+            )
+        }
     }
 }
 
@@ -267,8 +273,17 @@ private fun CabViewSettingsContent(
     onDownloadAddressPackState: ((String) -> Unit)?,
     packUpdateScheduleStore: PackUpdateScheduleStore?,
     onPackUpdateScheduleChanged: (() -> Unit)?,
+    dailyDefaultStopsStore: DailyDefaultStopsRepository?,
+    dailyDefaultStopsAutocomplete: AddressAutocomplete?,
+    onDailyDefaultStopsChanged: (() -> Unit)?,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
+        DailyDefaultStopsSettingsHost(
+            featureFlags = featureFlags,
+            store = dailyDefaultStopsStore,
+            autocomplete = dailyDefaultStopsAutocomplete,
+            onChanged = onDailyDefaultStopsChanged,
+        )
         if (AddressPackImportCatalog.shouldShow(featureFlags, addressPackImportSnapshot)) {
             AddressPackImportIndicator(
                 snapshot = addressPackImportSnapshot,
@@ -560,10 +575,11 @@ private fun SettingsDisclaimerSection() {
 private fun SettingsLegalObligationsEntry(onOpen: () -> Unit) {
     Text(
         text = stringResource(R.string.settings_legal_obligations_label),
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(onClick = onOpen)
             .padding(vertical = 8.dp)
             .testTag(PackDownloadTermsNoticeCatalog.SETTINGS_ENTRY_TAG),
@@ -574,18 +590,14 @@ private fun SettingsLegalObligationsEntry(onOpen: () -> Unit) {
 private fun SettingsLicensesEntry(onOpen: () -> Unit) {
     Text(
         text = stringResource(R.string.settings_licenses_label),
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(onClick = onOpen)
             .padding(vertical = 8.dp)
             .testTag(LicensesCatalog.SETTINGS_ENTRY_TAG),
-    )
-    Text(
-        text = stringResource(R.string.settings_licenses_note),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onBackground,
     )
 }
 
@@ -731,10 +743,10 @@ private fun NavigationAppPickerSection(
     Column(modifier = Modifier.testTag("settings_nav_app_options")) {
         options.forEach { option ->
             val label = if (option is NavigationAppSelection.InAppTruckie) {
-                if (commentary) {
-                    stringResource(R.string.settings_nav_app_in_app)
-                } else {
+                if (LocalCabViewEnabled.current) {
                     stringResource(R.string.settings_nav_app_truckie_cabview)
+                } else {
+                    stringResource(R.string.settings_nav_app_in_app)
                 }
             } else {
                 option.label
@@ -776,4 +788,30 @@ private fun NavigationAppPickerSection(
             }
         }
     }
+}
+
+@Composable
+private fun SettingsSectionGap() {
+    Spacer(modifier = Modifier.height(16.dp))
+}
+
+@Composable
+private fun DailyDefaultStopsSettingsHost(
+    featureFlags: LocalFeatureFlags?,
+    store: DailyDefaultStopsRepository?,
+    autocomplete: AddressAutocomplete?,
+    onChanged: (() -> Unit)?,
+) {
+    if (featureFlags == null || !DailyStartEndCatalog.isEnabled(featureFlags)) return
+    val context = LocalContext.current
+    val resolvedStore = store ?: remember(context) { DailyDefaultStopsCatalog.shared(context) }
+    val resolvedAutocomplete = autocomplete ?: remember(context, featureFlags) {
+        AddressAutocompleteFactory.create(context, featureFlags)
+    }
+    DailyDefaultStopsSettingsSection(
+        store = resolvedStore,
+        autocomplete = resolvedAutocomplete,
+        onChanged = { onChanged?.invoke() },
+    )
+    Spacer(modifier = Modifier.height(16.dp))
 }

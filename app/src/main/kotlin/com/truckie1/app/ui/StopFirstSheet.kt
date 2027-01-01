@@ -107,9 +107,6 @@ internal fun StopFirstSheet(
             StopFirstAddStop(
                 autocomplete = autocomplete,
                 onAddStop = state.actions.onAddStop,
-                showDailyStops = state.showDailyEndpoints && !savedRoute,
-                roundTrip = state.roundTrip,
-                onRoundTrip = state.actions.onRoundTrip,
             )
             Spacer(modifier = Modifier.height(20.dp))
         }
@@ -145,25 +142,9 @@ internal fun StopFirstSheet(
 private fun StopFirstAddStop(
     autocomplete: AddressAutocomplete,
     onAddStop: (AddressSuggestion, StopKind) -> Boolean,
-    showDailyStops: Boolean,
-    roundTrip: Boolean,
-    onRoundTrip: (Boolean) -> Unit,
 ) {
     var kind by remember { mutableStateOf(StopKind.PICKUP_LOAD) }
     var query by remember { mutableStateOf("") }
-    if (!showDailyStops && (kind == StopKind.START || kind == StopKind.END)) {
-        kind = StopKind.PICKUP_LOAD
-    }
-
-    if (showDailyStops) {
-        StopFirstDailyTerminals(
-            kind = kind,
-            roundTrip = roundTrip,
-            onKind = { kind = it },
-            onRoundTrip = onRoundTrip,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-    }
 
     StopFirstWorkKinds(kind = kind, onKind = { kind = it })
     Spacer(modifier = Modifier.height(8.dp))
@@ -178,34 +159,6 @@ private fun StopFirstAddStop(
             if (onAddStop(suggestion, kind)) query = ""
         },
     )
-}
-
-@Composable
-private fun StopFirstDailyTerminals(
-    kind: StopKind,
-    roundTrip: Boolean,
-    onKind: (StopKind) -> Unit,
-    onRoundTrip: (Boolean) -> Unit,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().testTag("daily_start_end_chip_row"),
-    ) {
-        StopFirstKindChip(
-            label = stringResource(R.string.stop_first_start),
-            selected = kind == StopKind.START,
-            onClick = { onKind(StopKind.START) },
-            modifier = Modifier.weight(1f).testTag("kind_start"),
-        )
-        StopFirstKindChip(
-            label = stringResource(R.string.stop_first_end),
-            selected = kind == StopKind.END,
-            onClick = { onKind(StopKind.END) },
-            modifier = Modifier.weight(1f).testTag("kind_end"),
-        )
-    }
-    Spacer(modifier = Modifier.height(8.dp))
-    StopFirstRoundTripRow(roundTrip = roundTrip, onRoundTrip = onRoundTrip)
 }
 
 @Composable
@@ -494,7 +447,7 @@ private fun StopFirstEndpointEditor(
 }
 
 @Composable
-private fun StopFirstAddressField(
+internal fun StopFirstAddressField(
     query: String,
     onQueryChange: (String) -> Unit,
     autocomplete: AddressAutocomplete,

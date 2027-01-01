@@ -12,7 +12,7 @@ Feature: Stop-first home pull-up
     And there is no active route
     When the driver opens the home pull-up
     Then the pull-up shows pickup, drop-off and fuel choices and an address search
-    And start, end and round trip follow features/daily_start_end.feature
+    And default start and end follow features/daily_start_end.feature
     When the driver selects a verified G-NAF address
     Then Truckie saves that stop for the current day
     And no route is created

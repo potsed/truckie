@@ -1,5 +1,6 @@
 package com.truckie1.app.ui
 
+import com.truckie1.app.settings.InMemoryDailyDefaultStopsStore
 import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
@@ -31,7 +32,8 @@ class DailyStartEndPlannerTest {
         ),
     )
     private var location: LatLngPoint? = LatLngPoint(-27.40, 153.00)
-    private val planner = StopFirstPlanner(tour, flags, { location }, { "ABC123" })
+    private val defaults = InMemoryDailyDefaultStopsStore()
+    private val planner = StopFirstPlanner(tour, flags, { location }, { "ABC123" }, defaults = defaults)
     private val depot = address("DHL Depot, Brisbane Airport", -27.39)
     private val yard = address("Yard", -27.62)
     private val pickup = address("Far", -27.60)
@@ -54,65 +56,71 @@ class DailyStartEndPlannerTest {
     private fun labels(kind: StopKind) = day().stops.filter { it.kind == kind }.map { it.addressLabel }
 
     @Test
-    fun startStopStaysEmptyUntilTheDriverChoosesAPlace() {
+    fun noDefaultLeavesOnlyTheStopsTheDriverAdds() {
         assertTrue(planner.addStop(pickup, StopKind.PICKUP_LOAD))
+        assertTrue(planner.addStop(dropOff, StopKind.DROP_OFF_UNLOAD))
+        assertTrue(planner.addStop(fuelStop, StopKind.FUEL))
         val trip = day()
         assertTrue(DayTripCatalog.isDayTrip(trip))
         assertNull(trip.start)
         assertNull(trip.end)
         assertTrue(labels(StopKind.START).isEmpty())
-        assertFalse(planner.roundTrip)
+        assertTrue(labels(StopKind.END).isEmpty())
+        assertEquals(
+            listOf(StopKind.PICKUP_LOAD, StopKind.DROP_OFF_UNLOAD, StopKind.FUEL),
+            trip.stops.map { it.kind },
+        )
         assertTrue(tour.listRoutes().isEmpty())
         assertNull(trip.name)
     }
 
     @Test
-    fun driverChoosesVerifiedStartStopWithoutCreatingARoute() {
-        assertTrue(planner.addStop(depot, StopKind.START))
+    fun pullUpCannotChooseStartOrEndStops() {
+        assertFalse(planner.addStop(depot, StopKind.START))
+        assertFalse(planner.addStop(yard, StopKind.END))
+        assertFalse(planner.setRoundTrip(true))
+        assertNull(tour.activeRoute())
+    }
+
+    @Test
+    fun sameDefaultPlaceIsAddedAsStartAndEnd() {
+        assertTrue(DailyDefaultStopsCatalog.saveSamePlace(defaults, depot))
+        assertTrue(planner.applyDefaults())
         val trip = day()
         assertTrue(DayTripCatalog.isDayTrip(trip))
-        assertEquals(listOf(depot.label), labels(StopKind.START))
-        assertNull(trip.start)
-        assertNull(trip.end)
-        assertTrue(tour.listRoutes().isEmpty())
-        assertNull(trip.name)
-    }
-
-    @Test
-    fun rejectsUnverifiedStartAndEndStops() {
-        val invalid = listOf(
-            null,
-            AddressSuggestion("No coordinates", source = "gnaf"),
-            address("Nominatim", -27.5, source = "nominatim"),
-        )
-        invalid.forEach {
-            assertFalse(planner.addStop(it, StopKind.START))
-            assertFalse(planner.addStop(it, StopKind.END))
-        }
-        assertNull(tour.activeRoute())
-        assertTrue(tour.listRoutes().isEmpty())
-    }
-
-    @Test
-    fun roundTripCopiesTheStartStopToTheEndStop() {
-        assertTrue(planner.addStop(depot, StopKind.START))
-        assertTrue(planner.setRoundTrip(true))
-        val trip = day()
         assertEquals(listOf(depot.label), labels(StopKind.START))
         assertEquals(listOf(depot.label), labels(StopKind.END))
         assertTrue(planner.roundTrip)
         assertNull(trip.start)
         assertNull(trip.end)
         assertTrue(tour.listRoutes().isEmpty())
+        assertNull(trip.name)
         assertEquals(listOf(StopKind.START, StopKind.END), trip.stops.map { it.kind })
     }
 
     @Test
-    fun driverCanChooseADifferentEndStop() {
-        assertTrue(planner.addStop(depot, StopKind.START))
-        assertTrue(planner.setRoundTrip(true))
-        assertTrue(planner.setRoundTrip(false))
-        assertTrue(planner.addStop(yard, StopKind.END))
+    fun rejectsUnverifiedDefaultPlaces() {
+        val invalid = listOf(
+            null,
+            AddressSuggestion("No coordinates", source = "gnaf"),
+            address("Nominatim", -27.5, source = "nominatim"),
+        )
+        invalid.forEach {
+            assertFalse(DailyDefaultStopsCatalog.saveSamePlace(defaults, it))
+            assertFalse(DailyDefaultStopsCatalog.saveStart(defaults, it))
+            assertFalse(DailyDefaultStopsCatalog.saveEnd(defaults, it))
+        }
+        assertNull(defaults.current().start)
+        assertNull(defaults.current().end)
+        assertFalse(planner.applyDefaults())
+        assertNull(tour.activeRoute())
+    }
+
+    @Test
+    fun separateDefaultStartAndEndPlaces() {
+        assertTrue(DailyDefaultStopsCatalog.saveStart(defaults, depot))
+        assertTrue(DailyDefaultStopsCatalog.saveEnd(defaults, yard))
+        assertTrue(planner.applyDefaults())
         val trip = day()
         assertEquals(listOf(depot.label), labels(StopKind.START))
         assertEquals(listOf(yard.label), labels(StopKind.END))
@@ -122,22 +130,13 @@ class DailyStartEndPlannerTest {
     }
 
     @Test
-    fun changingStartStopOnARoundTripUpdatesTheEndStop() {
-        assertTrue(planner.addStop(depot, StopKind.START))
-        assertTrue(planner.setRoundTrip(true))
-        assertTrue(planner.addStop(yard, StopKind.START))
-        assertEquals(listOf(yard.label), labels(StopKind.START))
-        assertEquals(listOf(yard.label), labels(StopKind.END))
-        assertTrue(planner.roundTrip)
-    }
-
-    @Test
     fun afterAllStopsAreMadeTheTripEndsAtTheEndStop() {
-        assertTrue(planner.addStop(depot, StopKind.START))
+        assertTrue(DailyDefaultStopsCatalog.saveSamePlace(defaults, depot))
+        assertTrue(DailyDefaultStopsCatalog.saveEnd(defaults, yard))
+        assertTrue(planner.applyDefaults())
         assertTrue(planner.addStop(pickup, StopKind.PICKUP_LOAD))
         assertTrue(planner.addStop(dropOff, StopKind.DROP_OFF_UNLOAD))
         assertTrue(planner.addStop(fuelStop, StopKind.FUEL))
-        assertTrue(planner.addStop(yard, StopKind.END))
         val trip = day()
         assertEquals(StopKind.START, trip.stops.first().kind)
         assertEquals(StopKind.END, trip.stops.last().kind)
@@ -186,9 +185,10 @@ class DailyStartEndPlannerTest {
     }
 
     @Test
-    fun addingWorkStopsLeavesStartAndEndUnchanged() {
-        assertTrue(planner.addStop(depot, StopKind.START))
-        assertTrue(planner.addStop(yard, StopKind.END))
+    fun addingWorkStopsLeavesDefaultStartAndEndUnchanged() {
+        assertTrue(DailyDefaultStopsCatalog.saveStart(defaults, depot))
+        assertTrue(DailyDefaultStopsCatalog.saveEnd(defaults, yard))
+        assertTrue(planner.applyDefaults())
         assertTrue(planner.addStop(pickup, StopKind.PICKUP_LOAD))
         assertTrue(planner.addStop(dropOff, StopKind.DROP_OFF_UNLOAD))
         assertTrue(planner.addStop(fuelStop, StopKind.FUEL))
@@ -199,6 +199,8 @@ class DailyStartEndPlannerTest {
         )
         assertEquals(listOf(depot.label), labels(StopKind.START))
         assertEquals(listOf(yard.label), labels(StopKind.END))
+        assertEquals(depot.label, defaults.current().start?.label)
+        assertEquals(yard.label, defaults.current().end?.label)
         assertNull(trip.start)
         assertNull(trip.end)
         assertTrue(tour.listRoutes().isEmpty())
@@ -215,11 +217,13 @@ class DailyStartEndPlannerTest {
     }
 
     @Test
-    fun missingLocationStillAllowsChoosingStartStop() {
+    fun missingLocationStillAppliesTheDefaultPlace() {
         location = null
-        assertTrue(planner.addStop(depot, StopKind.START))
+        assertTrue(DailyDefaultStopsCatalog.saveSamePlace(defaults, depot))
+        assertTrue(planner.applyDefaults())
         assertTrue(planner.addStop(dropOff, StopKind.DROP_OFF_UNLOAD))
         assertEquals(listOf(depot.label), labels(StopKind.START))
+        assertEquals(listOf(depot.label), labels(StopKind.END))
         assertEquals(listOf(dropOff.label), labels(StopKind.DROP_OFF_UNLOAD))
         assertTrue(tour.listRoutes().isEmpty())
     }
@@ -236,8 +240,8 @@ class DailyStartEndPlannerTest {
         val existing = requireNotNull(tour.routeById(saved.id))
 
         assertTrue(planner.startNewStops())
-        assertTrue(planner.addStop(depot, StopKind.START))
-        assertTrue(planner.setRoundTrip(true))
+        assertTrue(DailyDefaultStopsCatalog.saveSamePlace(defaults, depot))
+        assertTrue(planner.applyDefaults())
         assertTrue(planner.addStop(pickup, StopKind.PICKUP_LOAD))
         assertEquals(existing, tour.routeById(saved.id))
         assertEquals(1, tour.listRoutes().size)
@@ -261,10 +265,9 @@ class DailyStartEndPlannerTest {
     @Test
     fun disabledFlagLeavesDailyStartAndEndUnset() {
         flags.setEnabled(FlagKeys.DAILY_START_END, false)
+        assertTrue(DailyDefaultStopsCatalog.saveSamePlace(defaults, depot))
         assertTrue(planner.addStop(pickup, StopKind.PICKUP_LOAD))
-        assertFalse(planner.addStop(depot, StopKind.START))
-        assertFalse(planner.addStop(yard, StopKind.END))
-        assertFalse(planner.setRoundTrip(true))
+        assertFalse(planner.applyDefaults())
         assertTrue(labels(StopKind.START).isEmpty())
         assertNull(day().start)
         assertTrue(tour.listRoutes().isEmpty())
@@ -274,17 +277,33 @@ class DailyStartEndPlannerTest {
     fun demoModeDoesNotChangeDailyStops() {
         val demo = DemoAppDataSource.create().routes
         val before = demo.activeRoute()
-        val demoPlanner = StopFirstPlanner(demo, flags, { location })
+        val demoDefaults = InMemoryDailyDefaultStopsStore()
+        val demoPlanner = StopFirstPlanner(demo, flags, { location }, defaults = demoDefaults)
         flags.setEnabled(FlagKeys.DEMO_MODE, true)
-        assertFalse(demoPlanner.addStop(depot, StopKind.START))
-        assertFalse(demoPlanner.setRoundTrip(true))
+        assertTrue(DailyDefaultStopsCatalog.saveSamePlace(demoDefaults, depot))
+        assertFalse(demoPlanner.applyDefaults())
+        assertFalse(demoPlanner.addStop(pickup, StopKind.PICKUP_LOAD))
         assertEquals(before, demo.activeRoute())
     }
 
     @Test
+    fun clearingTheDefaultRemovesStartAndEndStops() {
+        assertTrue(DailyDefaultStopsCatalog.saveSamePlace(defaults, depot))
+        assertTrue(planner.applyDefaults())
+        assertTrue(planner.addStop(pickup, StopKind.PICKUP_LOAD))
+        defaults.clear()
+        assertTrue(planner.applyDefaults())
+        val trip = day()
+        assertTrue(labels(StopKind.START).isEmpty())
+        assertTrue(labels(StopKind.END).isEmpty())
+        assertEquals(listOf(pickup.label), labels(StopKind.PICKUP_LOAD))
+        assertTrue(tour.listRoutes().isEmpty())
+    }
+
+    @Test
     fun chosenStartAndEndStopsAreUsedWhenOptimising() = runBlocking {
-        planner.addStop(depot, StopKind.START)
-        planner.setRoundTrip(true)
+        DailyDefaultStopsCatalog.saveSamePlace(defaults, depot)
+        planner.applyDefaults()
         planner.addStop(pickup, StopKind.PICKUP_LOAD)
         planner.addStop(dropOff, StopKind.DROP_OFF_UNLOAD)
         val before = day()

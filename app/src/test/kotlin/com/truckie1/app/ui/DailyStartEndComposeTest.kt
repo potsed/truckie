@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.truckie1.app.settings.InMemoryDailyDefaultStopsStore
 import com.truckie1.app.trips.AddressAutocomplete
 import com.truckie1.app.trips.AddressSuggestion
 import com.truckie1.app.trips.RouteNavigateSession
@@ -68,13 +70,17 @@ class DailyStartEndComposeTest {
             FlagKeys.MAP_HOME to true,
             FlagKeys.STOP_CRUD to true,
             FlagKeys.NAVIGATE to true,
+            FlagKeys.SETTINGS_DISCLAIMER to true,
         ),
     )
     private var location: LatLngPoint? = LatLngPoint(-27.47, 153.02)
-    private val planner = StopFirstPlanner(tour, flags, { location })
+    private val defaults = InMemoryDailyDefaultStopsStore()
+    private val planner = StopFirstPlanner(tour, flags, { location }, defaults = defaults)
+    private val autocomplete = AddressAutocomplete { listOf(depot, pickup, dropOff, yard, fuel, unverified) }
 
-    private fun show(dailyEnabled: Boolean = true, fullHome: Boolean = false) {
+    private fun showTrip(dailyEnabled: Boolean = true, fullHome: Boolean = false) {
         flags.setEnabled(FlagKeys.DAILY_START_END, dailyEnabled)
+        planner.applyDefaults()
         composeRule.setContent {
             var tick by remember { mutableIntStateOf(0) }
             @Suppress("UNUSED_EXPRESSION")
@@ -88,7 +94,7 @@ class DailyStartEndComposeTest {
                 end = planner.end,
                 roundTrip = planner.roundTrip,
                 canUseCurrentLocation = false,
-                showDailyEndpoints = DailyStartEndCatalog.isEnabled(flags),
+                showDailyEndpoints = false,
                 actions = StopFirstSheetActions(
                     onAddStop = { suggestion, kind -> changed(planner.addStop(suggestion, kind)) },
                     onSetStart = { changed(planner.setStart(it)) },
@@ -104,13 +110,43 @@ class DailyStartEndComposeTest {
                     },
                 ),
             )
-            val autocomplete = AddressAutocomplete { listOf(depot, pickup, dropOff, yard, fuel, unverified) }
             TruckieTheme(darkTheme = false) {
                 CompositionLocalProvider(LocalStopFirstSheet provides state) {
                     if (fullHome) {
-                        DailyStartEndHomePreview(autocomplete, tick)
+                        DailyStartEndHomePreview(tick)
                     } else {
-                        DailyStartEndSheetPreview(state, autocomplete)
+                        DailyStartEndSheetPreview(state)
+                    }
+                }
+            }
+        }
+        settle()
+    }
+
+    private fun showSettings(dailyEnabled: Boolean = true) {
+        flags.setEnabled(FlagKeys.DAILY_START_END, dailyEnabled)
+        composeRule.setContent {
+            var tick by remember { mutableIntStateOf(0) }
+            @Suppress("UNUSED_EXPRESSION")
+            tick
+            TruckieTheme(darkTheme = false) {
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+                    ) {
+                        SettingsScreen(
+                            bufferM = 0.3,
+                            featureFlags = flags,
+                            showDisclaimer = true,
+                            showLicensesEntry = true,
+                            onOpenLicenses = {},
+                            dailyDefaultStopsStore = defaults,
+                            dailyDefaultStopsAutocomplete = autocomplete,
+                            onDailyDefaultStopsChanged = {
+                                planner.applyDefaults()
+                                tick += 1
+                            },
+                        )
                     }
                 }
             }
@@ -119,10 +155,7 @@ class DailyStartEndComposeTest {
     }
 
     @androidx.compose.runtime.Composable
-    private fun DailyStartEndHomePreview(
-        autocomplete: AddressAutocomplete,
-        tick: Int,
-    ) {
+    private fun DailyStartEndHomePreview(tick: Int) {
         @Suppress("UNUSED_EXPRESSION")
         tick
         val controller = remember {
@@ -161,10 +194,7 @@ class DailyStartEndComposeTest {
     }
 
     @androidx.compose.runtime.Composable
-    private fun DailyStartEndSheetPreview(
-        state: StopFirstSheetState,
-        autocomplete: AddressAutocomplete,
-    ) {
+    private fun DailyStartEndSheetPreview(state: StopFirstSheetState) {
         Surface(color = MaterialTheme.colorScheme.surface) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -185,8 +215,8 @@ class DailyStartEndComposeTest {
         composeRule.waitForIdle()
     }
 
-    private fun search(text: String = "Road") {
-        composeRule.onNodeWithTag("add_find_stops_field").performScrollTo().performTextReplacement(text)
+    private fun search(tag: String, text: String = "Road") {
+        composeRule.onNodeWithTag(tag).performScrollTo().performTextReplacement(text)
         settle()
     }
 
@@ -203,94 +233,100 @@ class DailyStartEndComposeTest {
     private fun labels(kind: StopKind) = tour.activeRoute()?.stops?.filter { it.kind == kind }?.map { it.addressLabel }.orEmpty()
 
     private fun snap(name: String) {
-        val dir = System.getenv("DAILY_START_END_SCREENSHOTS")
-            ?: System.getProperty("DAILY_START_END_SCREENSHOTS")
+        val dir = System.getenv("DAILY_DEFAULT_STOPS_SCREENSHOTS")
+            ?: System.getProperty("DAILY_DEFAULT_STOPS_SCREENSHOTS")
             ?: return
         composeRule.onRoot().captureRoboImage("$dir/$name.png")
     }
 
     @Test
-    fun dailyPullUpAsksForChosenStartAndEndStops() {
-        show()
-        composeRule.onNodeWithTag("kind_start").assertExists()
-        composeRule.onNodeWithTag("kind_end").assertExists()
+    fun dailyPullUpOffersOnlyWorkStops() {
+        showTrip()
+        composeRule.onNodeWithTag("kind_start").assertDoesNotExist()
+        composeRule.onNodeWithTag("kind_end").assertDoesNotExist()
+        composeRule.onNodeWithTag("route_round_trip_row").assertDoesNotExist()
         composeRule.onNodeWithTag("kind_pickup_load").assertExists()
         composeRule.onNodeWithTag("kind_drop_off_unload").assertExists()
         composeRule.onNodeWithTag("kind_fuel").assertExists()
-        composeRule.onNodeWithTag("route_round_trip_row").assertExists()
-        composeRule.onNodeWithTag("route_start_field").assertDoesNotExist()
         composeRule.onNodeWithText("Current location").assertDoesNotExist()
         composeRule.onNodeWithTag("create_route_title").assertDoesNotExist()
-        assertTrue(labels(StopKind.START).isEmpty())
-        snap("01-empty-start-end")
+        snap("01-pullup-no-default")
     }
 
     @Test
-    fun driverChoosesVerifiedStartStopAndSuggestionsDisappear() {
-        show()
-        chooseKind("kind_start")
-        search("Boronia")
+    fun noDefaultLeavesOnlyAddedWorkStops() {
+        showTrip()
+        chooseKind("kind_pickup_load")
+        search("add_find_stops_field")
+        select(1)
+        val day = requireNotNull(tour.activeRoute())
+        assertTrue(DayTripCatalog.isDayTrip(day))
+        assertEquals(listOf(pickup.label), labels(StopKind.PICKUP_LOAD))
+        assertTrue(labels(StopKind.START).isEmpty())
+        assertTrue(labels(StopKind.END).isEmpty())
+        assertNull(day.start)
+        assertTrue(tour.listRoutes().isEmpty())
+    }
+
+    @Test
+    fun settingsSamePlaceAddsStartAndEndStops() {
+        showSettings()
+        composeRule.onNodeWithTag(DailyDefaultStopsCatalog.SECTION_TAG).assertExists()
+        composeRule.onNodeWithTag(DailyDefaultStopsCatalog.SAME_PLACE_TAG).assertExists()
+        snap("02-settings-same-place")
+
+        search(DailyDefaultStopsCatalog.PLACE_FIELD_TAG, "Boronia")
         composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(5)
         composeRule.onNodeWithText("Unverified address").assertDoesNotExist()
-        snap("02-start-suggestions")
+        snap("03-settings-suggestions")
 
         select(0)
         composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(0)
         composeRule.onNodeWithText(depot.label).assertExists()
+        assertEquals(depot.label, defaults.current().start?.label)
+        assertEquals(depot.label, defaults.current().end?.label)
         val day = requireNotNull(tour.activeRoute())
-        assertTrue(DayTripCatalog.isDayTrip(day))
-        assertEquals(listOf(depot.label), labels(StopKind.START))
-        assertNull(day.start)
-        assertNull(day.end)
-        assertTrue(tour.listRoutes().isEmpty())
-        snap("03-start-selected")
-    }
-
-    @Test
-    fun roundTripUsesStartStopAndDriverCanPickADifferentEnd() {
-        show()
-        chooseKind("kind_start")
-        search("Boronia")
-        select()
-        composeRule.onNodeWithTag("route_round_trip_row").performScrollTo().performClick()
-        settle()
-        val roundTrip = requireNotNull(tour.activeRoute())
         assertEquals(listOf(depot.label), labels(StopKind.START))
         assertEquals(listOf(depot.label), labels(StopKind.END))
-        assertTrue(planner.roundTrip)
-        assertNull(roundTrip.start)
-        snap("04-round-trip")
-
-        composeRule.onNodeWithTag("route_round_trip_row").performScrollTo().performClick()
-        settle()
-        chooseKind("kind_end")
-        search("Christensen")
-        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(5)
-        snap("05-end-suggestions")
-        select(3)
-        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(0)
-        assertEquals(listOf(yard.label), labels(StopKind.END))
-        assertFalse(planner.roundTrip)
+        assertNull(day.start)
         assertTrue(tour.listRoutes().isEmpty())
-        snap("06-different-end")
+        snap("04-settings-same-place-selected")
     }
 
     @Test
-    fun pickupDropOffAndFuelStayAvailableAndDoNotChangeStartOrEnd() {
-        show()
-        chooseKind("kind_start")
-        search("Boronia")
-        select()
-        composeRule.onNodeWithTag("route_round_trip_row").performScrollTo().performClick()
+    fun settingsSeparateStartAndEndPlaces() {
+        showSettings()
+        composeRule.onNodeWithTag(DailyDefaultStopsCatalog.SAME_PLACE_TAG).performScrollTo().performClick()
         settle()
+        snap("05-settings-separate")
+        search(DailyDefaultStopsCatalog.START_FIELD_TAG, "Boronia")
+        select(0)
+        search(DailyDefaultStopsCatalog.END_FIELD_TAG, "Christensen")
+        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(5)
+        select(3)
+        composeRule.onAllNodesWithTag("address_suggestion").assertCountEquals(0)
+        assertEquals(depot.label, defaults.current().start?.label)
+        assertEquals(yard.label, defaults.current().end?.label)
+        assertFalse(defaults.current().samePlace)
+        assertEquals(listOf(depot.label), labels(StopKind.START))
+        assertEquals(listOf(yard.label), labels(StopKind.END))
+        snap("06-settings-separate-selected")
+    }
+
+    @Test
+    fun defaultPlaceAppearsOnTheTripAndWorkStopsLeaveItUnchanged() {
+        DailyDefaultStopsCatalog.saveSamePlace(defaults, depot)
+        showTrip()
+        composeRule.onAllNodesWithText(depot.label).assertCountEquals(2)
+        snap("07-pullup-round-trip-stops")
         chooseKind("kind_pickup_load")
-        search()
+        search("add_find_stops_field")
         select(1)
         chooseKind("kind_drop_off_unload")
-        search("Elderslie")
+        search("add_find_stops_field", "Elderslie")
         select(2)
         chooseKind("kind_fuel")
-        search("Pacific")
+        search("add_find_stops_field", "Pacific")
         select(4)
         val day = requireNotNull(tour.activeRoute())
         assertEquals(
@@ -299,45 +335,35 @@ class DailyStartEndComposeTest {
         )
         assertEquals(listOf(depot.label), labels(StopKind.START))
         assertEquals(listOf(depot.label), labels(StopKind.END))
+        assertEquals(depot.label, defaults.current().start?.label)
         assertNull(day.start)
         assertTrue(tour.listRoutes().isEmpty())
-        snap("07-stops-with-round-trip")
+        snap("08-work-stops-keep-defaults")
     }
 
     @Test
-    fun missingLocationStillLetsTheDriverChooseStartStop() {
-        location = null
-        show()
-        chooseKind("kind_start")
-        search("Boronia")
-        select()
-        chooseKind("kind_pickup_load")
-        search()
-        select(1)
-        assertEquals(listOf(depot.label), labels(StopKind.START))
-        assertEquals(listOf(pickup.label), labels(StopKind.PICKUP_LOAD))
-        assertTrue(tour.listRoutes().isEmpty())
-        snap("08-location-unavailable")
-    }
-
-    @Test
-    fun homeMapShowsDailyStartAndEndStops() {
-        show(fullHome = true)
-        composeRule.onNodeWithTag("kind_start").assertExists()
-        composeRule.onNodeWithTag("kind_end").assertExists()
+    fun homeMapShowsWorkStopsWithoutStartEndButtons() {
+        DailyDefaultStopsCatalog.saveSamePlace(defaults, depot)
+        showTrip(fullHome = true)
+        composeRule.onNodeWithTag("kind_start").assertDoesNotExist()
+        composeRule.onNodeWithTag("kind_end").assertDoesNotExist()
+        composeRule.onNodeWithTag("route_round_trip_row").assertDoesNotExist()
         composeRule.onNodeWithTag("add_find_stops_field").assertExists()
-        composeRule.onNodeWithTag("create_route_title").assertDoesNotExist()
         snap("09-home-map")
     }
 
     @Test
-    fun disabledDailyFlagHidesStartEndAndRoundTrip() {
-        show(dailyEnabled = false)
+    fun disabledDailyFlagHidesSettingsDefault() {
+        showSettings(dailyEnabled = false)
+        composeRule.onNodeWithTag(DailyDefaultStopsCatalog.SECTION_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun disabledDailyFlagLeavesTripWithoutStartOrEnd() {
+        showTrip(dailyEnabled = false)
         composeRule.onNodeWithTag("kind_start").assertDoesNotExist()
-        composeRule.onNodeWithTag("kind_end").assertDoesNotExist()
-        composeRule.onNodeWithTag("route_round_trip_row").assertDoesNotExist()
         composeRule.onNodeWithTag("kind_pickup_load").assertExists()
-        search()
+        search("add_find_stops_field")
         select(1)
         assertEquals(1, tour.activeRoute()?.stops?.size)
         assertNull(tour.activeRoute()?.start)

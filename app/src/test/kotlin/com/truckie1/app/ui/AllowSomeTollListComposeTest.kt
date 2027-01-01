@@ -1,5 +1,9 @@
 package com.truckie1.app.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -7,6 +11,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.truckie1.app.settings.InMemoryTollPreferenceStore
 import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
@@ -103,15 +108,17 @@ class AllowSomeTollListComposeTest {
             AllowSomeTollDetourPolicy.routeKm(COMPOSE_ON_TOLL)
         composeRule.setContent {
             TruckieTheme {
-                SettingsScreen(
-                    bufferM = 0.3,
-                    featureFlags = flags,
-                    showTollPreferences = true,
-                    tollPreferenceStore = InMemoryTollPreferenceStore(),
-                    tollRoadPack = fixturePack(),
-                    selectedVehicle = hcvVehicle(),
-                    pathRouter = ComposeFixtureRouter(),
-                )
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SettingsScreen(
+                        bufferM = 0.3,
+                        featureFlags = flags,
+                        showTollPreferences = true,
+                        tollPreferenceStore = InMemoryTollPreferenceStore(),
+                        tollRoadPack = fixturePack(),
+                        selectedVehicle = hcvVehicle(),
+                        pathRouter = ComposeFixtureRouter(),
+                    )
+                }
             }
         }
 
@@ -120,7 +127,9 @@ class AllowSomeTollListComposeTest {
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-        composeRule.onNodeWithText(String.format(Locale.US, "%.1f km", extraKm)).assertIsDisplayed()
+        composeRule.onNodeWithText(String.format(Locale.US, "%.1f km", extraKm))
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test

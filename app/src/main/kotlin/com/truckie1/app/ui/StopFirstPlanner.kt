@@ -45,6 +45,7 @@ class StopFirstPlanner(
     private val location: () -> LatLngPoint?,
     private val vehicleRego: () -> String? = { null },
     private val today: () -> LocalDate = { LocalDate.now() },
+    private val defaults: com.truckie1.app.settings.DailyDefaultStopsRepository? = null,
 ) {
     val start: RouteEndpoint?
         get() = savedRoute()?.start
@@ -68,9 +69,8 @@ class StopFirstPlanner(
     fun addStop(suggestion: AddressSuggestion?, kind: StopKind): Boolean {
         if (!writable() || !StopFirstCatalog.isGnafVerified(suggestion)) return false
         val selected = suggestion ?: return false
-        if (kind == StopKind.START || kind == StopKind.END) {
-            return upsertDayTerminal(selected, kind)
-        }
+        if (kind == StopKind.START || kind == StopKind.END) return false
+        if (dayTripActive()) applyDefaults()
         if (!ensureStopTarget()) return false
         routes.addStop(
             RouteStop(
@@ -112,19 +112,25 @@ class StopFirstPlanner(
                 route.copy(end = if (enabled) route.start else null)
             }
         }
+        return false
+    }
+
+    /**
+     * Adds the Settings default start and end to today's trip.
+     * Does nothing for a named route, demo data, or when the flag is off.
+     */
+    fun applyDefaults(): Boolean {
         if (!writable() || !DailyStartEndCatalog.isEnabled(flags) || !dayTripActive()) return false
+        val chosen = defaults?.current() ?: return false
+        if (!chosen.isSet) return clearDayTerminals()
+        if (!ensureStopTarget()) return false
         val trip = dayTrip() ?: return false
-        val start = DayTripCatalog.startStop(trip) ?: return false
-        val withoutEnd = trip.stops.filterNot { it.kind == StopKind.END }
-        val stops = if (enabled) {
-            withoutEnd + start.copy(
-                id = DayTripCatalog.endStop(trip)?.id ?: UUID.randomUUID().toString(),
-                kind = StopKind.END,
-            )
-        } else {
-            withoutEnd
-        }
-        routes.replaceActive(trip.copy(start = null, end = null, stops = DayTripCatalog.orderedStops(stops)))
+        val stops = trip.stops.filterNot { it.kind == StopKind.START || it.kind == StopKind.END }
+        val next = DayTripCatalog.orderedStops(
+            stops + terminalStops(trip, chosen.start, chosen.end),
+        )
+        if (next == trip.stops && trip.start == null && trip.end == null) return false
+        routes.replaceActive(trip.copy(start = null, end = null, stops = next))
         return true
     }
 
@@ -137,6 +143,7 @@ class StopFirstPlanner(
         } else {
             routes.replaceActive(null)
         }
+        applyDefaults()
         return true
     }
 
@@ -167,25 +174,36 @@ class StopFirstPlanner(
         return active == null || DayTripCatalog.isDayTrip(active)
     }
 
-    private fun upsertDayTerminal(suggestion: AddressSuggestion, kind: StopKind): Boolean {
-        if (!DailyStartEndCatalog.isEnabled(flags) || !dayTripActive()) return false
-        if (!ensureStopTarget()) return false
+    private fun clearDayTerminals(): Boolean {
         val trip = dayTrip() ?: return false
+        val kept = trip.stops.filterNot { it.kind == StopKind.START || it.kind == StopKind.END }
+        if (kept == trip.stops && trip.start == null && trip.end == null) return false
+        routes.replaceActive(trip.copy(start = null, end = null, stops = kept))
+        return true
+    }
+
+    private fun terminalStops(
+        trip: Route,
+        start: com.truckie1.app.settings.DailyDefaultPlace?,
+        end: com.truckie1.app.settings.DailyDefaultPlace?,
+    ): List<RouteStop> = listOfNotNull(
+        start?.let { terminalStop(trip, it, StopKind.START) },
+        end?.let { terminalStop(trip, it, StopKind.END) },
+    )
+
+    private fun terminalStop(
+        trip: Route,
+        place: com.truckie1.app.settings.DailyDefaultPlace,
+        kind: StopKind,
+    ): RouteStop {
         val existing = trip.stops.firstOrNull { it.kind == kind }
-        val terminal = RouteStop(
+        return RouteStop(
             id = existing?.id ?: UUID.randomUUID().toString(),
-            addressLabel = suggestion.label.trim(),
-            latitude = suggestion.latitude,
-            longitude = suggestion.longitude,
+            addressLabel = place.label,
+            latitude = place.latitude,
+            longitude = place.longitude,
             kind = kind,
         )
-        var stops = trip.stops.filterNot { it.kind == kind } + terminal
-        if (kind == StopKind.START && DayTripCatalog.isRoundTrip(trip)) {
-            val endId = DayTripCatalog.endStop(trip)?.id ?: UUID.randomUUID().toString()
-            stops = stops.filterNot { it.kind == StopKind.END } + terminal.copy(id = endId, kind = StopKind.END)
-        }
-        routes.replaceActive(trip.copy(start = null, end = null, stops = DayTripCatalog.orderedStops(stops)))
-        return true
     }
 
     private fun pinDayTripOrder() {

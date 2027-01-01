@@ -5,8 +5,8 @@ import com.truckie1.flags.FlagKeys
 import com.truckie1.flags.LocalFeatureFlags
 
 /**
- * Daily start, end and round trip on the stop-first pull-up.
- * Start is a verified place the driver chooses, such as a depot or address.
+ * Daily start and end from Settings, added as stops on today's trip.
+ * The place is a verified depot or address chosen in Settings.
  *
  * Gherkin: features/daily_start_end.feature
  */
