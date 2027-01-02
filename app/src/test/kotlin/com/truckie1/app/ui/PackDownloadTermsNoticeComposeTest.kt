@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -82,13 +85,13 @@ class PackDownloadTermsNoticeComposeTest {
     fun legalObligationsScreenShowsTheFullList() {
         composeRule.setContent {
             TruckieTheme {
-                LegalObligationsScreen()
+                SettingsPageBody { LegalObligationsScreen() }
             }
         }
         composeRule.onNodeWithTag(PackDownloadTermsNoticeCatalog.OBLIGATIONS_PAGE_TEST_TAG)
             .assertIsDisplayed()
-        composeRule.onNodeWithText("VicRoads", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("G-NAF", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Linkt", substring = true).assertIsDisplayed()
+        composeRule.onAllNodesWithText("VicRoads", substring = true).onFirst().performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("G-NAF", substring = true).onFirst().performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("Linkt", substring = true).onFirst().performScrollTo().assertIsDisplayed()
     }
 }

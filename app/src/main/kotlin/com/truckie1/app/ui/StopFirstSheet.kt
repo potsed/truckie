@@ -524,7 +524,7 @@ internal fun StopFirstAddressField(
             .testTag(fieldTag)
             .onFocusChanged { if (it.isFocused) autocomplete.warmOnAddressFocus() },
         singleLine = true,
-        shape = RoundedCornerShape(12.dp),
+        shape = LocalAddressFieldStyle.current?.shape ?: RoundedCornerShape(12.dp),
         placeholder = { Text(placeholder) },
         leadingIcon = {
             Icon(
@@ -533,7 +533,7 @@ internal fun StopFirstAddressField(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        colors = stopFirstFieldColors(),
+        colors = LocalAddressFieldStyle.current?.colors ?: stopFirstFieldColors(),
     )
     StopFirstSuggestions(
         query = query,

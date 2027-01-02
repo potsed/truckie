@@ -1,11 +1,7 @@
 package com.truckie1.app.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,8 +14,7 @@ import com.truckie1.app.trips.OwnedAddressPack
 import com.truckie1.flags.FeatureFlags
 
 /**
- * Compact Settings list of AU G-NAF state packs — Installed or Download.
- * No redesign; CabView-safe labels only.
+ * Settings list of AU G-NAF state packs: Installed or Download.
  */
 object AddressPackSettingsCatalog {
     const val TEST_TAG: String = "settings_address_packs"
@@ -34,6 +29,8 @@ object AddressPackSettingsCatalog {
     }
 
     fun rowTestTag(state: String): String = "settings_address_pack_${state.trim().uppercase()}"
+
+    fun downloadTestTag(state: String): String = "${rowTestTag(state)}_download"
 }
 
 @Composable
@@ -43,44 +40,21 @@ fun AddressPackSettingsSection(
     modifier: Modifier = Modifier,
 ) {
     val installed = installedStates.map { it.trim().uppercase() }.toSet()
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag(AddressPackSettingsCatalog.TEST_TAG),
-    ) {
-        Text(
-            text = AddressPackSettingsCatalog.SECTION_TITLE,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(modifier = Modifier.height(CabViewSpacing.sm))
-        OwnedAddressPack.AU_STATES.forEach { state ->
-            val isInstalled = state in installed
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = CabViewSpacing.xs)
-                    .testTag(AddressPackSettingsCatalog.rowTestTag(state)),
-            ) {
-                Text(
-                    text = state,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f),
-                )
-                if (isInstalled) {
-                    Text(
-                        text = AddressPackSettingsCatalog.INSTALLED_LABEL,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    TextButton(onClick = { onDownload(state) }) {
-                        Text(text = AddressPackSettingsCatalog.DOWNLOAD_LABEL)
-                    }
-                }
-            }
+    SettingsGroup(
+        items = OwnedAddressPack.AU_STATES.toList(),
+        modifier = modifier.testTag(AddressPackSettingsCatalog.TEST_TAG),
+    ) { state ->
+        val tag = AddressPackSettingsCatalog.rowTestTag(state)
+        if (state in installed) {
+            SettingsValueRow(label = state, value = AddressPackSettingsCatalog.INSTALLED_LABEL, tag = tag)
+        } else {
+            SettingsActionRow(
+                label = state,
+                action = AddressPackSettingsCatalog.DOWNLOAD_LABEL,
+                onClick = { onDownload(state) },
+                modifier = Modifier.testTag(tag),
+                actionTag = AddressPackSettingsCatalog.downloadTestTag(state),
+            )
         }
     }
 }

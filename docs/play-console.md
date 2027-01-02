@@ -29,7 +29,7 @@ Local dogfood can still use a debug APK (`./scripts/build-apk.sh`). Play accepts
 - Complete Data safety form (what is collected, why, sharing).
 - Privacy policy URL when the app has network accounts, location, or analytics.
 - Permissions must match declared use (location for navigation, etc.).
-- In-app disclaimer (`ff_settings_disclaimer`, defaults **on**): Truckie is **not a permit**; physical roadside signs override digital packs; verify with NHVR / road authorities; on-board weight is **guidance only** (not a hard lock). Settings copy: `settings_disclaimer_*` strings. Gherkin: `features/play_hardening_backup_disclaimer.feature`.
+- In-app disclaimer (`ff_settings_disclaimer`, defaults **on**): Truckie is **not a permit**; physical roadside signs override digital packs; verify with NHVR / road authorities; on-board weight is **guidance only** (not a hard lock). Settings copy: `settings_disclaimer_body`, shown once on the Settings root page. Gherkin: `features/play_hardening_backup_disclaimer.feature`.
 
 ## Foreground service types (Android 14+ / Play Console)
 

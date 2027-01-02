@@ -41,7 +41,6 @@
     <string name="vehicle_section_toll">Toll tag</string>
     <string name="nav_plan_trip_cd">Trip — add pickups and dropoffs, optimize route</string>
     <string name="nav_back">Back</string>
-    <string name="settings_buffer_value">Current buffer: %1$s m</string>
     <!-- Tolls / offline maps remain later; disclaimer ATNA-96; licenses ATNA-116. -->
     <string name="settings_stub_note">Offline maps land in a later milestone.</string>
     <!-- ATNA-7: Toll roads (ff_tolls). -->
@@ -53,7 +52,6 @@
     <string name="settings_toll_allow_all">Allow all</string>
     <string name="settings_toll_unavailable">Unavailable</string>
     <!-- ATNA-96: Play / select-user safety disclaimer (ff_settings_disclaimer). -->
-    <string name="settings_disclaimer_title">Safety disclaimer</string>
     <string name="settings_disclaimer_body">Truckie is not a permit. Physical roadside signs override digital packs. Always verify restrictions with NHVR or the road authority. On-board weight shown in Truckie is guidance only — not a hard lock.</string>
     <!-- ATNA-116: Settings → Licenses (ff_licenses_page). -->
     <string name="settings_licenses_label">Licenses</string>
@@ -67,12 +65,10 @@
     <!-- ATNA-113: Valhalla live vs degraded stub PathRouter geometry status. -->
     <string name="settings_routing_geometry_label">Route geometry</string>
     <!-- Debug dogfood: confirm installed APK includes a given marker/font fix. -->
-    <string name="settings_app_version">App version: %1$s</string>
     <string name="settings_daily_default_label">Default start and end</string>
     <string name="settings_daily_default_same_place">Same start and end</string>
     <string name="settings_daily_default_place">Place</string>
     <string name="settings_daily_default_clear">Clear</string>
-    <string name="clearance_buffer_label">Clearance buffer (0.15–1.0 m)</string>
     <string name="auto_unavailable">Android Auto requires API 23+</string>
     <string name="add_vehicle">+</string>
     <string name="tap_row_set_active">Tap row = set active</string>
@@ -246,14 +242,25 @@
     <string name="settings_appearance_system">System</string>
     <string name="settings_appearance_light">Light</string>
     <string name="settings_appearance_dark">Dark</string>
+    <string name="settings_group_trip">Trip Settings</string>
+    <string name="settings_group_packs">Packs</string>
+    <string name="settings_group_advanced">Advanced</string>
+    <string name="settings_group_legal">Legal</string>
+    <string name="settings_allowed_tolls">Allowed toll roads</string>
+    <string name="settings_address_packs">Address packs</string>
+    <string name="settings_clearance_buffer">Clearance buffer</string>
+    <string name="settings_clearance_buffer_value">%1$s m</string>
+    <string name="settings_app_version_label">App version</string>
+    <string name="settings_toll_price">Price</string>
+    <string name="settings_toll_detour">Distance around toll</string>
+    <string name="settings_pack_update_last_checked_label">Last checked</string>
+    <string name="settings_pack_update_next_check_label">Next check</string>
     <string name="settings_pack_update_section">Pack update checks</string>
     <string name="settings_pack_update_note">One schedule for bridge, toll, and address packs. Checks cannot be turned off.</string>
     <string name="settings_pack_update_daily">Daily</string>
     <string name="settings_pack_update_weekly">Weekly</string>
     <string name="settings_pack_update_monthly">Monthly</string>
     <string name="settings_pack_update_unmetered">Wi‑Fi / unmetered only</string>
-    <string name="settings_pack_update_last_checked">Last checked: %1$s</string>
-    <string name="settings_pack_update_next_check">Next check: %1$s</string>
     <string name="legal_bridge_notice_body">Low bridge and restriction data comes from several sources and may be incomplete or inaccurate. Always watch for low bridges and signs.</string>
     <string name="legal_bridge_notice_understand">I understand</string>
     <string name="settings_legal_bridge_line">Low bridge and restriction data may be incomplete or inaccurate. Always watch for low bridges and signs.</string>

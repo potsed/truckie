@@ -21,7 +21,6 @@ object AllowSomeTollListCatalog {
     const val LIST_TAG: String = "settings_allow_some_toll_list"
     const val UNAVAILABLE: String = "Unavailable"
     const val DISTANCE_UNIT: String = "km"
-    const val VALUE_COLUMN_WIDTH_MULTIPLIER: Int = 4
 
     data class Row(
         val roadId: String,

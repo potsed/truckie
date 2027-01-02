@@ -92,7 +92,12 @@ fun TruckieRootApp(
         cabViewEnabled = cabViewEnabled,
     )
     val showTopBar = NavChromeCatalog.showTopBarForRoute(baseRoute, mapHomeEnabled)
-    val title = rootTitle(baseRoute)
+    val settingsChrome = SettingsPagesCatalog.usesSettingsChrome(app.featureFlags, baseRoute)
+    val title = if (baseRoute == SettingsPagesCatalog.ROUTE) {
+        stringResource(SettingsPagesCatalog.pageFor(backStackEntry).titleRes)
+    } else {
+        rootTitle(baseRoute)
+    }
     val canNavigateUp = NavChromeCatalog.canNavigateUp(baseRoute, cabViewEnabled)
     val graphStart = remember(Unit) { PrimaryNavigation.graphStartDestination(startRoute) }
     // ATNA-75: bump when Demo mode toggles so UI rebinds the swapped data source.
@@ -131,7 +136,13 @@ fun TruckieRootApp(
             containerColor = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
-                if (showTopBar) {
+                if (settingsChrome) {
+                    SettingsStatusBar(activity, MaterialTheme.colorScheme.background)
+                    SettingsTopBar(
+                        title = title,
+                        onBack = if (canNavigateUp) ({ navController.popBackStack() }) else null,
+                    )
+                } else if (showTopBar) {
                     CenterAlignedTopAppBar(
                         title = {
                             Text(
@@ -264,10 +275,12 @@ fun TruckieRootApp(
                         )
                     }
                 }
-                composable(TruckieRoutes.SETTINGS) {
+                settingsDestinations(navController) { page, openPage ->
                     val addressPackImportSnapshot = rememberAddressPackImportSnapshot(app.addressPackImport)
-                    RootScrollBody {
+                    RootSettingsBody(settingsChrome = SettingsPagesCatalog.isEnabled(app.featureFlags)) {
                         SettingsScreen(
+                            page = page,
+                            onOpenPage = openPage,
                             bufferM = app.clearanceBufferM,
                             showNavigationAppPicker = com.truckie1.app.settings.NavigationAppPreference
                                 .showsInSettings(app.featureFlags),
@@ -333,7 +346,7 @@ fun TruckieRootApp(
                     }
                 }
                 composable(TruckieRoutes.LICENSES) {
-                    RootScrollBody {
+                    RootSettingsBody(settingsChrome = SettingsPagesCatalog.isEnabled(app.featureFlags)) {
                         val inventory = remember {
                             LicenseInventory.loadFromAssets(activity.applicationContext)
                         }
@@ -341,7 +354,7 @@ fun TruckieRootApp(
                     }
                 }
                 composable(PackDownloadTermsNoticeCatalog.ROUTE) {
-                    RootScrollBody {
+                    RootSettingsBody(settingsChrome = SettingsPagesCatalog.isEnabled(app.featureFlags)) {
                         LegalObligationsScreen()
                     }
                 }
@@ -559,7 +572,9 @@ private fun openStartRoute(
         TruckieRoutes.DRIVER,
         -> TruckieRoutes.HOME
 
-        TruckieRoutes.LICENSES -> TruckieRoutes.SETTINGS
+        SettingsPagesCatalog.ROUTE,
+        TruckieRoutes.LICENSES,
+        -> TruckieRoutes.SETTINGS
 
         PackDownloadTermsNoticeCatalog.ROUTE -> TruckieRoutes.SETTINGS
 
@@ -569,6 +584,14 @@ private fun openStartRoute(
         navController.navigate(parent) { launchSingleTop = true }
     }
     navController.navigate(startRoute) { launchSingleTop = true }
+}
+
+@Composable
+private fun RootSettingsBody(
+    settingsChrome: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (settingsChrome) SettingsPageBody(content) else RootScrollBody(content)
 }
 
 @Composable

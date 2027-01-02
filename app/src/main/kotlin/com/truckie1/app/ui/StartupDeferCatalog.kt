@@ -1,3 +1,6 @@
+// Existing camelCase constants predate the ktlint naming rule.
+@file:Suppress("ktlint:standard:property-naming")
+
 package com.truckie1.app.ui
 
 import com.truckie1.flags.FlagKeys
@@ -47,5 +50,6 @@ object StartupDeferCatalog {
             FlagKeys.LICENSES_PAGE,
             LicensesCatalog.DEFAULT_ENABLED,
         )
+        SettingsPagesCatalog.seedDefault(flags)
     }
 }
