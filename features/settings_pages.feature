@@ -77,3 +77,11 @@ Feature: Multi-page Settings
   Scenario: Like controls share one style
     Given any Settings page
     Then radio, switch, checkbox and navigation rows use the same shared row
+
+  Scenario: Settings opened from the map home
+    Given CabView is on and the map home is open
+    When the driver opens Settings from the menu and then a sub-page
+    And goes back twice
+    Then the Settings root page is shown after the first back
+    And the map home is shown after the second back
+    And the status bar icons return to their map home style

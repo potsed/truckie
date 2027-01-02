@@ -62,7 +62,6 @@ import com.truckie1.app.TruckieApp
 import com.truckie1.flags.FlagKeys
 import com.truckie1.profiles.Vehicle
 import com.truckie1.trips.TripStop
-import kotlinx.coroutines.flow.first
 
 /**
  * Global fixed chrome shell: TopAppBar + optional bottom NavigationBar are composed
@@ -108,8 +107,6 @@ fun TruckieRootApp(
     }
 
     LaunchedEffect(startRoute) {
-        // Scaffold composes the NavHost during layout, which can follow this effect.
-        navController.currentBackStackEntryFlow.first()
         openStartRoute(navController, startRoute, mapHomeEnabled)
     }
 
