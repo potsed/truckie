@@ -9,7 +9,7 @@ Gherkin: [`features/daily_start_end.feature`](../features/daily_start_end.featur
 
 Default start and end are a Settings choice. The trip pull-up does not show Start, End, or Round trip.
 
-Settings offers **Same start and end**. When that is on, one verified G-NAF place is both the start and the end. When it is off, start and end can be different verified places.
+Settings → Trip Settings → Default start and end offers **Same start and end**. When that is on, one verified G-NAF place is both the start and the end. When it is off, start and end can be different verified places.
 
 If no default is set, today's trip is only the pickup, drop-off, and other stops the driver adds.
 

@@ -1,16 +1,8 @@
 package com.truckie1.app.ui
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -56,50 +48,31 @@ fun AddressPackImportIndicator(
     if (!AddressPackImportCatalog.shouldShow(featureFlags, snapshot)) return
 
     val error = snapshot.showsRetry()
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag(AddressPackImportCatalog.TEST_TAG),
-    ) {
-        LinearProgressIndicator(
-            progress = { snapshot.fraction },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(CabViewSpacing.xs)
-                .testTag(AddressPackImportCatalog.BAR_TEST_TAG),
-            color = if (error) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.primary
-            },
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = CabViewSpacing.xs),
-        ) {
-            Text(
-                text = snapshot.progressLabel(),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (error) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag(AddressPackImportCatalog.LABEL_TEST_TAG),
-            )
-            if (snapshot.showsRetry()) {
-                Spacer(modifier = Modifier.width(CabViewSpacing.sm))
-                TextButton(
-                    onClick = onRetry,
-                    modifier = Modifier.testTag(AddressPackImportCatalog.RETRY_TEST_TAG),
+    SettingsTheme {
+        SettingsGroup(modifier = modifier.testTag(AddressPackImportCatalog.TEST_TAG)) {
+            SettingsBlock(gap = CabViewSpacing.gutter) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SettingsDimens.rowGap),
                 ) {
-                    Text(text = stringResource(R.string.address_pack_import_retry))
+                    SettingsLabel(
+                        text = snapshot.progressLabel(),
+                        color = if (error) settingsColors().error else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f).testTag(AddressPackImportCatalog.LABEL_TEST_TAG),
+                    )
+                    if (error) {
+                        SettingsButton(
+                            label = stringResource(R.string.address_pack_import_retry),
+                            onClick = onRetry,
+                            modifier = Modifier.testTag(AddressPackImportCatalog.RETRY_TEST_TAG),
+                        )
+                    }
                 }
+                SettingsProgress(
+                    fraction = snapshot.fraction,
+                    modifier = Modifier.testTag(AddressPackImportCatalog.BAR_TEST_TAG),
+                    failed = error,
+                )
             }
         }
     }

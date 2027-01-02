@@ -504,6 +504,9 @@ object FlagKeys {
      * See features/daily_start_end.feature.
      */
     const val DAILY_START_END = "ff_daily_start_end"
+
+    /** Multi-page Settings. Defaults on. See features/settings_pages.feature. */
+    const val SETTINGS_PAGES = "ff_settings_pages"
 }
 
 /**

@@ -67,6 +67,7 @@ class AllowSomeTollListComposeTest {
     )
 
     @Test
+    @Config(qualifiers = "w390dp-h844dp")
     fun allowSomeShowsTollRowsWithPriceAndUnavailableUntilRouted() {
         val flags = LocalFeatureFlags(
             mapOf(

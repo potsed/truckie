@@ -3,6 +3,7 @@ Feature: Simple Settings layout
   I want Settings grouped and free of helper notes
   So that I can change a choice without reading status text
 
+  # Covers the one-page layout (ff_settings_pages off). See settings_pages.feature.
   # Layout only. Existing Settings choices keep the same behaviour.
   # Required legal disclaimers stay, short, and shown once.
 
